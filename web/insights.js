@@ -141,7 +141,7 @@ export function analyze(posts, metric, { normalize = true } = {}) {
   const withDur = items.filter((x) => typeof x.p.duration === 'number');
   const byDuration = asList(group(withDur, (x) => DURATION_BUCKETS.find((b) => b.test(x.p.duration))?.key), DURATION_BUCKETS.map((b) => b.key));
   const hashtags = asList(group(items, (x) => x.tags)).filter((g) => g.n >= 2).sort((a, b) => b.med - a.med || b.n - a.n);
-  const words = asList(group(items, (x) => x.words)).filter((g) => g.n >= 2);
+  const words = asList(group(items, (x) => x.words)).filter((g) => g.n >= 3);
 
   const ranked = [...items].sort((a, b) => b.v - a.v);
   return {
@@ -183,9 +183,9 @@ export function recommend(an, { metricLabel = 'views', fmt = (v) => v.toFixed(1)
   if (bh && bh.lift >= 1.15) recs.push({ icon: '#️⃣', text: `Using <b>${TAG_BUCKETS.find((c) => c.key === bh.key).label.toLowerCase()} hashtags</b> performs best (${bh.lift.toFixed(1)}×, ${bh.n} posts).` });
   const bdur = best(an.byDuration);
   if (bdur && bdur.lift >= 1.15) recs.push({ icon: '⏱️', text: `YouTube videos <b>${DURATION_BUCKETS.find((c) => c.key === bdur.key).label}</b> long do best (${bdur.lift.toFixed(1)}×, ${bdur.n} videos).` });
-  const topWords = an.words.filter((g) => g.n >= 2 && g.lift >= 1.3).sort((a, b) => b.lift - a.lift).slice(0, 5);
+  const topWords = an.words.filter((g) => g.n >= 3 && g.lift >= 1.3).sort((a, b) => b.lift - a.lift).slice(0, 5);
   if (topWords.length) recs.push({ icon: '💡', text: `Topics that pull above average: ${topWords.map((g) => `<b>${g.key}</b> (${g.lift.toFixed(1)}×)`).join(', ')}.` });
-  const topTags = an.hashtags.filter((g) => g.lift >= 1.3).slice(0, 4);
+  const topTags = an.hashtags.filter((g) => g.n >= 3 && g.lift >= 1.3).slice(0, 4);
   if (topTags.length) recs.push({ icon: '🏷️', text: `Hashtags on your best posts: ${topTags.map((g) => `<b>${g.key}</b>`).join(' ')}.` });
   if (!recs.length) recs.push({ icon: 'ℹ️', text: 'No clear winner yet: formats, days and times perform about the same. Keep posting and check back as more data comes in.' });
   return recs;

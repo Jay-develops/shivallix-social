@@ -18,6 +18,8 @@ if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
 }
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = admin.firestore();
+// Platforms often leave a metric out (e.g. no shares yet); skip those fields instead of failing the write.
+db.settings({ ignoreUndefinedProperties: true });
 const { FieldValue } = admin.firestore;
 
 const runUrl = process.env.GITHUB_RUN_ID

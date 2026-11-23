@@ -30,7 +30,7 @@ const SYNCERS = { facebook: syncFacebook, instagram: syncInstagram, youtube: syn
 
 async function processPending(warnings) {
   const pending = await db.collection('social_pending').orderBy('createdAt').get();
-  let connected = 0;
+  const connected = [];
   for (const p of pending.docs) {
     const { type, code, redirectUri, createdBy } = p.data();
     try {
@@ -53,7 +53,7 @@ async function processPending(warnings) {
           error: null,
         }, { merge: true });
         await db.collection('social_private').doc(acct.id).set({ ...secret, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-        connected++;
+        connected.push(acct.id);
       }
       console.log(`Connected ${accounts.length} account(s) from ${type}.`);
     } catch (e) {
@@ -127,9 +127,14 @@ async function main() {
     reason: process.env.SYNC_REASON || 'manual',
   });
 
-  const connected = await processPending(warnings);
+  const newIds = await processPending(warnings);
+  const connected = newIds.length;
 
-  const accounts = (await db.collection('social_accounts').get()).docs.filter((d) => d.data().enabled !== false);
+  // A run started by a "Connect" button only syncs the accounts it just connected;
+  // "Sync now" (or the schedule) syncs everything.
+  const connectRun = String(process.env.SYNC_REASON || '').startsWith('connect');
+  let accounts = (await db.collection('social_accounts').get()).docs.filter((d) => d.data().enabled !== false);
+  if (connectRun) accounts = accounts.filter((d) => newIds.includes(d.id));
   let ok = 0;
   for (const [i, d] of accounts.entries()) {
     await setStatus({ message: `Syncing ${i + 1} of ${accounts.length}: ${d.data().name || d.id}…` });
@@ -141,7 +146,7 @@ async function main() {
     state: failed && !ok && accounts.length ? 'error' : 'done',
     message: accounts.length
       ? `${ok} of ${accounts.length} account${accounts.length === 1 ? '' : 's'} updated${connected ? `, ${connected} newly connected` : ''}`
-      : 'No accounts connected yet',
+      : connectRun ? 'Nothing new to connect (already handled by the previous run)' : 'No accounts connected yet',
     warnings: warnings.slice(0, 20),
     finishedAt: FieldValue.serverTimestamp(),
   });

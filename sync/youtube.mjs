@@ -1,6 +1,6 @@
 // YouTube Data API (channel stats, video details) + YouTube Analytics API (daily numbers).
 
-import { getJson, ymd, mergeDaily, buildPeriods, short } from './util.mjs';
+import { getJson, ymd, mergeDaily, short } from './util.mjs';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
@@ -82,43 +82,45 @@ export async function syncYouTube(acct, secret) {
     warnings.push(`YouTube Analytics: ${short(e)}`);
   }
 
-  // Top videos by views over the last 30 days.
-  let topPosts = [];
+  // Videos with activity in the last 90 days (up to 50, most viewed first).
+  let posts = [];
   try {
     const r = await yta({
       ids: 'channel==MINE',
-      startDate: ymd(30),
+      startDate: ymd(90),
       endDate: ymd(0),
-      metrics: 'views,likes,comments,shares',
+      metrics: 'views,likes,comments,shares,estimatedMinutesWatched',
       dimensions: 'video',
       sort: '-views',
-      maxResults: 10,
+      maxResults: 50,
     }, access);
     const idx = Object.fromEntries((r.columnHeaders || []).map((h, i) => [h.name, i]));
     const rows = r.rows || [];
     if (rows.length) {
-      const vids = await yt('/videos', { part: 'snippet', id: rows.map((x) => x[idx.video]).join(',') }, access);
+      const vids = await yt('/videos', { part: 'snippet,contentDetails', id: rows.map((x) => x[idx.video]).join(',') }, access);
       const byId = new Map((vids.items || []).map((v) => [v.id, v]));
-      topPosts = rows.map((x) => {
+      posts = rows.map((x) => {
         const v = byId.get(x[idx.video]);
+        const secs = isoSeconds(v?.contentDetails?.duration);
         return {
           id: x[idx.video],
           title: v?.snippet?.title || '',
           url: `https://youtube.com/watch?v=${x[idx.video]}`,
           thumb: v?.snippet?.thumbnails?.medium?.url || v?.snippet?.thumbnails?.default?.url || '',
           date: v?.snippet?.publishedAt,
+          type: secs != null && secs <= 180 ? 'short' : 'video',
           views: x[idx.views],
           likes: x[idx.likes],
           comments: x[idx.comments],
           shares: x[idx.shares],
+          watchMinutes: x[idx.estimatedMinutesWatched],
         };
       });
     }
   } catch (e) {
-    warnings.push(`YouTube top videos: ${short(e)}`);
+    warnings.push(`YouTube videos: ${short(e)}`);
   }
 
-  const dailyRows = [...daily.values()].sort((a, b) => a.date.localeCompare(b.date));
   return {
     profile: {
       name: c.snippet.title,
@@ -130,11 +132,18 @@ export async function syncYouTube(acct, secret) {
       lifetimeViews: Number(stats.viewCount ?? 0),
       posts: Number(stats.videoCount ?? 0),
     },
-    daily: dailyRows,
-    periods: buildPeriods(dailyRows),
-    topPosts,
+    daily: [...daily.values()],
+    explicit: {},
+    posts,
     warnings,
   };
+}
+
+/** 'PT1M5S' → 65 */
+function isoSeconds(d) {
+  const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(d || '');
+  if (!m) return null;
+  return ((+m[1] || 0) * 86400) + ((+m[2] || 0) * 3600) + ((+m[3] || 0) * 60) + (+m[4] || 0);
 }
 
 function need(name) {

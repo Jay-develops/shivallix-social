@@ -10,7 +10,7 @@
 import admin from 'firebase-admin';
 import { connectMeta, syncFacebook, syncInstagram } from './meta.mjs';
 import { connectYouTube, syncYouTube } from './youtube.mjs';
-import { ymd, short } from './util.mjs';
+import { ymd, short, mergeHistory, buildPeriods } from './util.mjs';
 
 if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
   console.error('Missing FIREBASE_SERVICE_ACCOUNT secret in the GitHub repo.');
@@ -76,22 +76,32 @@ async function syncAccount(doc, warnings) {
     return false;
   }
   try {
-    const r = await syncer(acct, secretDoc.data());
     const metricsRef = db.collection('social_metrics').doc(acct.id);
     const prev = (await metricsRef.get()).data() || {};
+    const r = await syncer(acct, secretDoc.data(), prev);
 
-    // Keep our own follower history, one point per day, so growth is visible even
-    // where the platform stops reporting old data.
+    // Daily rows accumulate across syncs (fresh values win), so the dashboard can
+    // filter any date range even after the platform stops reporting older days.
+    const daily = mergeHistory(prev.daily, r.daily, 400);
+
+    // Our own follower history, one point per day.
     const history = (prev.followersHistory || []).filter((h) => h.date !== ymd(0));
     if (typeof r.totals.followers === 'number') history.push({ date: ymd(0), followers: r.totals.followers });
+
+    // Posts: refresh the ones we just fetched, keep older stored ones (up to 120 newest).
+    const byId = new Map((prev.posts || prev.topPosts || []).map((p) => [p.id, p]));
+    for (const p of r.posts) byId.set(p.id, p);
+    const posts = [...byId.values()]
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+      .slice(0, 120);
 
     await metricsRef.set({
       accountId: acct.id,
       platform: acct.platform,
       totals: r.totals,
-      daily: r.daily,
-      periods: r.periods,
-      topPosts: r.topPosts.slice(0, 30),
+      daily,
+      periods: buildPeriods(daily, r.explicit),
+      posts,
       followersHistory: history.slice(-400),
       warnings: r.warnings,
       updatedAt: FieldValue.serverTimestamp(),
@@ -100,7 +110,7 @@ async function syncAccount(doc, warnings) {
     const profile = Object.fromEntries(Object.entries(r.profile || {}).filter(([, v]) => v));
     await doc.ref.set({ ...profile, status: 'ok', error: null, lastSyncAt: FieldValue.serverTimestamp() }, { merge: true });
     for (const w of r.warnings) warnings.push(`${acct.name}: ${w}`);
-    console.log(`✓ ${acct.platform} ${acct.name} (${r.daily.length} days, ${r.warnings.length} warnings)`);
+    console.log(`✓ ${acct.platform} ${acct.name} (${daily.length} days, ${posts.length} posts, ${r.warnings.length} warnings)`);
     return true;
   } catch (e) {
     console.error(`✗ ${acct.platform} ${acct.name}:`, short(e));

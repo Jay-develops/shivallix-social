@@ -56,6 +56,31 @@ export function buildPeriods(dailyRows, explicit = {}) {
   return out;
 }
 
+/**
+ * Merge freshly fetched daily rows into stored history. Fresh values win per
+ * date+metric; anything older than `keepDays` is dropped.
+ */
+export function mergeHistory(prevRows = [], freshRows = [], keepDays = 400) {
+  const map = new Map(prevRows.map((r) => [r.date, { ...r }]));
+  for (const r of freshRows) map.set(r.date, { ...(map.get(r.date) || {}), ...r });
+  const cutoff = ymd(keepDays);
+  return [...map.values()].filter((r) => r.date >= cutoff).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Run `fn` over `items` with at most `n` in flight. */
+export async function pool(items, n, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  const workers = Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) {
+      const idx = i++;
+      out[idx] = await fn(items[idx], idx);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
 export function short(err) {
   const m = String(err?.message || err);
   return m.length > 220 ? `${m.slice(0, 217)}…` : m;

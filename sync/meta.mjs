@@ -4,10 +4,12 @@
 // is looked up from a list of candidates and failures are recorded as warnings
 // instead of failing the whole account.
 
-import { getJson, num, unixDay, mergeDaily, buildPeriods, short, DAY } from './util.mjs';
+import { getJson, num, unixDay, ymd, mergeDaily, short, pool, DAY } from './util.mjs';
 
 const VER = process.env.GRAPH_VERSION || 'v23.0';
 const G = `https://graph.facebook.com/${VER}`;
+const POST_DAYS = 90;   // posts newer than this are kept with their stats
+const MAX_POSTS = 60;
 
 function graph(path, params = {}, token) {
   const u = new URL(G + path);
@@ -16,20 +18,22 @@ function graph(path, params = {}, token) {
   return getJson(u);
 }
 
-async function paginate(path, params, token, max = 500) {
+async function paginate(path, params, token, { max = 500, stop } = {}) {
   const out = [];
   let page = await graph(path, params, token);
   for (;;) {
-    out.push(...(page.data || []));
+    const data = page.data || [];
+    out.push(...data);
     const next = page.paging?.next;
-    if (!next || out.length >= max) break;
+    if (!next || out.length >= max || (stop && data.length && stop(data[data.length - 1]))) break;
     page = await getJson(next);
   }
-  return out;
+  return out.slice(0, max);
 }
 
 /** Graph `end_time` for a period=day value is the end of that day → step back one day. */
 const dayOf = (endTime) => new Date(Date.parse(endTime) - DAY).toISOString().slice(0, 10);
+const postCutoff = () => Date.now() - POST_DAYS * DAY;
 
 /* ---------------- connect ---------------- */
 
@@ -119,6 +123,14 @@ async function pageSeries(objectId, token, candidates, warnings, label) {
   return values;
 }
 
+function fbPostType(p) {
+  const t = `${p.status_type || ''} ${p.attachments?.data?.[0]?.media_type || ''}`.toLowerCase();
+  if (t.includes('video') || t.includes('reel')) return 'video';
+  if (t.includes('photo') || t.includes('album')) return 'image';
+  if (t.includes('link') || t.includes('share')) return 'link';
+  return 'text';
+}
+
 export async function syncFacebook(acct, secret) {
   const token = secret.pageToken;
   const warnings = [];
@@ -133,59 +145,66 @@ export async function syncFacebook(acct, secret) {
     }
   }
 
-  let topPosts = [];
+  let posts = [];
   try {
-    const posts = await graph(`/${acct.externalId}/posts`, {
-      fields: 'id,message,created_time,permalink_url,full_picture,shares,'
+    const cutoff = postCutoff();
+    const raw = await paginate(`/${acct.externalId}/posts`, {
+      fields: 'id,message,created_time,permalink_url,full_picture,status_type,attachments.limit(1){media_type},shares,'
         + 'reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)',
-      limit: 30,
-    }, token);
-    topPosts = (posts.data || []).map((p) => ({
+      limit: 50,
+    }, token, { max: MAX_POSTS, stop: (p) => Date.parse(p.created_time) < cutoff });
+    posts = raw.filter((p) => Date.parse(p.created_time) >= cutoff).map((p) => ({
       id: p.id,
-      title: (p.message || '').slice(0, 140),
+      title: (p.message || '').slice(0, 200),
       url: p.permalink_url,
       thumb: p.full_picture || '',
       date: p.created_time,
+      type: fbPostType(p),
       likes: p.reactions?.summary?.total_count ?? 0,
       comments: p.comments?.summary?.total_count ?? 0,
       shares: p.shares?.count ?? 0,
     }));
+    // Views per post, where Meta offers them.
+    let viewMetric = null;
+    await pool(posts, 4, async (p) => {
+      for (const m of viewMetric ? [viewMetric] : ['post_media_view', 'post_impressions']) {
+        try {
+          const r = await graph(`/${p.id}/insights`, { metric: m }, token);
+          const v = num(r.data?.[0]?.values?.[0]?.value);
+          if (v != null) { p.views = v; viewMetric = m; return; }
+        } catch { /* try next */ }
+      }
+    });
   } catch (e) {
     warnings.push(`Facebook posts: ${short(e)}`);
   }
 
-  const dailyRows = [...daily.values()].sort((a, b) => a.date.localeCompare(b.date));
   return {
-    profile: {
-      name: info.name,
-      avatar: info.picture?.data?.url,
-      url: info.link,
-    },
+    profile: { name: info.name, avatar: info.picture?.data?.url, url: info.link },
     totals: { followers: info.followers_count ?? info.fan_count ?? null },
-    daily: dailyRows,
-    periods: buildPeriods(dailyRows),
-    topPosts,
+    daily: [...daily.values()],
+    explicit: {},
+    posts,
     warnings,
   };
 }
 
 /* ---------------- Instagram ---------------- */
 
-const IG_TOTAL_METRICS = ['views', 'total_interactions', 'likes', 'comments', 'shares', 'saves'];
+const IG_TOTAL_METRICS = ['views', 'reach', 'total_interactions', 'likes', 'comments', 'shares', 'saves'];
 
-/** total_value insights for one window (≤30 days). Tries all metrics at once, then one by one. */
-async function igTotals(igId, token, from, to, warnings) {
+/** total_value insights for [daysAgoFrom, daysAgoTo). Tries all metrics at once, then one by one. */
+async function igTotals(igId, token, from, to) {
   const params = { period: 'day', metric_type: 'total_value', since: unixDay(from), until: unixDay(to) };
   const read = (r) => Object.fromEntries((r.data || []).map((d) => [d.name, num(d.total_value?.value)]));
   try {
     return read(await graph(`/${igId}/insights`, { ...params, metric: IG_TOTAL_METRICS.join(',') }, token));
-  } catch {
+  } catch (first) {
     const out = {};
-    for (const m of IG_TOTAL_METRICS) {
-      try { Object.assign(out, read(await graph(`/${igId}/insights`, { ...params, metric: m }, token))); } catch (e) {
-        if (m === 'views' || m === 'total_interactions') warnings.push(`Instagram ${m}: ${short(e)}`);
-      }
+    for (const m of ['views', 'total_interactions', 'likes', 'comments', 'shares', 'saves']) {
+      try { Object.assign(out, read(await graph(`/${igId}/insights`, { ...params, metric: m }, token))); } catch { /* skip */ }
     }
+    if (!Object.keys(out).length) throw first;
     return out;
   }
 }
@@ -196,7 +215,16 @@ function igEngagement(t) {
   return parts.length ? parts.reduce((a, b) => a + b, 0) : undefined;
 }
 
-export async function syncInstagram(acct, secret) {
+function igPostType(m) {
+  const p = (m.media_product_type || '').toUpperCase();
+  if (p === 'REELS') return 'reel';
+  if (p === 'STORY') return 'story';
+  if (m.media_type === 'CAROUSEL_ALBUM') return 'carousel';
+  if (m.media_type === 'VIDEO') return 'video';
+  return 'image';
+}
+
+export async function syncInstagram(acct, secret, prev = {}) {
   const token = secret.pageToken;
   const id = acct.externalId;
   const warnings = [];
@@ -206,73 +234,86 @@ export async function syncInstagram(acct, secret) {
 
   const daily = new Map();
 
-  // New followers per day (Instagram only keeps the last 30 days of this).
+  // New followers per day (Instagram keeps 30 days, and only for accounts with 100+ followers).
   try {
     const r = await graph(`/${id}/insights`, {
       metric: 'follower_count', period: 'day', since: unixDay(29), until: unixDay(0),
     }, token);
     for (const v of r.data?.[0]?.values || []) mergeDaily(daily, dayOf(v.end_time), 'newFollowers', num(v.value));
   } catch (e) {
-    warnings.push(`Instagram new followers: ${short(e)}`);
+    if ((info.followers_count ?? 0) >= 100) warnings.push(`Instagram new followers: ${short(e)}`);
   }
 
-  // Daily views, if the API offers them as a time series for this account.
-  try {
-    const r = await graph(`/${id}/insights`, {
-      metric: 'views', period: 'day', since: unixDay(29), until: unixDay(0),
-    }, token);
-    for (const v of r.data?.[0]?.values || []) mergeDaily(daily, dayOf(v.end_time), 'views', num(v.value));
-  } catch {
-    // Expected for many accounts: views are total_value-only. Totals below still work.
+  // Views & engagement per day: Instagram only gives totals, so ask one day at a time.
+  // Days already stored are skipped (except the last 3, which Meta keeps updating).
+  const have = new Map((prev.daily || []).map((r) => [r.date, r]));
+  const days = [];
+  for (let d = 1; d <= 30; d++) {
+    const row = have.get(ymd(d));
+    if (d <= 3 || !row || typeof row.views !== 'number') days.push(d);
   }
-
-  // Period totals (each API window is at most 30 days; 90 days = three windows).
-  const explicit = {};
-  const w7 = await igTotals(id, token, 7, 0, warnings);
-  const w30 = await igTotals(id, token, 30, 0, []);
-  const w60 = await igTotals(id, token, 60, 30, []);
-  const w90 = await igTotals(id, token, 90, 60, []);
-  const add = (...ts) => {
-    const out = {};
-    for (const k of ['views', 'engagement']) {
-      const vals = ts.map((t) => (k === 'engagement' ? igEngagement(t) : t[k])).filter((v) => typeof v === 'number');
-      if (vals.length === ts.length) out[k] = vals.reduce((a, b) => a + b, 0);
+  let dayErr = null;
+  let dayOk = 0;
+  await pool(days, 4, async (d) => {
+    try {
+      const t = await igTotals(id, token, d, d - 1);
+      const date = ymd(d);
+      if (typeof t.views === 'number') mergeDaily(daily, date, 'views', t.views);
+      const eng = igEngagement(t);
+      if (typeof eng === 'number') mergeDaily(daily, date, 'engagement', eng);
+      if (typeof t.reach === 'number') mergeDaily(daily, date, 'reach', t.reach);
+      dayOk++;
+    } catch (e) {
+      dayErr = e;
     }
-    return out;
-  };
-  explicit[7] = add(w7);
-  explicit[30] = add(w30);
-  explicit[90] = add(w30, w60, w90);
+  });
+  const explicit = {};
+  if (!dayOk && days.length) {
+    warnings.push(`Instagram daily views: ${short(dayErr)}`);
+    // Fall back to window totals so the tiles still show something.
+    for (const range of [7, 30]) {
+      try {
+        const t = await igTotals(id, token, range, 0);
+        explicit[range] = { views: t.views, engagement: igEngagement(t) };
+      } catch { /* ignore */ }
+    }
+  }
 
-  // Recent posts with likes/comments; views for the top few.
-  let topPosts = [];
+  // Every post from the last 90 days, with per-post insights.
+  let posts = [];
   try {
-    const media = await graph(`/${id}/media`, {
+    const cutoff = postCutoff();
+    const raw = await paginate(`/${id}/media`, {
       fields: 'id,caption,media_type,media_product_type,permalink,thumbnail_url,media_url,timestamp,like_count,comments_count',
-      limit: 30,
-    }, token);
-    topPosts = (media.data || []).map((m) => ({
+      limit: 50,
+    }, token, { max: MAX_POSTS, stop: (m) => Date.parse(m.timestamp) < cutoff });
+    posts = raw.filter((m) => Date.parse(m.timestamp) >= cutoff).map((m) => ({
       id: m.id,
-      title: (m.caption || '').slice(0, 140),
+      title: (m.caption || '').slice(0, 200),
       url: m.permalink,
       thumb: m.thumbnail_url || (m.media_type === 'VIDEO' ? '' : m.media_url) || '',
       date: m.timestamp,
-      type: m.media_product_type || m.media_type,
+      type: igPostType(m),
       likes: m.like_count ?? 0,
       comments: m.comments_count ?? 0,
     }));
-    const best = [...topPosts].sort((a, b) => (b.likes + b.comments) - (a.likes + a.comments)).slice(0, 6);
-    for (const p of best) {
+    await pool(posts, 4, async (p) => {
+      const read = (r) => Object.fromEntries((r.data || []).map((d) => [d.name, num(d.values?.[0]?.value ?? d.total_value?.value)]));
+      let ins = {};
       try {
-        const r = await graph(`/${p.id}/insights`, { metric: 'views' }, token);
-        p.views = num(r.data?.[0]?.values?.[0]?.value ?? r.data?.[0]?.total_value?.value);
-      } catch { /* some media types have no views metric */ }
-    }
+        ins = read(await graph(`/${p.id}/insights`, { metric: 'views,reach,saved,shares,total_interactions' }, token));
+      } catch {
+        try { ins = read(await graph(`/${p.id}/insights`, { metric: 'views' }, token)); } catch { /* none */ }
+      }
+      if (typeof ins.views === 'number') p.views = ins.views;
+      if (typeof ins.reach === 'number') p.reach = ins.reach;
+      if (typeof ins.saved === 'number') p.saves = ins.saved;
+      if (typeof ins.shares === 'number') p.shares = ins.shares;
+    });
   } catch (e) {
     warnings.push(`Instagram posts: ${short(e)}`);
   }
 
-  const dailyRows = [...daily.values()].sort((a, b) => a.date.localeCompare(b.date));
   return {
     profile: {
       name: info.name || info.username,
@@ -280,9 +321,9 @@ export async function syncInstagram(acct, secret) {
       avatar: info.profile_picture_url,
     },
     totals: { followers: info.followers_count ?? null, posts: info.media_count ?? null },
-    daily: dailyRows,
-    periods: buildPeriods(dailyRows, explicit),
-    topPosts,
+    daily: [...daily.values()],
+    explicit,
+    posts,
     warnings,
   };
 }

@@ -7,6 +7,26 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { firebaseConfig, ALLOWED_EMAILS, SITE_URL, META, GOOGLE, GITHUB } from './config.js';
 
+// If the browser served an older cached page with this newer script, reload once
+// from the network instead of rendering a broken page.
+if (!document.getElementById('filterbar')) {
+  if (!sessionStorage.getItem('social.reloaded')) {
+    sessionStorage.setItem('social.reloaded', '1');
+    const q = new URLSearchParams(location.search);
+    q.set('fresh', Date.now());
+    location.replace(`${location.pathname}?${q}${location.hash}`);
+  }
+  throw new Error('Stale page in cache; reloading.');
+}
+sessionStorage.removeItem('social.reloaded');
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('fresh')) {
+    q.delete('fresh');
+    history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
+  }
+}
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Social Analytics · Shivallix</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <!-- Loading -->
+  <div id="view-loading" class="center-view">
+    <div class="spinner" aria-label="Loading"></div>
+  </div>
+
+  <!-- Sign in -->
+  <div id="view-signin" class="center-view" hidden>
+    <div class="card signin-card">
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <h1>Social Analytics</h1>
+      <p class="muted">Instagram, Facebook and YouTube in one place.</p>
+      <button id="btn-signin" class="btn btn-primary btn-lg" type="button">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Sign in with Google
+      </button>
+      <p id="signin-error" class="error" hidden></p>
+    </div>
+  </div>
+
+  <!-- No access -->
+  <div id="view-denied" class="center-view" hidden>
+    <div class="card signin-card">
+      <h1>No access</h1>
+      <p class="muted"><span id="denied-email"></span> isn't allowed to view this dashboard.</p>
+      <button id="btn-signout-denied" class="btn" type="button">Use another account</button>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="view-app" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="title-block">
+          <div class="brand-mark sm" aria-hidden="true">S</div>
+          <div>
+            <h1 class="page-title">Social Analytics</h1>
+            <p id="sync-line" class="muted small">Not synced yet</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-sync" class="btn btn-primary" type="button">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18 3v4.5h-4.5M6 21v-4.5h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Sync now</span>
+          </button>
+          <button id="btn-settings" class="btn btn-icon" type="button" aria-label="Accounts and settings" title="Accounts and settings">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button id="btn-user" class="avatar-btn" type="button" title="Sign out"><img id="user-photo" alt=""><span id="user-initial"></span></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="sync-banner" class="banner" hidden></div>
+
+      <!-- Filters: one row above everything they control -->
+      <div class="filters" role="toolbar" aria-label="Filters">
+        <div class="seg" role="radiogroup" aria-label="Date range" id="range-seg">
+          <button type="button" role="radio" data-range="7">7 days</button>
+          <button type="button" role="radio" data-range="30" aria-checked="true">30 days</button>
+          <button type="button" role="radio" data-range="90">90 days</button>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Platform" id="platform-seg">
+          <button type="button" role="radio" data-platform="all" aria-checked="true">All</button>
+          <button type="button" role="radio" data-platform="instagram"><i class="dot p-instagram"></i>Instagram</button>
+          <button type="button" role="radio" data-platform="facebook"><i class="dot p-facebook"></i>Facebook</button>
+          <button type="button" role="radio" data-platform="youtube"><i class="dot p-youtube"></i>YouTube</button>
+        </div>
+      </div>
+
+      <section id="empty-state" class="card empty" hidden>
+        <h2>Connect your accounts</h2>
+        <ol class="steps">
+          <li>Open <b>Accounts &amp; settings</b> (gear icon) and save the GitHub token.</li>
+          <li>Click <b>Connect Facebook + Instagram</b> and pick your Pages and Instagram accounts.</li>
+          <li>Click <b>Connect YouTube channel</b> once per channel.</li>
+          <li>Press <b>Sync now</b>. Numbers appear here in about a minute.</li>
+        </ol>
+        <button class="btn btn-primary" type="button" data-open-settings>Open settings</button>
+      </section>
+
+      <section id="dashboard" hidden>
+        <div class="kpis" id="kpis"></div>
+
+        <div class="grid-2">
+          <article class="card chart-card">
+            <header class="card-head">
+              <h2>Views per day</h2>
+              <button class="link-btn" type="button" data-table-toggle="views">Table</button>
+            </header>
+            <div class="chart-wrap"><canvas id="chart-views" aria-label="Views per day by platform"></canvas></div>
+            <div class="legend" id="legend-views"></div>
+            <div class="chart-table" id="table-views" hidden></div>
+            <p class="footnote" id="note-views"></p>
+          </article>
+          <article class="card chart-card">
+            <header class="card-head">
+              <h2>New followers per day</h2>
+              <button class="link-btn" type="button" data-table-toggle="followers">Table</button>
+            </header>
+            <div class="chart-wrap"><canvas id="chart-followers" aria-label="New followers per day by platform"></canvas></div>
+            <div class="legend" id="legend-followers"></div>
+            <div class="chart-table" id="table-followers" hidden></div>
+            <p class="footnote" id="note-followers"></p>
+          </article>
+        </div>
+
+        <article class="card">
+          <header class="card-head"><h2>Accounts</h2><span class="muted small" id="accounts-count"></span></header>
+          <div class="table-scroll">
+            <table class="data" id="accounts-table">
+              <thead>
+                <tr>
+                  <th data-sort="name" class="left">Account</th>
+                  <th data-sort="followers">Followers</th>
+                  <th data-sort="newFollowers">New</th>
+                  <th data-sort="views">Views</th>
+                  <th data-sort="engagement">Engagements</th>
+                  <th data-sort="watchMinutes">Watch hrs</th>
+                  <th data-sort="updated" class="left">Updated</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <header class="card-head"><h2>Top posts &amp; videos</h2><span class="muted small">by engagements, latest posts per account</span></header>
+          <div class="posts" id="posts"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings drawer -->
+  <div id="drawer" class="drawer" hidden>
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <header class="drawer-head">
+        <h2 id="drawer-title">Accounts &amp; settings</h2>
+        <button class="btn btn-icon" type="button" data-close-drawer aria-label="Close">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <section class="drawer-section">
+        <h3>Connect accounts</h3>
+        <p class="muted small">You only do this once per account. Each connect runs a sync automatically.</p>
+        <div class="connect-row">
+          <button id="btn-connect-meta" class="btn" type="button"><i class="dot p-facebook"></i><i class="dot p-instagram"></i>Connect Facebook + Instagram</button>
+          <button id="btn-connect-yt" class="btn" type="button"><i class="dot p-youtube"></i>Connect YouTube channel</button>
+        </div>
+      </section>
+
+      <section class="drawer-section">
+        <h3>Accounts on the dashboard</h3>
+        <ul class="acct-list" id="acct-list"><li class="muted small">No accounts connected yet.</li></ul>
+      </section>
+
+      <section class="drawer-section">
+        <h3>GitHub sync token</h3>
+        <p class="muted small">A fine-grained token for the <code id="gh-repo-label"></code> repo with only <b>Actions: Read and write</b>. Stored in Firestore, readable only by the allowed accounts.</p>
+        <form id="gh-form" class="stack">
+          <label class="field"><span>Token</span><input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_…" required></label>
+          <div class="row-gap"><button class="btn btn-primary" type="submit">Save token</button><span id="gh-status" class="muted small"></span></div>
+        </form>
+      </section>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

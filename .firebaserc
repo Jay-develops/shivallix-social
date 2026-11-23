@@ -1,0 +1,8 @@
+{
+  "projects": { "default": "shivallix-agency-web" },
+  "targets": {
+    "shivallix-agency-web": {
+      "hosting": { "social": ["shivallix-social"] }
+    }
+  }
+}

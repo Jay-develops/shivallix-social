@@ -1,0 +1,92 @@
+# Social Analytics — social.shivallix.in
+
+A single dashboard for all the Instagram, Facebook and YouTube accounts.
+Everything here runs on free tiers. You need no paid service and no card.
+
+```
+ browser (social.shivallix.in)          GitHub Actions (this repo)            Firestore
+ ─────────────────────────────          ──────────────────────────            ─────────
+ Sign in with Google (2 allowed)
+ "Sync now"  ── workflow_dispatch ──▶   sync/index.mjs
+                                         ├─ Graph API  (FB Pages, Instagram)
+                                         ├─ YouTube Data + Analytics APIs
+                                         └─ writes ────────────────────────▶  social_* collections
+ dashboard ◀──────────────── live onSnapshot ─────────────────────────────────┘
+```
+
+| Piece | Where | Cost |
+|---|---|---|
+| Web page | Firebase Hosting site `shivallix-social` (project `shivallix-agency-web`) | Spark plan: free |
+| Login | Firebase Auth (Google) | free |
+| Data | Firestore `social_*` collections in the same project | free tier |
+| Sync job | `.github/workflows/sync.yml` | private repo: 2,000 free minutes/month; one sync is about 1 minute |
+
+## One-time setup
+
+### 1. GitHub repo secrets
+Add these under **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret | Where to get it |
+|---|---|
+| `FIREBASE_SERVICE_ACCOUNT` | Firebase console → shivallix-agency-web → Project settings → Service accounts → **Generate new private key**. Paste the **whole JSON file**, then delete the downloaded file. |
+| `META_APP_SECRET` | developers.facebook.com → app *Curiosity Pop Autopost* → App settings → Basic → App secret |
+| `GOOGLE_CLIENT_SECRET` | The secret of the OAuth client *Social Dashboard (social.shivallix.in)* in Google Cloud project *My Project 78864*. If you don't have it, open the client and click **Add secret**. |
+
+The Meta app ID and the Google client ID are public, so the workflow has them built in.
+
+### 2. Token for the "Sync now" button
+Create a token at GitHub → Settings → Developer settings → **Fine-grained tokens** → Generate new token:
+
+- Repository access: **Only select repositories** → `shivallix-social`
+- Permissions → Repository → **Actions: Read and write**. Nothing else is needed.
+- Pick an expiry (for example 1 year).
+
+Then on social.shivallix.in open the gear icon → **GitHub sync token** → paste → Save.
+
+### 3. Connect the accounts
+From the gear icon:
+- **Connect Facebook + Instagram**: in Meta's dialog, tick every Page and Instagram account you want.
+  Instagram accounts must be Business or Creator accounts linked to one of those Pages.
+- **Connect YouTube channel**: do this once per channel. Google will show an
+  "unverified app" warning; click **Advanced → Go to …**. That's expected until the
+  app passes Google's verification, and it works for up to 100 users.
+
+Each connect starts a sync automatically. Use the switches in settings to hide accounts you don't want on the dashboard.
+
+## Day to day
+- Press **Sync now**. Fresh numbers show up in about a minute.
+- Optional free daily sync: uncomment the `schedule:` block in `.github/workflows/sync.yml`.
+
+## Changing who can sign in
+Update **both** places:
+1. `web/config.js` → `ALLOWED_EMAILS`. This list only controls what the page shows.
+2. Firestore rules → `socialUser()`. This is the real lock. Edit it in the Firebase console
+   (Firestore → Rules). Those rules are shared with the agency site, so **don't**
+   deploy rules from this repo.
+
+## Deploying the page
+```
+firebase deploy --only hosting:social
+```
+`.firebaserc` maps the `social` target to the `shivallix-social` site.
+
+Local preview with made-up numbers: serve `web/` on port 5000 and open `http://localhost:5000/?demo`.
+
+## What the numbers mean
+| Column | Instagram | Facebook Page | YouTube |
+|---|---|---|---|
+| Followers | `followers_count` | `followers_count` | subscribers |
+| New | daily `follower_count` (last 30 days only) | `page_daily_follows_unique` | subscribers gained − lost |
+| Views | `views` (totals; per-day isn't offered) | `page_media_view` | views |
+| Engagements | `total_interactions` | `page_post_engagements` | likes + comments + shares |
+
+Meta renames insight metrics now and then. The sync tries fallback names and shows
+anything it couldn't fetch as a warning on the dashboard. It does not fail the whole sync.
+
+## Firestore layout
+- `social_accounts/{id}`: one doc per account (`fb_…`, `ig_…`, `yt_…`), with `enabled` toggled from the UI.
+- `social_metrics/{id}`: totals, daily rows (up to 90 days), 7/30/90-day period sums, top posts, follower history.
+- `social_sync/status`: state of the current or last sync run.
+- `social_config/github`: the Sync button's GitHub token (allowed users only).
+- `social_pending/*`: OAuth codes waiting for the next run (browsers can create them, never read them).
+- `social_private/{id}`: Page tokens and YouTube refresh tokens. **No browser access**; only the Action can read them.

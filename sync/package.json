@@ -1,0 +1,15 @@
+{
+  "name": "shivallix-social-sync",
+  "private": true,
+  "type": "module",
+  "description": "Pulls Instagram, Facebook and YouTube analytics into Firestore (runs in GitHub Actions).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "sync": "node index.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.10.0"
+  }
+}

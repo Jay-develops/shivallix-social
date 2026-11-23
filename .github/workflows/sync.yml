@@ -1,0 +1,46 @@
+name: Sync social analytics
+
+on:
+  # Started by the "Sync now" button on social.shivallix.in (or from the Actions tab).
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Why this sync was started
+        required: false
+        default: manual
+  # Optional: uncomment for a free automatic daily sync (02:30 UTC = 08:00 IST).
+  # schedule:
+  #   - cron: '30 2 * * *'
+
+# One sync at a time; a second click waits for the first to finish.
+concurrency:
+  group: social-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: sync/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: node index.mjs
+        env:
+          SYNC_REASON: ${{ inputs.reason || github.event_name }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          META_APP_ID: ${{ vars.META_APP_ID || '1111826378386013' }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '141745666145-cldik6ip8f0vi4al1ci9h50h99nrgs5a.apps.googleusercontent.com' }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GRAPH_VERSION: v23.0

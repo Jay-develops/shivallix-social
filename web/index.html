@@ -67,7 +67,7 @@
       <nav class="tabs" aria-label="Pages">
         <div class="tabs-inner">
           <a href="/" data-route="overview" class="tab">Overview</a>
-          <a href="/content" data-route="content" class="tab">Content insights</a>
+          <a href="/content" data-route="content" class="tab">Content</a>
           <a href="/" data-route="account" class="tab" id="tab-account" hidden>Account</a>
         </div>
       </nav>
@@ -324,66 +324,61 @@
       <section id="page-content" hidden>
         <article class="card insight-head">
           <div class="insight-head-text">
-            <h2>What performs best</h2>
+            <h2>Content performance</h2>
             <p class="muted small" id="ci-scope"></p>
           </div>
           <div class="card-tools">
             <label class="ctl">
-              <span class="ctl-label">Judge posts by</span>
+              <span class="ctl-label">Rank posts by</span>
               <select id="ci-metric">
                 <option value="views">Views</option>
-                <option value="engRate">Engagement rate</option>
-                <option value="engagement">Engagements</option>
+                <option value="likes">Likes</option>
+                <option value="comments">Comments</option>
                 <option value="shares">Shares</option>
                 <option value="saves">Saves</option>
-                <option value="comments">Comments</option>
+                <option value="engagement">Engagements</option>
+                <option value="engRate">Engagement rate</option>
               </select>
             </label>
-            <label class="ctl ctl-check" title="Each post is compared with its own account's typical post, so big and small accounts are judged fairly.">
-              <input type="checkbox" id="ci-normalize" checked>
-              <span>Compare to each account's typical post</span>
+            <label class="ctl">
+              <span class="ctl-label">Show</span>
+              <select id="ci-top">
+                <option value="10">Top 10</option>
+                <option value="20">Top 20</option>
+                <option value="50">Top 50</option>
+              </select>
             </label>
           </div>
         </article>
 
         <article class="card">
-          <header class="card-head"><h2>Recommendations</h2><span class="muted small" id="ci-basis"></span></header>
-          <ul class="recs" id="ci-recs"></ul>
+          <header class="card-head wrap"><h2 id="ci-lb-title">Top posts</h2><span class="muted small">tap a post to open it</span></header>
+          <div class="leaderboard" id="ci-leaderboard"></div>
+        </article>
+
+        <article class="card">
+          <header class="card-head wrap"><h2 id="ci-cmp-title">What your top posts have in common</h2></header>
+          <div class="table-scroll"><table class="data compare-table" id="ci-compare"></table></div>
+          <p class="footnote" id="ci-cmp-note"></p>
+        </article>
+
+        <article class="card">
+          <header class="card-head wrap"><h2>Format scorecard</h2><span class="muted small">averages per post</span></header>
+          <div class="table-scroll"><table class="data" id="ci-formats"></table></div>
         </article>
 
         <div class="insight-grid">
-          <article class="card"><header class="card-head"><h2>By format</h2></header><div class="chart-wrap sm"><canvas id="chart-ci-type"></canvas></div><p class="footnote" id="note-ci-type"></p></article>
-          <article class="card"><header class="card-head"><h2>By day posted</h2></header><div class="chart-wrap sm"><canvas id="chart-ci-day"></canvas></div><p class="footnote">Faded bars are based on fewer than 3 posts.</p></article>
-          <article class="card span-2">
-            <header class="card-head wrap"><h2>Best time to post</h2><span class="muted small">your local time · darker = better</span></header>
-            <div class="heatmap-wrap" id="ci-heat"></div>
-          </article>
-          <article class="card"><header class="card-head"><h2>Caption length</h2></header><div class="chart-wrap sm"><canvas id="chart-ci-caption"></canvas></div></article>
-          <article class="card"><header class="card-head"><h2>Number of hashtags</h2></header><div class="chart-wrap sm"><canvas id="chart-ci-tags"></canvas></div></article>
-          <article class="card" id="ci-duration-card"><header class="card-head"><h2>Video length (YouTube)</h2></header><div class="chart-wrap sm"><canvas id="chart-ci-duration"></canvas></div></article>
           <article class="card">
-            <header class="card-head"><h2>Hashtags that work</h2></header>
-            <div class="table-scroll"><table class="data compact" id="ci-hashtags"><thead><tr><th class="left">Hashtag</th><th>Posts</th><th id="ci-hashtags-metric">Typical</th><th>vs avg</th></tr></thead><tbody></tbody></table></div>
+            <header class="card-head wrap"><h2 id="ci-hour-title">Average views by posting time</h2><span class="muted small">your local time</span></header>
+            <div class="chart-wrap sm"><canvas id="chart-ci-hour"></canvas></div>
+            <p class="footnote" id="note-ci-hour"></p>
           </article>
-          <article class="card span-2">
-            <header class="card-head wrap"><h2>Topics that work</h2><span class="muted small">words from captions &amp; titles, used in 3+ posts</span></header>
-            <div class="topic-cols">
-              <div><h3>Above average</h3><div class="word-list" id="ci-words-top"></div></div>
-              <div><h3>Below average</h3><div class="word-list" id="ci-words-bottom"></div></div>
-            </div>
+          <article class="card">
+            <header class="card-head wrap"><h2 id="ci-day-title">Average views by day</h2></header>
+            <div class="chart-wrap sm"><canvas id="chart-ci-day"></canvas></div>
+            <p class="footnote" id="note-ci-day"></p>
           </article>
         </div>
-
-        <article class="card">
-          <header class="card-head wrap">
-            <h2>Best &amp; worst posts</h2>
-            <div class="seg" role="radiogroup" aria-label="Best or worst" id="ci-bw">
-              <button type="button" role="radio" data-bw="best" aria-checked="true">Best</button>
-              <button type="button" role="radio" data-bw="worst">Worst</button>
-            </div>
-          </header>
-          <div class="rank-list" id="ci-rank"></div>
-        </article>
       </section>
 
       <!-- ================= Account page ================= -->
@@ -429,13 +424,13 @@
         </article>
 
         <div class="insight-grid">
-          <article class="card"><header class="card-head"><h2>Format performance</h2><span class="muted small">typical views per post</span></header><div class="chart-wrap sm"><canvas id="chart-acct-type"></canvas></div><div class="legend" id="legend-acct-type"></div></article>
-          <article class="card"><header class="card-head"><h2>Best day to post</h2><span class="muted small">typical views per post</span></header><div class="chart-wrap sm"><canvas id="chart-acct-day"></canvas></div><div class="legend" id="legend-acct-day"></div></article>
+          <article class="card"><header class="card-head"><h2>Format performance</h2><span class="muted small">average views per post</span></header><div class="chart-wrap sm"><canvas id="chart-acct-type"></canvas></div><div class="legend" id="legend-acct-type"></div></article>
+          <article class="card"><header class="card-head"><h2>Best day to post</h2><span class="muted small">average views per post</span></header><div class="chart-wrap sm"><canvas id="chart-acct-day"></canvas></div><div class="legend" id="legend-acct-day"></div></article>
         </div>
 
         <article class="card">
-          <header class="card-head"><h2>What works for this account</h2></header>
-          <div class="rec-cols" id="acct-recs"></div>
+          <header class="card-head wrap"><h2>What the top posts have in common</h2></header>
+          <div class="table-scroll"><table class="data compare-table" id="acct-common"></table></div>
         </article>
 
         <article class="card">

@@ -53,7 +53,7 @@ const DEFAULT_V = {
   tMetric: 'views', tSplit: 'platform', tInterval: 'day', bMetric: 'views',
   sortKey: 'views', sortDir: 'desc', tableSearch: '',
   pSearch: '', pType: 'all', pSort: 'recent', pMin: '0', pLimit: '24', pView: 'grid',
-  ciMetric: 'views', ciNorm: '1', ciBW: 'best',
+  ciMetric: 'views', ciTop: '10',
   aMetric: 'views', aInterval: 'day', aSort: 'views', vs: '',
 };
 
@@ -492,8 +492,7 @@ function syncControls() {
   $('#p-limit').value = state.v.pLimit;
   $$('#posts-view button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.view === state.v.pView)));
   $('#ci-metric').value = state.v.ciMetric;
-  $('#ci-normalize').checked = state.v.ciNorm === '1';
-  $$('#ci-bw button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.bw === state.v.ciBW)));
+  $('#ci-top').value = state.v.ciTop;
   $('#a-metric').value = state.v.aMetric;
   $('#a-interval').value = state.v.aInterval;
   $('#a-post-sort').value = state.v.aSort;
@@ -1274,51 +1273,207 @@ function postRowHtml(x, metric, normalized) {
     </a>`;
 }
 
-/* ================= content insights page ================= */
+/* ================= content page ================= */
+
+const RANK_WORD = { views: 'views', likes: 'likes', comments: 'comments', shares: 'shares', saves: 'saves', engagement: 'engagements', engRate: 'engagement rate' };
+const WINDOWS = ['12–3 AM', '3–6 AM', '6–9 AM', '9 AM–12 PM', '12–3 PM', '3–6 PM', '6–9 PM', '9 PM–12 AM'];
+const WINDOW_SHORT = ['12–3a', '3–6a', '6–9a', '9–12p', '12–3p', '3–6p', '6–9p', '9–12a'];
+
+const valueOf = (p, m) => IN.metricOf(p, m);
+const fmtVal = (v, m) => (v == null || !Number.isFinite(v) ? '—' : m === 'engRate' ? pct(v) : fmtFull(v));
+const mean = (arr) => { const n = arr.filter((v) => typeof v === 'number' && Number.isFinite(v)); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null; };
+const postWhen = (p) => { const d = new Date(p.date); return Number.isNaN(d.getTime()) ? null : d; };
+const dayIdx = (d) => (d.getDay() + 6) % 7;
+const fmtWhen = (p) => {
+  const d = postWhen(p);
+  return d ? d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+};
+const fmtDuration = (s) => (s == null ? '—' : s < 60 ? `${Math.round(s)} sec` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} sec`);
+
+/** Ranked posts by metric; posts missing the metric drop out. */
+function rankPosts(posts, metric) {
+  return posts
+    .map((p) => ({ p, v: valueOf(p, metric) }))
+    .filter((x) => typeof x.v === 'number' && Number.isFinite(x.v))
+    .sort((a, b) => b.v - a.v);
+}
+
+function leaderboardHtml(ranked, metric, n) {
+  if (!ranked.length) return '<p class="muted small">No posts with this number in the selected range.</p>';
+  const stat = (key, label, v, f = fmtFull) => `<span class="${key === metric ? 'hl' : ''}"><b>${v == null ? '—' : f(v)}</b> ${label}</span>`;
+  return ranked.slice(0, n).map((x, i) => {
+    const p = x.p;
+    const eng = IN.engagementOf(p);
+    return `
+      <a class="lb-item" href="${esc(p.url || '#')}" target="_blank" rel="noopener">
+        <div class="lb-rank">${i + 1}</div>
+        ${p.thumb ? `<img class="lb-thumb" src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="lb-thumb ph"></div>'}
+        <div class="lb-body">
+          <div class="lb-title">${esc(p.title || '(no caption)')}</div>
+          <div class="lb-meta"><i class="dot p-${p.a.platform}"></i>${esc(p.a.name)} · ${TYPE_LABEL[p.type] || ''}${p.duration ? ` · ${fmtDuration(p.duration)}` : ''} · ${fmtWhen(p)}</div>
+          <div class="lb-stats">
+            ${stat('views', 'views', p.views)}${stat('likes', 'likes', p.likes)}${stat('comments', 'comments', p.comments)}
+            ${p.shares != null ? stat('shares', 'shares', p.shares) : ''}${p.saves != null ? stat('saves', 'saves', p.saves) : ''}
+            ${stat('engRate', 'eng. rate', p.views ? eng / p.views : null, (v) => pct(v))}
+          </div>
+        </div>
+      </a>`;
+  }).join('');
+}
+
+/** Plain-language traits for a group of posts. */
+function traits(posts) {
+  const n = posts.length;
+  const mode = (keyFn) => {
+    const c = new Map();
+    for (const p of posts) { const k = keyFn(p); if (k != null) c.set(k, (c.get(k) || 0) + 1); }
+    const [k, cnt] = [...c].sort((a, b) => b[1] - a[1])[0] || [];
+    return k == null ? null : { k, cnt };
+  };
+  const views = posts.map((p) => p.views);
+  const fmtMode = (m, label) => (m ? `${label(m.k)} <span class="na">· ${m.cnt} of ${n}</span>` : '—');
+  const durs = posts.map((p) => p.duration).filter((d) => typeof d === 'number');
+  const caps = posts.map((p) => IN.captionOf(p).replace(/#[\p{L}\p{N}_]+/gu, '').trim().length);
+  const tagLists = posts.map((p) => IN.hashtagsOf(IN.captionOf(p)));
+  const tagCount = new Map();
+  for (const t of tagLists.flat()) tagCount.set(t, (tagCount.get(t) || 0) + 1);
+  const topTags = [...tagCount].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const withViews = posts.filter((p) => p.views);
+  return {
+    posts: fmtFull(n),
+    avgViews: fmtFull(mean(views)),
+    avgLikes: fmtFull(mean(posts.map((p) => p.likes))),
+    avgComments: fmtFull(mean(posts.map((p) => p.comments))),
+    engRate: withViews.length ? pct(withViews.reduce((s, p) => s + IN.engagementOf(p), 0) / withViews.reduce((s, p) => s + p.views, 0)) : '—',
+    format: fmtMode(mode((p) => p.type), (k) => TYPE_LABEL[k] || k),
+    platform: fmtMode(mode((p) => p.a.platform), (k) => PLATFORMS[k].label),
+    day: fmtMode(mode((p) => { const d = postWhen(p); return d ? dayIdx(d) : null; }), (k) => IN.DAYS_LONG[k]),
+    time: fmtMode(mode((p) => { const d = postWhen(p); return d ? Math.floor(d.getHours() / 3) : null; }), (k) => WINDOWS[k]),
+    length: durs.length ? `${fmtDuration(mean(durs))} <span class="na">· ${durs.length} videos</span>` : '—',
+    caption: n ? `${fmtFull(mean(caps))} characters` : '—',
+    hashtags: n ? `${(mean(tagLists.map((t) => t.length)) ?? 0).toFixed(1)} per post` : '—',
+    topTags: topTags.length ? topTags.map(([t, c]) => `${esc(t)} <span class="na">(${c})</span>`).join(' ') : '—',
+  };
+}
+
+const TRAIT_ROWS = [
+  ['posts', 'Posts'], ['avgViews', 'Average views'], ['avgLikes', 'Average likes'], ['avgComments', 'Average comments'],
+  ['engRate', 'Engagement rate'], ['format', 'Most common format'], ['platform', 'Most common platform'],
+  ['day', 'Most common day'], ['time', 'Most common posting time'], ['length', 'Average video length'],
+  ['caption', 'Average caption length'], ['hashtags', 'Hashtags'], ['topTags', 'Most used hashtags'],
+];
+
+/** cols: [{ label, dot?, posts }] */
+function compareTableHtml(cols, { hidePlatform = false } = {}) {
+  const t = cols.map((c) => traits(c.posts));
+  const rows = TRAIT_ROWS.filter(([k]) => !(hidePlatform && k === 'platform'))
+    .filter(([k]) => t.some((x) => x[k] !== '—'));
+  return `<thead><tr><th class="left"></th>${cols.map((c) => `<th class="left">${c.dot ? `<i class="dot" style="background:${c.dot}"></i> ` : ''}${esc(c.label)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([k, label]) => `<tr><td class="left trait">${label}</td>${t.map((x) => `<td class="left">${x[k]}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+
+function formatScorecardHtml(posts) {
+  const byType = new Map();
+  for (const p of posts) { const k = p.type || 'other'; if (!byType.has(k)) byType.set(k, []); byType.get(k).push(p); }
+  const rows = [...byType].map(([k, list]) => {
+    const withViews = list.filter((p) => p.views);
+    const best = [...list].sort((a, b) => (b.views ?? -1) - (a.views ?? -1))[0];
+    return {
+      k, n: list.length,
+      views: mean(list.map((p) => p.views)),
+      likes: mean(list.map((p) => p.likes)),
+      comments: mean(list.map((p) => p.comments)),
+      rate: withViews.length ? withViews.reduce((s, p) => s + IN.engagementOf(p), 0) / withViews.reduce((s, p) => s + p.views, 0) : null,
+      best,
+    };
+  }).sort((a, b) => (b.views ?? -1) - (a.views ?? -1));
+  if (!rows.length) return '<tbody><tr><td class="left muted">No posts in this range.</td></tr></tbody>';
+  const topViews = rows[0].views;
+  return `<thead><tr><th class="left sticky-col">Format</th><th>Posts</th><th>Avg views</th><th>Avg likes</th><th>Avg comments</th><th>Eng. rate</th><th class="left">Best post</th></tr></thead>
+    <tbody>${rows.map((r) => `
+      <tr>
+        <td class="left sticky-col"><b>${TYPE_LABEL[r.k] || r.k}</b></td>
+        <td>${fmtFull(r.n)}</td>
+        <td>${r.views == null ? '—' : `<span class="bar-cell"><i style="width:${topViews ? Math.max(4, (r.views / topViews) * 100) : 0}%"></i>${fmtFull(r.views)}</span>`}</td>
+        <td>${fmtFull(r.likes)}</td>
+        <td>${fmtFull(r.comments)}</td>
+        <td>${r.rate == null ? '—' : pct(r.rate)}</td>
+        <td class="left">${r.best ? `<a class="best-link" href="${esc(r.best.url || '#')}" target="_blank" rel="noopener">${esc((r.best.title || '(no caption)').slice(0, 48))}</a> <span class="na">· ${fmt(r.best.views)} views</span>` : '—'}</td>
+      </tr>`).join('')}</tbody>`;
+}
+
+/** Bar chart of average metric per bucket; best bar highlighted, small samples faded. */
+function avgBars(key, canvas, posts, metric, bucketFn, labels) {
+  const groups = labels.map(() => []);
+  for (const p of posts) {
+    const b = bucketFn(p);
+    const v = valueOf(p, metric);
+    if (b != null && typeof v === 'number' && Number.isFinite(v)) groups[b].push(v);
+  }
+  const avgs = groups.map((g) => mean(g));
+  const n = groups.map((g) => g.length);
+  let best = -1;
+  avgs.forEach((v, i) => { if (v != null && n[i] >= 3 && (best < 0 || v > avgs[best])) best = i; });
+  const strong = cssVar('--s1');
+  const soft = '#9ec5f4';
+  drawChart(key, canvas, {
+    type: 'bar',
+    data: {
+      labels: labels.map((l, i) => (n[i] ? [l, `${n[i]} post${n[i] === 1 ? '' : 's'}`] : [l, ''])),
+      datasets: [{
+        data: avgs,
+        backgroundColor: avgs.map((_, i) => (i === best ? strong : n[i] >= 3 ? soft : `${soft}66`)),
+        borderRadius: 4,
+        borderSkipped: 'start',
+        maxBarThickness: 40,
+      }],
+    },
+    options: baseOptions({
+      fmtTick: (v) => (metric === 'engRate' ? `${Math.round(v * 100)}%` : compact.format(v)),
+      tooltipLabel: (ctx) => ` average ${fmtVal(avgs[ctx.dataIndex], metric)} ${metric === 'engRate' ? '' : RANK_WORD[metric]} · ${n[ctx.dataIndex]} posts`,
+    }),
+  });
+  return { best, avgs, n };
+}
 
 function renderContent(accts, r) {
   const metric = state.v.ciMetric;
-  const normalized = state.v.ciNorm === '1';
+  const topN = Number(state.v.ciTop) || 10;
   const posts = postsFor(accts, r.from, r.to);
-  const an = IN.analyze(posts, metric, { normalize: normalized });
+  const ranked = rankPosts(posts, metric);
+  const word = RANK_WORD[metric];
   const plats = [...new Set(accts.map((a) => a.platform))].map((p) => PLATFORMS[p].label);
-  $('#ci-scope').textContent = `${an.n} posts with ${METRIC_WORD[metric]} data · ${accts.length} account${accts.length === 1 ? '' : 's'} (${plats.join(', ')}) · ${r.label}`;
-  $('#ci-basis').textContent = normalized ? '× = compared with each account\'s typical post' : 'typical = median post';
+  $('#ci-scope').textContent = `${fmtFull(posts.length)} posts from ${accts.length} account${accts.length === 1 ? '' : 's'} (${plats.join(', ')}) · ${r.label}`;
 
-  $('#ci-recs').innerHTML = IN.recommend(an, { metricLabel: METRIC_WORD[metric], fmt: (v) => valFmt(v, metric, false) })
-    .map((x) => `<li><span class="rec-ic" aria-hidden="true">${x.icon}</span><span>${x.text}</span></li>`).join('');
+  // 1. Leaderboard
+  $('#ci-lb-title').textContent = `Top ${Math.min(topN, ranked.length) || ''} posts by ${word}`.replace('Top  ', 'Top ');
+  $('#ci-leaderboard').innerHTML = leaderboardHtml(ranked, metric, topN);
 
-  const types = an.byType.filter((g) => g.n);
-  groupBars('ci-type', $('#chart-ci-type'), types, types.map((g) => `${IN.TYPE_LABEL[g.key] || g.key} (${g.n})`), { metric, normalized });
-  $('#note-ci-type').textContent = types.length ? '' : 'No posts in this range.';
-  groupBars('ci-day', $('#chart-ci-day'), an.byDay, IN.DAYS, { metric, normalized });
-  $('#ci-heat').innerHTML = an.n ? heatmapHtml(an) : '<p class="muted small">No posts in this range.</p>';
-  groupBars('ci-caption', $('#chart-ci-caption'), an.byCaption, IN.CAPTION_BUCKETS.map((b) => b.label), { metric, normalized });
-  groupBars('ci-tags', $('#chart-ci-tags'), an.byTags, IN.TAG_BUCKETS.map((b) => b.label), { metric, normalized });
-  $('#ci-duration-card').hidden = !an.durationN;
-  if (an.durationN) groupBars('ci-duration', $('#chart-ci-duration'), an.byDuration, IN.DURATION_BUCKETS.map((b) => b.label), { metric, normalized });
+  // 2. Top vs the rest
+  const k = Math.min(topN, Math.max(1, Math.round(ranked.length / 2)));
+  const top = ranked.slice(0, k).map((x) => x.p);
+  const rest = ranked.slice(k).map((x) => x.p);
+  $('#ci-cmp-title').textContent = `What your top ${k} posts have in common`;
+  $('#ci-compare').innerHTML = ranked.length
+    ? compareTableHtml([{ label: `Top ${k} by ${word}`, dot: cssVar('--s1'), posts: top }, { label: 'All other posts', posts: rest }])
+    : '<tbody><tr><td class="left muted">No posts in this range.</td></tr></tbody>';
+  $('#ci-cmp-note').textContent = ranked.length < 8 ? 'Few posts in this range, so these patterns are rough. Widen the date range for a clearer picture.' : '';
 
-  $('#ci-hashtags-metric').textContent = normalized ? 'Typical' : `Typical ${METRIC_WORD[metric]}`;
-  $('#ci-hashtags tbody').innerHTML = an.hashtags.slice(0, 15).map((g) => `
-    <tr><td class="left">${esc(g.key)}</td><td>${g.n}</td><td>${valFmt(g.med, metric, normalized)}</td>
-    <td><span class="delta ${g.lift >= 1 ? 'up' : 'down'}">${g.lift.toFixed(1)}×</span></td></tr>`).join('')
-    || '<tr><td class="left muted" colspan="4">No hashtag used in 2+ posts yet.</td></tr>';
+  // 3. Format scorecard
+  $('#ci-formats').innerHTML = formatScorecardHtml(posts);
 
-  const wordChip = (g) => `<span class="word-chip ${g.lift >= 1 ? 'up' : 'down'}" title="${g.n} posts">${esc(g.key)} <b>${g.lift.toFixed(1)}×</b><small>${g.n}</small></span>`;
-  const sortedWords = [...an.words].sort((a, b) => b.lift - a.lift);
-  $('#ci-words-top').innerHTML = sortedWords.filter((g) => g.lift > 1.1).slice(0, 18).map(wordChip).join('') || '<p class="muted small">Not enough repeated words yet.</p>';
-  $('#ci-words-bottom').innerHTML = sortedWords.filter((g) => g.lift < 0.9).reverse().slice(0, 18).map(wordChip).join('') || '<p class="muted small">Not enough repeated words yet.</p>';
-
-  const list = state.v.ciBW === 'best' ? an.ranked.slice(0, 10) : an.ranked.slice(-10).reverse();
-  $('#ci-rank').innerHTML = list.map((x) => postRowHtml(x, metric, normalized)).join('') || '<p class="muted small">No posts in this range.</p>';
+  // 4. Posting time & day
+  const label = metric === 'engRate' ? 'engagement rate' : word;
+  $('#ci-hour-title').textContent = `Average ${label} by posting time`;
+  $('#ci-day-title').textContent = `Average ${label} by day`;
+  const h = avgBars('ci-hour', $('#chart-ci-hour'), posts, metric, (p) => { const d = postWhen(p); return d ? Math.floor(d.getHours() / 3) : null; }, WINDOW_SHORT);
+  const d = avgBars('ci-day', $('#chart-ci-day'), posts, metric, (p) => { const x = postWhen(p); return x ? dayIdx(x) : null; }, IN.DAYS);
+  $('#note-ci-hour').innerHTML = h.best >= 0 ? `Best: <b>${WINDOWS[h.best]}</b>, averaging ${fmtVal(h.avgs[h.best], metric)} ${metric === 'engRate' ? '' : word} over ${h.n[h.best]} posts. Faded bars have fewer than 3 posts.` : 'Not enough posts yet to pick a best time.';
+  $('#note-ci-day').innerHTML = d.best >= 0 ? `Best: <b>${IN.DAYS_LONG[d.best]}</b>, averaging ${fmtVal(d.avgs[d.best], metric)} ${metric === 'engRate' ? '' : word} over ${d.n[d.best]} posts.` : 'Not enough posts yet to pick a best day.';
 }
 
 $('#ci-metric').addEventListener('change', (e) => { state.v.ciMetric = e.target.value; changed(); });
-$('#ci-normalize').addEventListener('change', (e) => { state.v.ciNorm = e.target.checked ? '1' : '0'; changed(); });
-$('#ci-bw').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (b) { state.v.ciBW = b.dataset.bw; changed(); }
-});
+$('#ci-top').addEventListener('change', (e) => { state.v.ciTop = e.target.value; changed(); });
 
 /* ================= account page ================= */
 
@@ -1414,37 +1569,58 @@ function renderAccountPage(a, r) {
     options: baseOptions({ fmtTick: (v) => compact.format(v), unit: metric === 'watchMinutes' ? ' h' : '' }),
   });
 
-  // Format + day performance (raw typical views per post, side by side)
-  const ans = pair.map((x) => IN.analyze(postsFor([x], r.from, r.to), 'views', { normalize: false }));
-  const typeKeys = [...new Set(ans.flatMap((an) => an.byType.filter((g) => g.n).map((g) => g.key)))];
-  const grouped = (key, canvas, labels, getGroups) => drawChart(key, canvas, {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: ans.map((an, i) => {
-        const gs = getGroups(an);
-        return { label: pair[i].name, data: gs.map((g) => g?.med ?? null), backgroundColor: gs.map((g) => (g && g.n >= 3 ? cssVar(colors[i]) : `${cssVar(colors[i])}55`)), borderRadius: 4, maxBarThickness: 28, _n: gs.map((g) => g?.n ?? 0) };
-      }),
-    },
-    options: baseOptions({
-      fmtTick: (v) => compact.format(v),
-      tooltipLabel: (ctx) => ` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)} typical views · ${ctx.dataset._n[ctx.dataIndex]} posts`,
-    }),
+  // Average views per post by format and by day (side by side when comparing)
+  const postSets = pair.map((x) => postsFor([x], r.from, r.to));
+  const avgGroups = (list, keyFn, keys) => keys.map((k) => {
+    const vs = list.filter((p) => keyFn(p) === k).map((p) => p.views).filter((v) => typeof v === 'number');
+    return { avg: mean(vs), n: vs.length };
   });
-  grouped('acct-type', $('#chart-acct-type'), typeKeys.map((k) => IN.TYPE_LABEL[k] || k), (an) => typeKeys.map((k) => an.byType.find((g) => g.key === k)));
-  grouped('acct-day', $('#chart-acct-day'), IN.DAYS, (an) => an.byDay);
+  const typeKeys = [...new Set(postSets.flat().map((p) => p.type).filter(Boolean))];
+  const grouped = (key, canvas, labels, keyFn, keys) => {
+    const sets = postSets.map((list) => avgGroups(list, keyFn, keys));
+    drawChart(key, canvas, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: sets.map((gs, i) => ({
+          label: pair[i].name,
+          data: gs.map((g) => g.avg),
+          backgroundColor: gs.map((g) => (g.n >= 3 ? cssVar(colors[i]) : `${cssVar(colors[i])}55`)),
+          borderRadius: 4,
+          maxBarThickness: 28,
+          _n: gs.map((g) => g.n),
+        })),
+      },
+      options: baseOptions({
+        fmtTick: (v) => compact.format(v),
+        tooltipLabel: (ctx) => ` ${ctx.dataset.label}: average ${fmtFull(ctx.parsed.y)} views · ${ctx.dataset._n[ctx.dataIndex]} posts`,
+      }),
+    });
+  };
+  grouped('acct-type', $('#chart-acct-type'), typeKeys.map((k) => TYPE_LABEL[k] || k), (p) => p.type, typeKeys);
+  grouped('acct-day', $('#chart-acct-day'), IN.DAYS, (p) => { const d = postWhen(p); return d ? dayIdx(d) : null; }, [0, 1, 2, 3, 4, 5, 6]);
   const leg = b ? pair.map((x, i) => `<span><i style="background:var(${colors[i]})"></i>${esc(x.name)}</span>`).join('') : '';
   $('#legend-acct-type').innerHTML = leg;
   $('#legend-acct-day').innerHTML = leg;
 
-  // Recommendations per account
-  $('#acct-recs').classList.toggle('two', !!b);
-  $('#acct-recs').innerHTML = pair.map((x, i) => {
-    const an = IN.analyze(postsFor([x], r.from, r.to), 'views', { normalize: true });
-    const recs = IN.recommend(an, { metricLabel: 'views' });
-    return `<div>${b ? `<h3><i class="dot" style="background:var(${colors[i]})"></i>${esc(x.name)}</h3>` : ''}
-      <ul class="recs">${recs.map((x2) => `<li><span class="rec-ic" aria-hidden="true">${x2.icon}</span><span>${x2.text}</span></li>`).join('')}</ul></div>`;
-  }).join('');
+  // What the top posts have in common (top vs rest, or A's top vs B's top)
+  const topOf = (list) => {
+    const ranked = rankPosts(list, 'views');
+    const k = Math.min(10, Math.max(1, Math.round(ranked.length / 2)));
+    return { top: ranked.slice(0, k).map((x) => x.p), rest: ranked.slice(k).map((x) => x.p), k };
+  };
+  const ta = topOf(postSets[0]);
+  if (b) {
+    const tb = topOf(postSets[1]);
+    $('#acct-common').innerHTML = compareTableHtml([
+      { label: `${a.name}: top ${ta.k}`, dot: cssVar(colors[0]), posts: ta.top },
+      { label: `${b.name}: top ${tb.k}`, dot: cssVar(colors[1]), posts: tb.top },
+    ]);
+  } else {
+    $('#acct-common').innerHTML = postSets[0].length
+      ? compareTableHtml([{ label: `Top ${ta.k} by views`, dot: cssVar(colors[0]), posts: ta.top }, { label: 'All other posts', posts: ta.rest }], { hidePlatform: true })
+      : '<tbody><tr><td class="left muted">No posts in this range.</td></tr></tbody>';
+  }
 
   // Top posts per account
   const sortKey = state.v.aSort;

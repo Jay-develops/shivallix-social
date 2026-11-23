@@ -88,12 +88,12 @@ async function syncAccount(doc, warnings) {
     const history = (prev.followersHistory || []).filter((h) => h.date !== ymd(0));
     if (typeof r.totals.followers === 'number') history.push({ date: ymd(0), followers: r.totals.followers });
 
-    // Posts: refresh the ones we just fetched, keep older stored ones (up to 120 newest).
+    // Posts: refresh the ones we just fetched, keep older stored ones (up to 200 newest).
     const byId = new Map((prev.posts || prev.topPosts || []).map((p) => [p.id, p]));
     for (const p of r.posts) byId.set(p.id, p);
     const posts = [...byId.values()]
       .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
-      .slice(0, 120);
+      .slice(0, 200);
 
     await metricsRef.set({
       accountId: acct.id,

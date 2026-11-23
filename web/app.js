@@ -6,6 +6,7 @@ import {
   getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, addDoc, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { firebaseConfig, ALLOWED_EMAILS, SITE_URL, META, GOOGLE, GITHUB } from './config.js';
+import * as IN from './insights.js';
 
 // If the browser served an older cached page with this newer script, reload once
 // from the network instead of rendering a broken page.
@@ -52,6 +53,8 @@ const DEFAULT_V = {
   tMetric: 'views', tSplit: 'platform', tInterval: 'day', bMetric: 'views',
   sortKey: 'views', sortDir: 'desc', tableSearch: '',
   pSearch: '', pType: 'all', pSort: 'recent', pMin: '0', pLimit: '24', pView: 'grid',
+  ciMetric: 'views', ciNorm: '1', ciBW: 'best',
+  aMetric: 'views', aInterval: 'day', aSort: 'views', vs: '',
 };
 
 const state = {
@@ -488,6 +491,12 @@ function syncControls() {
   $('#p-min').value = state.v.pMin;
   $('#p-limit').value = state.v.pLimit;
   $$('#posts-view button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.view === state.v.pView)));
+  $('#ci-metric').value = state.v.ciMetric;
+  $('#ci-normalize').checked = state.v.ciNorm === '1';
+  $$('#ci-bw button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.bw === state.v.ciBW)));
+  $('#a-metric').value = state.v.aMetric;
+  $('#a-interval').value = state.v.aInterval;
+  $('#a-post-sort').value = state.v.aSort;
 }
 
 function changed() { saveState(); renderAll(); }
@@ -658,14 +667,30 @@ function totals(accts, from, to, preset) {
 function renderAll() {
   if (!state.user) return;
   syncControls();
+  const route = currentRoute();
+  document.body.dataset.route = route.name;
+  $$('.tab[data-route]').forEach((t) => t.classList.toggle('active', t.dataset.route === route.name));
   const all = enabledAccounts();
-  $('#empty-state').hidden = all.length > 0;
   const accts = visibleAccounts();
-  $('#no-match').hidden = !(all.length && !accts.length);
-  $('#dashboard').hidden = !accts.length;
   renderFilterSummary(all, accts);
-  if (!accts.length) return;
+  const acct = route.name === 'account' ? state.accounts.get(route.id) : null;
+  $('#tab-account').hidden = !acct;
+  if (acct) { $('#tab-account').textContent = acct.name; $('#tab-account').href = `/account/${encodeURIComponent(acct.id)}`; }
+
+  $('#empty-state').hidden = all.length > 0;
+  $('#no-match').hidden = !(all.length && !accts.length) || route.name === 'account';
+  $('#dashboard').hidden = !(route.name === 'overview' && accts.length);
+  $('#page-content').hidden = !(route.name === 'content' && accts.length);
+  $('#page-account').hidden = !(route.name === 'account' && acct);
+  if (!all.length) return;
   const r = resolveRange();
+  if (route.name === 'account') {
+    if (acct) renderAccountPage(acct, r);
+    else if (state.accounts.size) navigate('/');
+    return;
+  }
+  if (!accts.length) return;
+  if (route.name === 'content') { renderContent(accts, r); return; }
   renderKpis(accts, r);
   renderTrend(accts, r);
   renderBreakdown(accts, r);
@@ -888,6 +913,8 @@ function renderBreakdown(accts, r) {
           return ` ${PLATFORMS[x.a.platform].label} · ${fmtMetric(key, x.v)}`;
         },
       });
+      o.onClick = (evt, els) => { if (els?.length) navigate(`/account/${encodeURIComponent(rows[els[0].index].a.id)}`); };
+      o.onHover = (evt, els) => { evt.native.target.style.cursor = els?.length ? 'pointer' : 'default'; };
       return o;
     })(),
   });
@@ -1014,7 +1041,7 @@ function renderTable(accts, r) {
         <div class="acct">
           ${avatar(x.a)}
           <div>
-            <div class="name">${x.a.url ? `<a href="${esc(x.a.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(x.a.name || x.a.id)}</a>` : esc(x.a.name || x.a.id)}
+            <div class="name"><a href="/account/${encodeURIComponent(x.a.id)}" data-nav class="acct-link">${esc(x.a.name || x.a.id)}</a>${x.a.url ? ` <a href="${esc(x.a.url)}" target="_blank" rel="noopener" class="ext" title="Open on ${PLATFORMS[x.a.platform]?.label}">↗</a>` : ''}
               ${x.a.status === 'error' || x.warnings.length ? `<span class="warn-dot" title="${esc([x.a.error, ...x.warnings].filter(Boolean).join('\n'))}">!</span>` : ''}</div>
             <div class="meta"><i class="dot p-${x.a.platform}"></i>${PLATFORMS[x.a.platform]?.label || ''}${x.a.handle ? ` · ${esc(x.a.handle)}` : ''}</div>
           </div>
@@ -1151,6 +1178,292 @@ $('#btn-export-posts').addEventListener('click', () => {
   ]);
 });
 
+/* ================= routing ================= */
+
+function currentRoute() {
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/content') return { name: 'content' };
+  const m = path.match(/^\/account\/(.+)$/);
+  if (m) return { name: 'account', id: decodeURIComponent(m[1]) };
+  return { name: 'overview' };
+}
+function navigate(path) {
+  history.pushState(null, '', `${path}${location.search.includes('demo') ? location.search : ''}${location.hash}`);
+  window.scrollTo(0, 0);
+  renderAll();
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-route], a[data-nav]');
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+  e.preventDefault();
+  navigate(a.getAttribute('href'));
+});
+window.addEventListener('popstate', () => renderAll());
+
+/* ================= shared post helpers ================= */
+
+function postsFor(accts, from, to) {
+  const out = [];
+  for (const a of accts) {
+    for (const p of postsInRange(state.metrics.get(a.id), from, to)) if (p.type !== 'story') out.push({ ...p, a });
+  }
+  return out;
+}
+
+const METRIC_WORD = { views: 'views', engRate: 'engagement rate', engagement: 'engagements', shares: 'shares', saves: 'saves', comments: 'comments' };
+
+function valFmt(v, metric, normalized) {
+  if (v == null || !Number.isFinite(v)) return '—';
+  if (normalized) return `${v.toFixed(1)}×`;
+  if (metric === 'engRate') return pct(v);
+  return fmt(v);
+}
+
+/** Single-series bar chart of grouped medians; bars from <3 posts are faded. */
+function groupBars(key, canvas, groups, labels, { metric, normalized, color = cssVar('--s1') } = {}) {
+  const faded = `${color}55`;
+  drawChart(key, canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data: groups.map((g) => g.med),
+        backgroundColor: groups.map((g) => (g.n >= 3 ? color : faded)),
+        borderRadius: 4,
+        borderSkipped: 'start',
+        maxBarThickness: 36,
+      }],
+    },
+    options: baseOptions({
+      fmtTick: (v) => (normalized ? `${v}×` : metric === 'engRate' ? `${Math.round(v * 100)}%` : compact.format(v)),
+      tooltipLabel: (ctx) => {
+        const g = groups[ctx.dataIndex];
+        return ` ${valFmt(g.med, metric, normalized)} typical · ${g.n} post${g.n === 1 ? '' : 's'}`;
+      },
+    }),
+  });
+}
+
+const RAMP = ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#2a78d6', '#1c5cab', '#104281'];
+
+function heatmapHtml(an) {
+  const cells = new Map(an.heat.map((g) => [g.key, g]));
+  const head = `<tr><th></th>${IN.BLOCKS.map((b) => `<th title="${b.label}">${b.short}</th>`).join('')}</tr>`;
+  const rows = IN.DAYS.map((d, di) => `<tr><th>${d}</th>${IN.BLOCKS.map((b, bi) => {
+    const g = cells.get(`${di}-${bi}`);
+    if (!g || g.lift == null) return '<td class="empty">·</td>';
+    const step = Math.max(0, Math.min(6, Math.round(((g.lift - 0.4) / 1.8) * 6)));
+    return `<td style="background:${RAMP[step]};color:${step >= 3 ? '#fff' : '#0b0b0b'}" title="${IN.DAYS_LONG[di]} ${b.label}: ${g.lift.toFixed(2)}× typical, ${g.n} post${g.n === 1 ? '' : 's'}">${g.lift.toFixed(1)}×<small>${g.n}</small></td>`;
+  }).join('')}</tr>`).join('');
+  return `<table class="heatmap"><thead>${head}</thead><tbody>${rows}</tbody></table>
+    <div class="heat-legend"><span>worse</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join('')}<span>better</span><span class="na">· small number = posts</span></div>`;
+}
+
+function postRowHtml(x, metric, normalized) {
+  const p = x.p || x;
+  const raw = x.raw ?? x.v ?? IN.metricOf(p, metric);
+  return `
+    <a class="rank-item" href="${esc(p.url || '#')}" target="_blank" rel="noopener">
+      ${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="ph"></span>'}
+      <div class="rank-body">
+        <div class="post-acct"><i class="dot p-${p.a.platform}"></i>${esc(p.a.name)} · ${TYPE_LABEL[p.type] || ''} · ${p.date ? new Date(p.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}</div>
+        <div class="rank-title">${esc(p.title || '(no caption)')}</div>
+        <div class="post-stats"><span><b>${fmt(p.views)}</b> views</span><span><b>${fmt(IN.engagementOf(p))}</b> eng.</span><span><b>${p.views ? pct(IN.engagementOf(p) / p.views) : '—'}</b> rate</span></div>
+      </div>
+      <div class="rank-score">${normalized && x.v != null ? `<b>${x.v.toFixed(1)}×</b><span>typical</span>` : `<b>${valFmt(raw, metric, false)}</b><span>${METRIC_WORD[metric] || ''}</span>`}</div>
+    </a>`;
+}
+
+/* ================= content insights page ================= */
+
+function renderContent(accts, r) {
+  const metric = state.v.ciMetric;
+  const normalized = state.v.ciNorm === '1';
+  const posts = postsFor(accts, r.from, r.to);
+  const an = IN.analyze(posts, metric, { normalize: normalized });
+  const plats = [...new Set(accts.map((a) => a.platform))].map((p) => PLATFORMS[p].label);
+  $('#ci-scope').textContent = `${an.n} posts with ${METRIC_WORD[metric]} data · ${accts.length} account${accts.length === 1 ? '' : 's'} (${plats.join(', ')}) · ${r.label}`;
+  $('#ci-basis').textContent = normalized ? '× = compared with each account\'s typical post' : 'typical = median post';
+
+  $('#ci-recs').innerHTML = IN.recommend(an, { metricLabel: METRIC_WORD[metric], fmt: (v) => valFmt(v, metric, false) })
+    .map((x) => `<li><span class="rec-ic" aria-hidden="true">${x.icon}</span><span>${x.text}</span></li>`).join('');
+
+  const types = an.byType.filter((g) => g.n);
+  groupBars('ci-type', $('#chart-ci-type'), types, types.map((g) => `${IN.TYPE_LABEL[g.key] || g.key} (${g.n})`), { metric, normalized });
+  $('#note-ci-type').textContent = types.length ? '' : 'No posts in this range.';
+  groupBars('ci-day', $('#chart-ci-day'), an.byDay, IN.DAYS, { metric, normalized });
+  $('#ci-heat').innerHTML = an.n ? heatmapHtml(an) : '<p class="muted small">No posts in this range.</p>';
+  groupBars('ci-caption', $('#chart-ci-caption'), an.byCaption, IN.CAPTION_BUCKETS.map((b) => b.label), { metric, normalized });
+  groupBars('ci-tags', $('#chart-ci-tags'), an.byTags, IN.TAG_BUCKETS.map((b) => b.label), { metric, normalized });
+  $('#ci-duration-card').hidden = !an.durationN;
+  if (an.durationN) groupBars('ci-duration', $('#chart-ci-duration'), an.byDuration, IN.DURATION_BUCKETS.map((b) => b.label), { metric, normalized });
+
+  $('#ci-hashtags-metric').textContent = normalized ? 'Typical' : `Typical ${METRIC_WORD[metric]}`;
+  $('#ci-hashtags tbody').innerHTML = an.hashtags.slice(0, 15).map((g) => `
+    <tr><td class="left">${esc(g.key)}</td><td>${g.n}</td><td>${valFmt(g.med, metric, normalized)}</td>
+    <td><span class="delta ${g.lift >= 1 ? 'up' : 'down'}">${g.lift.toFixed(1)}×</span></td></tr>`).join('')
+    || '<tr><td class="left muted" colspan="4">No hashtag used in 2+ posts yet.</td></tr>';
+
+  const wordChip = (g) => `<span class="word-chip ${g.lift >= 1 ? 'up' : 'down'}" title="${g.n} posts">${esc(g.key)} <b>${g.lift.toFixed(1)}×</b><small>${g.n}</small></span>`;
+  const sortedWords = [...an.words].sort((a, b) => b.lift - a.lift);
+  $('#ci-words-top').innerHTML = sortedWords.filter((g) => g.lift > 1.1).slice(0, 18).map(wordChip).join('') || '<p class="muted small">Not enough repeated words yet.</p>';
+  $('#ci-words-bottom').innerHTML = sortedWords.filter((g) => g.lift < 0.9).reverse().slice(0, 18).map(wordChip).join('') || '<p class="muted small">Not enough repeated words yet.</p>';
+
+  const list = state.v.ciBW === 'best' ? an.ranked.slice(0, 10) : an.ranked.slice(-10).reverse();
+  $('#ci-rank').innerHTML = list.map((x) => postRowHtml(x, metric, normalized)).join('') || '<p class="muted small">No posts in this range.</p>';
+}
+
+$('#ci-metric').addEventListener('change', (e) => { state.v.ciMetric = e.target.value; changed(); });
+$('#ci-normalize').addEventListener('change', (e) => { state.v.ciNorm = e.target.checked ? '1' : '0'; changed(); });
+$('#ci-bw').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) { state.v.ciBW = b.dataset.bw; changed(); }
+});
+
+/* ================= account page ================= */
+
+function heroHtml(a, colorVar) {
+  const m = state.metrics.get(a.id);
+  return `
+    <div class="hero-avatar">${avatar(a)}</div>
+    <div class="hero-text">
+      <div class="hero-name">${colorVar ? `<i class="dot" style="background:var(${colorVar})"></i>` : ''}${esc(a.name)}</div>
+      <div class="meta"><i class="dot p-${a.platform}"></i>${PLATFORMS[a.platform].label}${a.handle ? ` · ${esc(a.handle)}` : ''}
+        ${a.url ? ` · <a href="${esc(a.url)}" target="_blank" rel="noopener">open ↗</a>` : ''}</div>
+      <div class="hero-sub">${fmtFull(m?.totals?.followers)} ${a.platform === 'youtube' ? 'subscribers' : 'followers'}${m?.totals?.posts != null ? ` · ${fmtFull(m.totals.posts)} posts all time` : ''}</div>
+    </div>`;
+}
+
+function renderAccountPage(a, r) {
+  const b = state.v.vs && state.v.vs !== a.id ? state.accounts.get(state.v.vs) : null;
+  const pair = b ? [a, b] : [a];
+  const colors = ['--s1', '--s2'];
+
+  // Header + compare picker
+  $('#acct-a').innerHTML = heroHtml(a, b ? colors[0] : null);
+  $('#acct-b').hidden = !b;
+  if (b) $('#acct-b').innerHTML = heroHtml(b, colors[1]);
+  const others = enabledAccounts().filter((x) => x.id !== a.id);
+  $('#acct-compare').innerHTML = `<option value="">Nobody</option>${PLATFORM_ORDER.map((p) => {
+    const list = others.filter((x) => x.platform === p);
+    return list.length ? `<optgroup label="${PLATFORMS[p].label}">${list.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}${x.handle ? ` (${esc(x.handle)})` : ''}</option>`).join('')}</optgroup>` : '';
+  }).join('')}`;
+  $('#acct-compare').value = b ? b.id : '';
+
+  // KPI tiles (A, and B underneath when comparing)
+  const ma = acctMetrics(a, r.from, r.to, r.preset);
+  const mb = b ? acctMetrics(b, r.from, r.to, r.preset) : null;
+  const pa = acctMetrics(a, r.prevFrom, r.prevTo, null);
+  const anyYt = pair.some((x) => x.platform === 'youtube');
+  const anyIg = pair.some((x) => x.platform === 'instagram');
+  const tiles = [
+    ['followers', 'Followers'], ['newFollowers', 'New followers'], ['views', 'Views'], ['engagement', 'Engagements'],
+    ['engRate', 'Engagement rate'], ['posts', 'Posts published'], ['avgViews', 'Avg views / post'],
+    ...(anyYt ? [['watchMinutes', 'Watch time']] : []), ...(anyIg ? [['reach', 'Reach']] : []),
+  ];
+  // "Who's ahead" badge: the leader's color dot + how far ahead it is.
+  const diff = (x, y, k) => {
+    if (x == null || y == null || x === y) return '';
+    const aLeads = x > y;
+    const hi = aLeads ? x : y;
+    const lo = aLeads ? y : x;
+    let amt;
+    if (k === 'engRate') amt = `${((hi - lo) * 100).toFixed(1)} pts`;
+    else if (lo > 0) { const d = (hi - lo) / lo; amt = d >= 10 ? `${Math.round(d + 1)}×` : `${(d * 100).toFixed(0)}%`; } else return '';
+    return `<span class="lead" title="${esc(aLeads ? a.name : b.name)} is ahead"><i class="dot" style="background:var(${aLeads ? colors[0] : colors[1]})"></i>ahead by ${amt}</span>`;
+  };
+  $('#acct-kpis').innerHTML = tiles.map(([k, label]) => `
+    <div class="card kpi">
+      <div class="kpi-label">${label}</div>
+      <div class="kpi-value">${b ? `<i class="dot lg" style="background:var(${colors[0]})"></i>` : ''}${fmtMetric(k, ma[k])}</div>
+      ${b
+    ? `<div class="kpi-vs"><i class="dot" style="background:var(${colors[1]})"></i>${fmtMetric(k, mb[k])}</div><div class="kpi-sub">${diff(ma[k], mb[k], k)}</div>`
+    : `<div class="kpi-sub">${k === 'followers' ? '' : k === 'engRate' ? deltaHtml(ma[k], pa[k], { asPoints: true }) : deltaHtml(ma[k], pa[k])}</div>`}
+    </div>`).join('');
+
+  // Trend: A vs B
+  const metric = state.v.aMetric;
+  let eff = state.v.aInterval;
+  if (eff === 'day' && r.len > 120) eff = 'week';
+  if (eff === 'week' && r.len > 730) eff = 'month';
+  const to = r.to > todayIso() ? todayIso() : r.to;
+  const days = [];
+  for (let d = r.from; d <= to; d = addDays(d, 1)) days.push(d);
+  const keys = [...new Set(days.map((d) => bucketKey(d, eff)))];
+  const series = pair.map((x, i) => {
+    const { map, has } = accountSeriesValues(x, metric, r.from, to);
+    const vals = keys.map(() => (metric === 'posts' ? 0 : null));
+    for (const [d, v] of map) { const j = keys.indexOf(bucketKey(d, eff)); if (j >= 0) vals[j] = (vals[j] ?? 0) + v; }
+    return { label: x.name, sub: PLATFORMS[x.platform].label, color: cssVar(colors[i]), has, data: metric === 'watchMinutes' ? vals.map((v) => (v == null ? null : v / 60)) : vals };
+  });
+  $('#acct-trend-title').textContent = `${METRIC_LABEL[metric]}${eff === 'day' ? ' per day' : eff === 'week' ? ' per week' : ' per month'}`;
+  $('#legend-acct').innerHTML = b ? series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.label)} <span class="na">· ${s.sub}</span></span>`).join('') : '';
+  const missing = series.filter((s) => !s.has).map((s) => s.label);
+  $('#note-acct').textContent = missing.length ? `No daily ${METRIC_LABEL[metric].toLowerCase()} for ${missing.join(' and ')}.` : '';
+  const bars = metric === 'posts' || eff !== 'day';
+  drawChart('acct', $('#chart-acct'), {
+    type: bars ? 'bar' : 'line',
+    data: {
+      labels: keys.map((k) => bucketLabel(k, eff)),
+      datasets: series.map((s) => ({
+        label: s.label, data: s.data, borderColor: s.color, backgroundColor: s.color,
+        borderWidth: bars ? 0 : 2, borderRadius: 4, pointRadius: 0, pointHoverRadius: 5,
+        pointHoverBorderWidth: 2, pointHoverBorderColor: cssVar('--surface-1'), tension: 0.25, spanGaps: true, maxBarThickness: 24,
+      })),
+    },
+    options: baseOptions({ fmtTick: (v) => compact.format(v), unit: metric === 'watchMinutes' ? ' h' : '' }),
+  });
+
+  // Format + day performance (raw typical views per post, side by side)
+  const ans = pair.map((x) => IN.analyze(postsFor([x], r.from, r.to), 'views', { normalize: false }));
+  const typeKeys = [...new Set(ans.flatMap((an) => an.byType.filter((g) => g.n).map((g) => g.key)))];
+  const grouped = (key, canvas, labels, getGroups) => drawChart(key, canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: ans.map((an, i) => {
+        const gs = getGroups(an);
+        return { label: pair[i].name, data: gs.map((g) => g?.med ?? null), backgroundColor: gs.map((g) => (g && g.n >= 3 ? cssVar(colors[i]) : `${cssVar(colors[i])}55`)), borderRadius: 4, maxBarThickness: 28, _n: gs.map((g) => g?.n ?? 0) };
+      }),
+    },
+    options: baseOptions({
+      fmtTick: (v) => compact.format(v),
+      tooltipLabel: (ctx) => ` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)} typical views · ${ctx.dataset._n[ctx.dataIndex]} posts`,
+    }),
+  });
+  grouped('acct-type', $('#chart-acct-type'), typeKeys.map((k) => IN.TYPE_LABEL[k] || k), (an) => typeKeys.map((k) => an.byType.find((g) => g.key === k)));
+  grouped('acct-day', $('#chart-acct-day'), IN.DAYS, (an) => an.byDay);
+  const leg = b ? pair.map((x, i) => `<span><i style="background:var(${colors[i]})"></i>${esc(x.name)}</span>`).join('') : '';
+  $('#legend-acct-type').innerHTML = leg;
+  $('#legend-acct-day').innerHTML = leg;
+
+  // Recommendations per account
+  $('#acct-recs').classList.toggle('two', !!b);
+  $('#acct-recs').innerHTML = pair.map((x, i) => {
+    const an = IN.analyze(postsFor([x], r.from, r.to), 'views', { normalize: true });
+    const recs = IN.recommend(an, { metricLabel: 'views' });
+    return `<div>${b ? `<h3><i class="dot" style="background:var(${colors[i]})"></i>${esc(x.name)}</h3>` : ''}
+      <ul class="recs">${recs.map((x2) => `<li><span class="rec-ic" aria-hidden="true">${x2.icon}</span><span>${x2.text}</span></li>`).join('')}</ul></div>`;
+  }).join('');
+
+  // Top posts per account
+  const sortKey = state.v.aSort;
+  $('#acct-posts').classList.toggle('two', !!b);
+  $('#acct-posts').innerHTML = pair.map((x, i) => {
+    const list = postsFor([x], r.from, r.to).map((p) => ({ p, v: IN.metricOf(p, sortKey === 'recent' ? 'views' : sortKey) }));
+    if (sortKey === 'recent') list.sort((m, n) => String(n.p.date).localeCompare(String(m.p.date)));
+    else list.sort((m, n) => (n.v ?? -1) - (m.v ?? -1));
+    const metricForRow = sortKey === 'recent' ? 'views' : sortKey;
+    return `<div>${b ? `<h3><i class="dot" style="background:var(${colors[i]})"></i>${esc(x.name)}</h3>` : ''}
+      <div class="rank-list">${list.slice(0, 8).map((y) => postRowHtml({ ...y, raw: y.v }, metricForRow, false)).join('') || '<p class="muted small">No posts in this range.</p>'}</div></div>`;
+  }).join('');
+}
+
+$('#acct-compare').addEventListener('change', (e) => { state.v.vs = e.target.value; changed(); });
+$('#a-metric').addEventListener('change', (e) => { state.v.aMetric = e.target.value; changed(); });
+$('#a-interval').addEventListener('change', (e) => { state.v.aInterval = e.target.value; changed(); });
+$('#a-post-sort').addEventListener('change', (e) => { state.v.aSort = e.target.value; changed(); });
+
 /* ================= demo data (localhost only) ================= */
 
 function loadDemo() {
@@ -1184,12 +1497,18 @@ function loadDemo() {
         });
       }
       const posts = Array.from({ length: 30 }, (_, k) => {
-        const views = Math.round(rnd() * base * 0.8);
+        const type = types[p][k % types[p].length];
+        const topic = ['how volcanoes work', 'top 10 space facts', 'behind the scenes', 'new cartoon episode', 'quick science tip'][k % 5];
+        const boost = (type === 'reel' || type === 'short' ? 2.2 : 1) * (k % 5 === 1 ? 1.8 : 1);
+        const views = Math.round(rnd() * base * 0.5 * boost);
+        const tags = ['#science', '#facts', '#space', '#kids', '#cartoon', '#india', '#viral', '#learn'].slice(0, k % 9);
         return {
           id: `${id}_${k}`,
-          title: `${n} post ${k + 1}: ${['how volcanoes work', 'top 10 facts', 'behind the scenes', 'new episode', 'quick tip'][k % 5]}`,
+          caption: `${topic} ${'and more amazing details '.repeat(k % 4)}${tags.join(' ')}`,
+          duration: p === 'youtube' ? (type === 'short' ? 30 + (k % 5) * 20 : 200 + k * 40) : undefined,
+          title: `${n} post ${k + 1}: ${topic}`,
           date: new Date(Date.now() - (k * 3 + 1 + rnd() * 2) * 86400000).toISOString(),
-          type: types[p][k % types[p].length],
+          type,
           views, reach: p === 'instagram' ? Math.round(views * 0.7) : undefined,
           likes: Math.round(views * rnd() * 0.08), comments: Math.round(views * rnd() * 0.01),
           shares: Math.round(views * rnd() * 0.01), saves: p === 'instagram' ? Math.round(views * rnd() * 0.01) : undefined,

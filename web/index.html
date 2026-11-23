@@ -64,6 +64,14 @@
         </div>
       </div>
 
+      <nav class="tabs" aria-label="Pages">
+        <div class="tabs-inner">
+          <a href="/" data-route="overview" class="tab">Overview</a>
+          <a href="/content" data-route="content" class="tab">Content insights</a>
+          <a href="/" data-route="account" class="tab" id="tab-account" hidden>Account</a>
+        </div>
+      </nav>
+
       <!-- Global filters: one row above everything they control -->
       <div class="filterbar-wrap">
         <div class="filterbar" id="filterbar" role="toolbar" aria-label="Filters">
@@ -98,7 +106,7 @@
               </div>
             </div>
 
-            <div class="ctl">
+            <div class="ctl ctl-platforms">
               <span class="ctl-label">Platforms</span>
               <div class="chips" id="f-platforms" role="group" aria-label="Platforms">
                 <button type="button" class="chip" data-platform="instagram" aria-pressed="true"><i class="dot p-instagram"></i>Instagram</button>
@@ -309,6 +317,138 @@
               <tbody></tbody>
             </table>
           </div>
+        </article>
+      </section>
+
+      <!-- ================= Content insights ================= -->
+      <section id="page-content" hidden>
+        <article class="card insight-head">
+          <div class="insight-head-text">
+            <h2>What performs best</h2>
+            <p class="muted small" id="ci-scope"></p>
+          </div>
+          <div class="card-tools">
+            <label class="ctl">
+              <span class="ctl-label">Judge posts by</span>
+              <select id="ci-metric">
+                <option value="views">Views</option>
+                <option value="engRate">Engagement rate</option>
+                <option value="engagement">Engagements</option>
+                <option value="shares">Shares</option>
+                <option value="saves">Saves</option>
+                <option value="comments">Comments</option>
+              </select>
+            </label>
+            <label class="ctl ctl-check" title="Each post is compared with its own account's typical post, so big and small accounts are judged fairly.">
+              <input type="checkbox" id="ci-normalize" checked>
+              <span>Compare to each account's typical post</span>
+            </label>
+          </div>
+        </article>
+
+        <article class="card">
+          <header class="card-head"><h2>Recommendations</h2><span class="muted small" id="ci-basis"></span></header>
+          <ul class="recs" id="ci-recs"></ul>
+        </article>
+
+        <div class="insight-grid">
+          <article class="card"><header class="card-head"><h2>By format</h2></header><div class="chart-wrap sm"><canvas id="chart-ci-type"></canvas></div><p class="footnote" id="note-ci-type"></p></article>
+          <article class="card"><header class="card-head"><h2>By day posted</h2></header><div class="chart-wrap sm"><canvas id="chart-ci-day"></canvas></div><p class="footnote">Faded bars are based on fewer than 3 posts.</p></article>
+          <article class="card span-2">
+            <header class="card-head wrap"><h2>Best time to post</h2><span class="muted small">your local time · darker = better</span></header>
+            <div class="heatmap-wrap" id="ci-heat"></div>
+          </article>
+          <article class="card"><header class="card-head"><h2>Caption length</h2></header><div class="chart-wrap sm"><canvas id="chart-ci-caption"></canvas></div></article>
+          <article class="card"><header class="card-head"><h2>Number of hashtags</h2></header><div class="chart-wrap sm"><canvas id="chart-ci-tags"></canvas></div></article>
+          <article class="card" id="ci-duration-card"><header class="card-head"><h2>Video length (YouTube)</h2></header><div class="chart-wrap sm"><canvas id="chart-ci-duration"></canvas></div></article>
+          <article class="card">
+            <header class="card-head"><h2>Hashtags that work</h2></header>
+            <div class="table-scroll"><table class="data compact" id="ci-hashtags"><thead><tr><th class="left">Hashtag</th><th>Posts</th><th id="ci-hashtags-metric">Typical</th><th>vs avg</th></tr></thead><tbody></tbody></table></div>
+          </article>
+          <article class="card span-2">
+            <header class="card-head wrap"><h2>Topics that work</h2><span class="muted small">words from captions &amp; titles, used in 2+ posts</span></header>
+            <div class="topic-cols">
+              <div><h3>Above average</h3><div class="word-list" id="ci-words-top"></div></div>
+              <div><h3>Below average</h3><div class="word-list" id="ci-words-bottom"></div></div>
+            </div>
+          </article>
+        </div>
+
+        <article class="card">
+          <header class="card-head wrap">
+            <h2>Best &amp; worst posts</h2>
+            <div class="seg" role="radiogroup" aria-label="Best or worst" id="ci-bw">
+              <button type="button" role="radio" data-bw="best" aria-checked="true">Best</button>
+              <button type="button" role="radio" data-bw="worst">Worst</button>
+            </div>
+          </header>
+          <div class="rank-list" id="ci-rank"></div>
+        </article>
+      </section>
+
+      <!-- ================= Account page ================= -->
+      <section id="page-account" hidden>
+        <article class="card acct-hero">
+          <a href="/" class="link-btn back-link" data-route="overview">← All accounts</a>
+          <div class="acct-hero-row">
+            <div class="acct-hero-main" id="acct-a"></div>
+            <div class="vs-col">
+              <label class="ctl">
+                <span class="ctl-label">Compare with</span>
+                <select id="acct-compare"><option value="">Nobody</option></select>
+              </label>
+            </div>
+            <div class="acct-hero-main" id="acct-b" hidden></div>
+          </div>
+        </article>
+
+        <div class="kpis" id="acct-kpis"></div>
+
+        <article class="card chart-card">
+          <header class="card-head wrap">
+            <h2 id="acct-trend-title">Trend</h2>
+            <div class="card-tools">
+              <select id="a-metric" aria-label="Metric">
+                <option value="views">Views</option>
+                <option value="engagement">Engagements</option>
+                <option value="reach">Reach</option>
+                <option value="newFollowers">New followers</option>
+                <option value="watchMinutes">Watch time (hrs)</option>
+                <option value="posts">Posts published</option>
+              </select>
+              <select id="a-interval" aria-label="Interval">
+                <option value="day">Daily</option>
+                <option value="week">Weekly</option>
+                <option value="month">Monthly</option>
+              </select>
+            </div>
+          </header>
+          <div class="chart-wrap tall"><canvas id="chart-acct"></canvas></div>
+          <div class="legend" id="legend-acct"></div>
+          <p class="footnote" id="note-acct"></p>
+        </article>
+
+        <div class="insight-grid">
+          <article class="card"><header class="card-head"><h2>Format performance</h2><span class="muted small">typical views per post</span></header><div class="chart-wrap sm"><canvas id="chart-acct-type"></canvas></div><div class="legend" id="legend-acct-type"></div></article>
+          <article class="card"><header class="card-head"><h2>Best day to post</h2><span class="muted small">typical views per post</span></header><div class="chart-wrap sm"><canvas id="chart-acct-day"></canvas></div><div class="legend" id="legend-acct-day"></div></article>
+        </div>
+
+        <article class="card">
+          <header class="card-head"><h2>What works for this account</h2></header>
+          <div class="rec-cols" id="acct-recs"></div>
+        </article>
+
+        <article class="card">
+          <header class="card-head wrap">
+            <h2>Top posts</h2>
+            <select id="a-post-sort" aria-label="Sort posts">
+              <option value="views">Most views</option>
+              <option value="engagement">Most engagement</option>
+              <option value="engRate">Best engagement rate</option>
+              <option value="recent">Newest</option>
+            </select>
+          </header>
+          <div class="rec-cols" id="acct-posts"></div>
         </article>
       </section>
     </main>

@@ -8,8 +8,19 @@ import { getJson, num, unixDay, ymd, mergeDaily, short, pool, DAY } from './util
 
 const VER = process.env.GRAPH_VERSION || 'v23.0';
 const G = `https://graph.facebook.com/${VER}`;
-const POST_DAYS = 90;   // posts newer than this are kept with their stats
-const MAX_POSTS = 60;
+const POST_DAYS = 365;  // posts newer than this are kept with their stats
+const MAX_POSTS = 100;
+const FRESH_DAYS = 30;  // per-post insights are re-fetched only for posts this new (older ones barely change)
+const CAPTION_MAX = 1000;
+
+/** Carry stats over from the stored copy of an older post, so we don't re-fetch them every sync. */
+function reuseStats(p, prevPosts, keys) {
+  const old = prevPosts.get(p.id);
+  if (!old || Date.parse(p.date) > Date.now() - FRESH_DAYS * DAY) return false;
+  if (!keys.some((k) => typeof old[k] === 'number')) return false;
+  for (const k of keys) if (typeof old[k] === 'number' && p[k] == null) p[k] = old[k];
+  return true;
+}
 
 function graph(path, params = {}, token) {
   const u = new URL(G + path);
@@ -131,7 +142,8 @@ function fbPostType(p) {
   return 'text';
 }
 
-export async function syncFacebook(acct, secret) {
+export async function syncFacebook(acct, secret, prev = {}) {
+  const prevPosts = new Map((prev.posts || []).map((p) => [p.id, p]));
   const token = secret.pageToken;
   const warnings = [];
   const info = await graph(`/${acct.externalId}`, {
@@ -156,6 +168,7 @@ export async function syncFacebook(acct, secret) {
     posts = raw.filter((p) => Date.parse(p.created_time) >= cutoff).map((p) => ({
       id: p.id,
       title: (p.message || '').slice(0, 200),
+      caption: (p.message || '').slice(0, CAPTION_MAX),
       url: p.permalink_url,
       thumb: p.full_picture || '',
       date: p.created_time,
@@ -167,6 +180,7 @@ export async function syncFacebook(acct, secret) {
     // Views per post, where Meta offers them.
     let viewMetric = null;
     await pool(posts, 4, async (p) => {
+      if (reuseStats(p, prevPosts, ['views'])) return;
       for (const m of viewMetric ? [viewMetric] : ['post_media_view', 'post_impressions']) {
         try {
           const r = await graph(`/${p.id}/insights`, { metric: m }, token);
@@ -225,6 +239,7 @@ function igPostType(m) {
 }
 
 export async function syncInstagram(acct, secret, prev = {}) {
+  const prevPosts = new Map((prev.posts || []).map((p) => [p.id, p]));
   const token = secret.pageToken;
   const id = acct.externalId;
   const warnings = [];
@@ -290,6 +305,7 @@ export async function syncInstagram(acct, secret, prev = {}) {
     posts = raw.filter((m) => Date.parse(m.timestamp) >= cutoff).map((m) => ({
       id: m.id,
       title: (m.caption || '').slice(0, 200),
+      caption: (m.caption || '').slice(0, CAPTION_MAX),
       url: m.permalink,
       thumb: m.thumbnail_url || (m.media_type === 'VIDEO' ? '' : m.media_url) || '',
       date: m.timestamp,
@@ -298,6 +314,7 @@ export async function syncInstagram(acct, secret, prev = {}) {
       comments: m.comments_count ?? 0,
     }));
     await pool(posts, 4, async (p) => {
+      if (reuseStats(p, prevPosts, ['views', 'reach', 'saves', 'shares'])) return;
       const read = (r) => Object.fromEntries((r.data || []).map((d) => [d.name, num(d.values?.[0]?.value ?? d.total_value?.value)]));
       let ins = {};
       try {

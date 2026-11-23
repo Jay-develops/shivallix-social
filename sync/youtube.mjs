@@ -54,7 +54,7 @@ export async function syncYouTube(acct, secret) {
     throw new Error(`YouTube login expired or was revoked — reconnect this channel (${short(e)})`);
   }
 
-  const ch = await yt('/channels', { part: 'snippet,statistics', mine: true }, access);
+  const ch = await yt('/channels', { part: 'snippet,statistics,contentDetails', mine: true }, access);
   const c = ch.items?.[0];
   if (!c) throw new Error('Channel not found for this login');
   const stats = c.statistics || {};
@@ -82,40 +82,65 @@ export async function syncYouTube(acct, secret) {
     warnings.push(`YouTube Analytics: ${short(e)}`);
   }
 
-  // Videos with activity in the last 90 days (up to 50, most viewed first).
+  // Every upload from the last year (up to 100) with lifetime stats, plus
+  // 90-day watch time and shares from Analytics where available.
   let posts = [];
   try {
-    const r = await yta({
-      ids: 'channel==MINE',
-      startDate: ymd(90),
-      endDate: ymd(0),
-      metrics: 'views,likes,comments,shares,estimatedMinutesWatched',
-      dimensions: 'video',
-      sort: '-views',
-      maxResults: 50,
-    }, access);
-    const idx = Object.fromEntries((r.columnHeaders || []).map((h, i) => [h.name, i]));
-    const rows = r.rows || [];
-    if (rows.length) {
-      const vids = await yt('/videos', { part: 'snippet,contentDetails', id: rows.map((x) => x[idx.video]).join(',') }, access);
-      const byId = new Map((vids.items || []).map((v) => [v.id, v]));
-      posts = rows.map((x) => {
-        const v = byId.get(x[idx.video]);
-        const secs = isoSeconds(v?.contentDetails?.duration);
-        return {
-          id: x[idx.video],
-          title: v?.snippet?.title || '',
-          url: `https://youtube.com/watch?v=${x[idx.video]}`,
-          thumb: v?.snippet?.thumbnails?.medium?.url || v?.snippet?.thumbnails?.default?.url || '',
-          date: v?.snippet?.publishedAt,
+    const uploads = c.contentDetails?.relatedPlaylists?.uploads;
+    const cutoff = Date.now() - 365 * 86400000;
+    const ids = [];
+    let pageToken;
+    let done = false;
+    while (uploads && !done && ids.length < 100) {
+      const r = await yt('/playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: 50, pageToken }, access);
+      for (const it of r.items || []) {
+        const pub = Date.parse(it.contentDetails?.videoPublishedAt || '');
+        if (pub && pub < cutoff) { done = true; break; }
+        if (it.contentDetails?.videoId) ids.push(it.contentDetails.videoId);
+      }
+      pageToken = r.nextPageToken;
+      if (!pageToken) done = true;
+    }
+
+    const extra = new Map();
+    try {
+      const r = await yta({
+        ids: 'channel==MINE', startDate: ymd(90), endDate: ymd(0),
+        metrics: 'views,shares,estimatedMinutesWatched,averageViewDuration',
+        dimensions: 'video', sort: '-views', maxResults: 200,
+      }, access);
+      const idx = Object.fromEntries((r.columnHeaders || []).map((h, i) => [h.name, i]));
+      for (const x of r.rows || []) {
+        extra.set(x[idx.video], { shares: x[idx.shares], watchMinutes: x[idx.estimatedMinutesWatched], avgViewSecs: x[idx.averageViewDuration] });
+      }
+    } catch (e) {
+      warnings.push(`YouTube per-video analytics: ${short(e)}`);
+    }
+
+    for (let i = 0; i < ids.length; i += 50) {
+      const vids = await yt('/videos', { part: 'snippet,contentDetails,statistics', id: ids.slice(i, i + 50).join(',') }, access);
+      for (const v of vids.items || []) {
+        const secs = isoSeconds(v.contentDetails?.duration);
+        const st = v.statistics || {};
+        const ex = extra.get(v.id) || {};
+        posts.push({
+          id: v.id,
+          title: (v.snippet?.title || '').slice(0, 200),
+          caption: `${v.snippet?.title || ''}
+${v.snippet?.description || ''}`.slice(0, 1000),
+          url: `https://youtube.com/watch?v=${v.id}`,
+          thumb: v.snippet?.thumbnails?.medium?.url || v.snippet?.thumbnails?.default?.url || '',
+          date: v.snippet?.publishedAt,
           type: secs != null && secs <= 180 ? 'short' : 'video',
-          views: x[idx.views],
-          likes: x[idx.likes],
-          comments: x[idx.comments],
-          shares: x[idx.shares],
-          watchMinutes: x[idx.estimatedMinutesWatched],
-        };
-      });
+          duration: secs,
+          views: st.viewCount != null ? Number(st.viewCount) : undefined,
+          likes: st.likeCount != null ? Number(st.likeCount) : 0,
+          comments: st.commentCount != null ? Number(st.commentCount) : 0,
+          shares: ex.shares,
+          watchMinutes: ex.watchMinutes,
+          avgViewSecs: ex.avgViewSecs,
+        });
+      }
     }
   } catch (e) {
     warnings.push(`YouTube videos: ${short(e)}`);

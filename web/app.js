@@ -651,6 +651,12 @@ function acctMetrics(a, from, to, preset) {
   out.posts = m ? posts.length : null;
   const withViews = posts.filter((p) => typeof p.views === 'number');
   out.avgViews = withViews.length ? withViews.reduce((s, p) => s + p.views, 0) / withViews.length : null;
+  // Platforms only publish account totals for a day after it ends. For "today",
+  // fall back to what is live: numbers on the posts published today.
+  if (from === todayIso() && to === todayIso() && m) {
+    if (out.views == null && withViews.length) out.views = withViews.reduce((s, p) => s + p.views, 0);
+    if (out.engagement == null && posts.length) out.engagement = posts.reduce((s, p) => s + postEng(p), 0);
+  }
   out.engRate = out.views ? (out.engagement ?? 0) / out.views : null;
   out.updated = m?.updatedAt?.toMillis?.() ?? 0;
   out.warnings = m?.warnings || [];
@@ -679,7 +685,7 @@ function renderAll() {
   const note = $('#range-note');
   note.hidden = !['today', 'yesterday'].includes(state.f.range) || !all.length;
   note.textContent = state.f.range === 'today'
-    ? 'Today so far: Instagram numbers update each time you press Sync now. Facebook and YouTube report a day later, so their totals show "—" here. Posts published today and their views are still listed.'
+    ? 'Today so far: Instagram, Facebook and YouTube only publish full-day account totals the next day, so Views and Engagements here come from the posts published today (live numbers, updated each time you press Sync now).'
     : 'Yesterday: Instagram and Facebook are complete after a sync. YouTube usually adds yesterday\'s numbers 1–2 days later.';
   const acct = route.name === 'account' ? state.accounts.get(route.id) : null;
   $('#tab-account').hidden = !acct;

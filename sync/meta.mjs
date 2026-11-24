@@ -271,9 +271,31 @@ export async function syncInstagram(acct, secret, prev = {}) {
   }
   let dayErr = null;
   let dayOk = 0;
+  // Today so far. Instagram may refuse a partial-day window, so fall back to
+  // (yesterday 00:00 → now) minus yesterday's full-day total.
+  async function todaySoFar() {
+    try {
+      return await igTotals(id, token, 0, -1);
+    } catch (e1) {
+      try {
+        const both = await igTotals(id, token, 1, -1);
+        const yest = await igTotals(id, token, 1, 0);
+        const out = {};
+        for (const k of Object.keys(both)) {
+          if (typeof both[k] === 'number' && typeof yest[k] === 'number') out[k] = Math.max(0, both[k] - yest[k]);
+        }
+        if (Object.keys(out).length) return out;
+        throw e1;
+      } catch (e2) {
+        console.log(`  Instagram today-so-far unavailable for ${acct.name}: ${short(e1)} | ${short(e2)}`);
+        throw e2;
+      }
+    }
+  }
+
   await pool(days, 4, async (d) => {
     try {
-      const t = await igTotals(id, token, d, d - 1);
+      const t = d === 0 ? await todaySoFar() : await igTotals(id, token, d, d - 1);
       const date = ymd(d);
       if (typeof t.views === 'number') mergeDaily(daily, date, 'views', t.views);
       const eng = igEngagement(t);

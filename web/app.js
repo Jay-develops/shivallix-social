@@ -726,7 +726,8 @@ function renderFilterSummary(all, accts) {
 }
 
 function deltaHtml(cur, prev, { invert = false, asPoints = false } = {}) {
-  if (!state.f.compare || cur == null || prev == null) return '';
+  // A day still in progress can't be fairly compared with a full previous day.
+  if (!state.f.compare || state.f.range === 'today' || cur == null || prev == null) return '';
   if (asPoints) {
     const d = (cur - prev) * 100;
     if (!Number.isFinite(d) || Math.abs(d) < 0.05) return '<span class="delta">±0 pts</span>';

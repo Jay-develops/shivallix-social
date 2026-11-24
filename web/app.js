@@ -758,7 +758,7 @@ function renderKpis(accts, r) {
         : `<span class="${cur.newFollowers > 0 ? 'delta up' : ''}">${cur.newFollowers > 0 ? '+' : ''}${fmtFull(cur.newFollowers)}</span> in range`,
       split: byPlatform('followers'),
     },
-    { label: 'Views', value: fmt(cur.views), sub: `${deltaHtml(cur.views, prev.views)}${vs && cur.views != null ? `<span class="muted">${vs}</span>` : ''}`, split: byPlatform('views') },
+    { label: 'Views', value: fmt(cur.views), sub: (() => { const d = deltaHtml(cur.views, prev.views); return d ? `${d}<span class="muted">${vs}</span>` : ''; })(), split: byPlatform('views') },
     { label: 'Engagements', value: fmt(cur.engagement), sub: deltaHtml(cur.engagement, prev.engagement), split: byPlatform('engagement') },
     { label: 'Engagement rate', value: pct(cur.engRate), sub: `${deltaHtml(cur.engRate, prev.engRate, { asPoints: true })} <span class="muted">engagements ÷ views</span>` },
     { label: 'Posts published', value: fmt(cur.posts), sub: deltaHtml(cur.posts, prev.posts), split: byPlatform('posts') },

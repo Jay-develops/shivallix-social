@@ -209,7 +209,9 @@ const IG_TOTAL_METRICS = ['views', 'reach', 'total_interactions', 'likes', 'comm
 
 /** total_value insights for [daysAgoFrom, daysAgoTo). Tries all metrics at once, then one by one. */
 async function igTotals(igId, token, from, to) {
-  const params = { period: 'day', metric_type: 'total_value', since: unixDay(from), until: unixDay(to) };
+  // to < 0 means "up to now" (today so far).
+  const until = to < 0 ? Math.floor(Date.now() / 1000) : unixDay(to);
+  const params = { period: 'day', metric_type: 'total_value', since: unixDay(from), until };
   const read = (r) => Object.fromEntries((r.data || []).map((d) => [d.name, num(d.total_value?.value)]));
   try {
     return read(await graph(`/${igId}/insights`, { ...params, metric: IG_TOTAL_METRICS.join(',') }, token));
@@ -260,10 +262,10 @@ export async function syncInstagram(acct, secret, prev = {}) {
   }
 
   // Views & engagement per day: Instagram only gives totals, so ask one day at a time.
-  // Days already stored are skipped (except the last 3, which Meta keeps updating).
+  // Days already stored are skipped (except today and the last 3, which Meta keeps updating).
   const have = new Map((prev.daily || []).map((r) => [r.date, r]));
   const days = [];
-  for (let d = 1; d <= 30; d++) {
+  for (let d = 0; d <= 30; d++) {
     const row = have.get(ymd(d));
     if (d <= 3 || !row || typeof row.views !== 'number') days.push(d);
   }

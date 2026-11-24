@@ -138,6 +138,10 @@ function resolveRange() {
   if (/^\d+$/.test(r)) {
     const n = Number(r);
     to = yesterday; from = addDays(to, -(n - 1)); label = `Last ${n} days`; preset = n;
+  } else if (r === 'today') {
+    from = today; to = today; label = 'Today';
+  } else if (r === 'yesterday') {
+    from = yesterday; to = yesterday; label = 'Yesterday';
   } else if (r === 'this-month') {
     const d = new Date(); from = iso(new Date(d.getFullYear(), d.getMonth(), 1)); to = today; label = 'This month';
   } else if (r === 'last-month') {
@@ -672,6 +676,11 @@ function renderAll() {
   const all = enabledAccounts();
   const accts = visibleAccounts();
   renderFilterSummary(all, accts);
+  const note = $('#range-note');
+  note.hidden = !['today', 'yesterday'].includes(state.f.range) || !all.length;
+  note.textContent = state.f.range === 'today'
+    ? 'Today so far: Instagram numbers update each time you press Sync now. Facebook and YouTube report a day later, so their totals show "—" here. Posts published today and their views are still listed.'
+    : 'Yesterday: Instagram and Facebook are complete after a sync. YouTube usually adds yesterday\'s numbers 1–2 days later.';
   const acct = route.name === 'account' ? state.accounts.get(route.id) : null;
   $('#tab-account').hidden = !acct;
   if (acct) { $('#tab-account').textContent = acct.name; $('#tab-account').href = `/account/${encodeURIComponent(acct.id)}`; }

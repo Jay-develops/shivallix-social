@@ -446,3 +446,4 @@ table.data.compare-table th, table.data.compare-table td { white-space: normal; 
   table.data.compare-table { table-layout: fixed; }
   table.data.compare-table th, table.data.compare-table td { padding: 8px 6px; }
 }
+.range-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); color: var(--text-secondary); font-size: 12px; }

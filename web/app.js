@@ -53,7 +53,7 @@ const DEFAULT_V = {
   tMetric: 'views', tSplit: 'platform', tInterval: 'day', bMetric: 'views',
   sortKey: 'views', sortDir: 'desc', tableSearch: '',
   pSearch: '', pType: 'all', pSort: 'recent', pMin: '0', pLimit: '24', pView: 'grid',
-  ciMetric: 'views', ciTop: '10',
+  ciMetric: 'views', ciTop: '10', flSplit: 'platform',
   aMetric: 'views', aInterval: 'day', aSort: 'views', vs: '',
 };
 
@@ -497,6 +497,7 @@ function syncControls() {
   $$('#posts-view button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.view === state.v.pView)));
   $('#ci-metric').value = state.v.ciMetric;
   $('#ci-top').value = state.v.ciTop;
+  $('#fl-split').value = state.v.flSplit;
   $('#a-metric').value = state.v.aMetric;
   $('#a-interval').value = state.v.aInterval;
   $('#a-post-sort').value = state.v.aSort;
@@ -641,11 +642,8 @@ function acctMetrics(a, from, to, preset) {
     if (v == null && preset && m?.periods?.[preset]?.[key] != null) v = m.periods[preset][key];
     out[key] = v;
   }
-  if (out.newFollowers == null && m?.followersHistory?.length) {
-    const before = m.followersHistory.filter((h) => h.date <= from).pop();
-    const last = m.followersHistory.filter((h) => h.date <= to).pop() || m.followersHistory[m.followersHistory.length - 1];
-    if (before && last && last.date > before.date) out.newFollowers = last.followers - before.followers;
-  }
+  // Follower change: platform-reported daily gains combined with our own synced counts.
+  { const g = rangeGain(followerData(a), from, to); if (g != null) out.newFollowers = g; }
   if (a.platform !== 'youtube') out.watchMinutes = null;
   const posts = postsInRange(m, from, to);
   out.posts = m ? posts.length : null;
@@ -695,6 +693,7 @@ function renderAll() {
   $('#no-match').hidden = !(all.length && !accts.length) || route.name === 'account';
   $('#dashboard').hidden = !(route.name === 'overview' && accts.length);
   $('#page-content').hidden = !(route.name === 'content' && accts.length);
+  $('#page-followers').hidden = !(route.name === 'followers' && accts.length);
   $('#page-account').hidden = !(route.name === 'account' && acct);
   if (!all.length) return;
   const r = resolveRange();
@@ -705,6 +704,7 @@ function renderAll() {
   }
   if (!accts.length) return;
   if (route.name === 'content') { renderContent(accts, r); return; }
+  if (route.name === 'followers') { renderFollowers(accts, r); return; }
   renderKpis(accts, r);
   renderTrend(accts, r);
   renderBreakdown(accts, r);
@@ -1198,6 +1198,7 @@ $('#btn-export-posts').addEventListener('click', () => {
 function currentRoute() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   if (path === '/content') return { name: 'content' };
+  if (path === '/followers') return { name: 'followers' };
   const m = path.match(/^\/account\/(.+)$/);
   if (m) return { name: 'account', id: decodeURIComponent(m[1]) };
   return { name: 'overview' };
@@ -1491,6 +1492,207 @@ function renderContent(accts, r) {
 $('#ci-metric').addEventListener('change', (e) => { state.v.ciMetric = e.target.value; changed(); });
 $('#ci-top').addEventListener('change', (e) => { state.v.ciTop = e.target.value; changed(); });
 
+/* ================= followers ================= */
+
+/**
+ * Per-account follower timeline (India-time dates):
+ *  gains:  date -> followers gained (negative = lost) that day
+ *  levels: date -> follower count at the end of that day
+ * Daily gains come from the platform where it reports them (YouTube; Instagram/Facebook
+ * for larger accounts), otherwise from the difference between our synced counts.
+ */
+const _fdCache = new WeakMap();
+function followerData(a) {
+  const m = state.metrics.get(a.id);
+  if (!m) return { gains: new Map(), levels: new Map(), first: null, current: null };
+  if (_fdCache.has(m)) return _fdCache.get(m);
+  const hist = [...(m.followersHistory || [])].sort((x, y) => x.date.localeCompare(y.date));
+  const gains = new Map();
+  for (const r of m.daily || []) if (typeof r.newFollowers === 'number') gains.set(r.date, r.newFollowers);
+  for (let i = 1; i < hist.length; i++) {
+    const d = hist[i].date;
+    if (!gains.has(d) && daysBetween(hist[i - 1].date, d) === 1) gains.set(d, hist[i].followers - hist[i - 1].followers);
+  }
+  const levels = new Map(hist.map((h) => [h.date, h.followers]));
+  // Before our first snapshot, rebuild counts backwards from known daily gains.
+  if (hist.length) {
+    let d = hist[0].date;
+    let lv = hist[0].followers;
+    for (let i = 0; i < 400; i++) {
+      const g = gains.get(d);
+      if (g == null) break;
+      lv -= g;
+      d = addDays(d, -1);
+      levels.set(d, lv);
+    }
+  }
+  const out = { gains, levels, first: hist[0]?.date || null, current: m.totals?.followers ?? null };
+  _fdCache.set(m, out);
+  return out;
+}
+
+/** Follower count at the end of day `d` (carrying the last known count forward). */
+function levelOn(fd, d) {
+  let best = null;
+  let bestDate = '';
+  for (const [k, v] of fd.levels) if (k <= d && k > bestDate) { best = v; bestDate = k; }
+  return best;
+}
+
+/** Net followers gained over [from, to]. */
+function rangeGain(fd, from, to) {
+  const end = levelOn(fd, to);
+  const start = levelOn(fd, addDays(from, -1));
+  if (end != null && start != null) return end - start;
+  let sum = null;
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const g = fd.gains.get(d);
+    if (g != null) sum = (sum ?? 0) + g;
+  }
+  return sum;
+}
+
+function gainOn(fd, d) {
+  const g = fd.gains.get(d);
+  if (g != null) return g;
+  const a = fd.levels.get(d);
+  const b = fd.levels.get(addDays(d, -1));
+  return a != null && b != null ? a - b : null;
+}
+
+const signed = (v) => (v == null ? '<span class="na">—</span>' : `<span class="gain ${v > 0 ? 'up' : v < 0 ? 'down' : 'zero'}">${v > 0 ? '+' : v < 0 ? '−' : '±'}${fmtFull(Math.abs(v))}</span>`);
+const shortPlat = { instagram: 'IG', facebook: 'FB', youtube: 'YT' };
+
+function renderFollowers(accts, r) {
+  const today = todayIso();
+  const yday = addDays(today, -1);
+  const fds = accts.map((a) => ({ a, fd: followerData(a) }));
+  const sumBy = (fn, list = fds) => sum(list.map(fn));
+
+  // Tiles
+  const tiles = [
+    { label: 'Followers now', v: sumBy((x) => x.fd.current), plain: true },
+    { label: 'Today so far', v: sumBy((x) => rangeGain(x.fd, today, today)) },
+    { label: 'Yesterday', v: sumBy((x) => rangeGain(x.fd, yday, yday)) },
+    { label: 'Last 7 days', v: sumBy((x) => rangeGain(x.fd, addDays(today, -6), today)) },
+    { label: 'Last 30 days', v: sumBy((x) => rangeGain(x.fd, addDays(today, -29), today)) },
+    { label: r.label, v: sumBy((x) => rangeGain(x.fd, r.from, r.to)) },
+  ];
+  const plats = PLATFORM_ORDER.filter((p) => accts.some((a) => a.platform === p));
+  const split = (t, i) => plats.map((p) => {
+    const list = fds.filter((x) => x.a.platform === p);
+    const fn = [
+      (x) => x.fd.current, (x) => rangeGain(x.fd, today, today), (x) => rangeGain(x.fd, yday, yday),
+      (x) => rangeGain(x.fd, addDays(today, -6), today), (x) => rangeGain(x.fd, addDays(today, -29), today),
+      (x) => rangeGain(x.fd, r.from, r.to),
+    ][i];
+    const v = sum(list.map(fn));
+    return `<span><i class="dot p-${p}"></i>${PLATFORMS[p].label} ${t.plain ? fmt(v) : signed(v)}</span>`;
+  }).join('');
+  $('#fl-tiles').innerHTML = tiles.map((t, i) => `
+    <div class="card kpi">
+      <div class="kpi-label">${t.label}</div>
+      <div class="kpi-value">${t.plain ? fmt(t.v) : signed(t.v)}</div>
+      ${plats.length > 1 ? `<div class="kpi-split">${split(t, i)}</div>` : ''}
+    </div>`).join('');
+
+  // New followers per day (stacked)
+  const to = r.to > today ? today : r.to;
+  const days = [];
+  for (let d = r.from; d <= to; d = addDays(d, 1)) days.push(d);
+  let groups;
+  if (state.v.flSplit === 'account') {
+    const withData = fds.filter((x) => days.some((d) => gainOn(x.fd, d)));
+    const ranked = [...withData].sort((x, y) => Math.abs(sum(days.map((d) => gainOn(y.fd, d))) || 0) - Math.abs(sum(days.map((d) => gainOn(x.fd, d))) || 0));
+    const shown = withData.filter((x) => ranked.slice(0, withData.length > 8 ? 7 : 8).includes(x));
+    const other = withData.filter((x) => !shown.includes(x));
+    groups = shown.map((x, i) => ({ label: `${x.a.name} · ${shortPlat[x.a.platform]}`, color: cssVar(`--s${i + 1}`), list: [x] }));
+    if (other.length) groups.push({ label: `Other (${other.length})`, color: cssVar('--s-other'), list: other });
+  } else {
+    groups = plats.map((p) => ({ label: PLATFORMS[p].label, color: cssVar(PLATFORMS[p].color), list: fds.filter((x) => x.a.platform === p) }));
+  }
+  const series = groups.map((g) => ({ ...g, data: days.map((d) => sum(g.list.map((x) => gainOn(x.fd, d)))) }));
+  $('#legend-fl-gains').innerHTML = series.length > 1 ? series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('') : '';
+  drawChart('fl-gains', $('#chart-fl-gains'), {
+    type: 'bar',
+    data: {
+      labels: days.map((d) => shortDate(d)),
+      datasets: series.map((s) => ({ label: s.label, data: s.data, backgroundColor: s.color, borderRadius: 3, maxBarThickness: 26 })),
+    },
+    options: baseOptions({
+      stacked: true,
+      fmtTick: (v) => (Number.isInteger(v) ? v : ''),
+      tooltipLabel: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y == null ? 'no data' : `${ctx.parsed.y > 0 ? '+' : ''}${ctx.parsed.y}`}`,
+    }),
+  });
+  const firstTracked = fds.map((x) => x.fd.first).filter(Boolean).sort()[0];
+  $('#note-fl').textContent = `Follower counts are saved on every sync (every 4 hours)${firstTracked ? ` since ${shortDate(firstTracked)}` : ''}. Instagram only reports daily new followers for accounts with 100+ followers, so for smaller accounts the change between saved counts is used. Days before tracking started show no bar unless the platform reported them.`;
+
+  // Table
+  const rows = fds.map((x) => ({
+    ...x,
+    today: rangeGain(x.fd, today, today),
+    yday: rangeGain(x.fd, yday, yday),
+    w: rangeGain(x.fd, addDays(today, -6), today),
+    mo: rangeGain(x.fd, addDays(today, -29), today),
+    range: rangeGain(x.fd, r.from, r.to),
+  })).sort((x, y) => (y.mo ?? -1e9) - (x.mo ?? -1e9) || (y.fd.current ?? 0) - (x.fd.current ?? 0));
+  $('#fl-table tbody').innerHTML = rows.map((x) => `
+    <tr>
+      <td class="left sticky-col">
+        <div class="acct">${avatar(x.a)}
+          <div><div class="name"><a href="/account/${encodeURIComponent(x.a.id)}" data-nav class="acct-link">${esc(x.a.name)}</a></div>
+          <div class="meta"><i class="dot p-${x.a.platform}"></i>${PLATFORMS[x.a.platform].label}${x.a.handle ? ` · ${esc(x.a.handle)}` : ''}</div></div>
+        </div>
+      </td>
+      <td><b>${fmtFull(x.fd.current)}</b></td>
+      <td>${signed(x.today)}</td><td>${signed(x.yday)}</td><td>${signed(x.w)}</td><td>${signed(x.mo)}</td><td>${signed(x.range)}</td>
+    </tr>`).join('');
+
+  // Day-by-day log (newest first)
+  const logDays = [...days].reverse().slice(0, 60);
+  $('#fl-log').innerHTML = logDays.map((d) => {
+    const changes = fds.map((x) => ({ x, g: gainOn(x.fd, d) })).filter((c) => c.g != null);
+    const total = sum(changes.map((c) => c.g));
+    const moved = changes.filter((c) => c.g !== 0).sort((p, q) => q.g - p.g);
+    const label = d === today ? 'Today' : d === yday ? 'Yesterday' : parseIso(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    return `
+      <div class="fl-day">
+        <div class="fl-day-head"><span class="fl-date">${label}</span>${total == null ? '<span class="na">no data</span>' : signed(total)}</div>
+        <div class="fl-chips">${total == null ? '' : moved.length
+    ? moved.map((c) => `<span class="fl-chip"><i class="dot p-${c.x.a.platform}"></i>${esc(c.x.a.name)} <span class="na">${shortPlat[c.x.a.platform]}</span> ${signed(c.g)}</span>`).join('')
+    : '<span class="na">No change</span>'}</div>
+      </div>`;
+  }).join('') || '<p class="muted small">No days in this range.</p>';
+
+  // Total followers over time
+  const lvSeries = plats.map((p) => {
+    const list = fds.filter((x) => x.a.platform === p);
+    return {
+      label: PLATFORMS[p].label,
+      color: cssVar(PLATFORMS[p].color),
+      data: days.map((d) => {
+        const vals = list.map((x) => levelOn(x.fd, d));
+        return vals.some((v) => v == null) ? null : vals.reduce((s, v) => s + v, 0);
+      }),
+    };
+  });
+  $('#legend-fl-total').innerHTML = lvSeries.length > 1 ? lvSeries.map((s) => `<span><i style="background:${s.color}"></i>${s.label}</span>`).join('') : '';
+  drawChart('fl-total', $('#chart-fl-total'), {
+    type: 'line',
+    data: {
+      labels: days.map((d) => shortDate(d)),
+      datasets: lvSeries.map((s) => ({
+        label: s.label, data: s.data, borderColor: s.color, backgroundColor: s.color, borderWidth: 2,
+        pointRadius: 0, pointHoverRadius: 5, tension: 0.2, spanGaps: false,
+      })),
+    },
+    options: baseOptions({ fmtTick: (v) => compact.format(v) }),
+  });
+}
+
+$('#fl-split').addEventListener('change', (e) => { state.v.flSplit = e.target.value; changed(); });
+
 /* ================= account page ================= */
 
 function heroHtml(a, colorVar) {
@@ -1711,7 +1913,12 @@ function loadDemo() {
         daily: daily.map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined))),
         posts,
         periods: {},
-        followersHistory: [],
+        followersHistory: (() => {
+          const hist = [];
+          let lv = Math.round(base);
+          for (let d = 0; d < 14; d++) { hist.unshift({ date: addDays(today, -d), followers: lv }); lv -= Math.round(rnd() * 5 - 1); }
+          return hist;
+        })(),
         updatedAt: { toMillis: () => Date.now() - 3600000 * (1 + i) },
         warnings: [],
       });

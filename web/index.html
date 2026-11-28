@@ -67,6 +67,7 @@
       <nav class="tabs" aria-label="Pages">
         <div class="tabs-inner">
           <a href="/" data-route="overview" class="tab">Overview</a>
+          <a href="/followers" data-route="followers" class="tab">Followers</a>
           <a href="/content" data-route="content" class="tab">Content</a>
           <a href="/" data-route="account" class="tab" id="tab-account" hidden>Account</a>
         </div>
@@ -382,6 +383,57 @@
             <p class="footnote" id="note-ci-day"></p>
           </article>
         </div>
+      </section>
+
+      <!-- ================= Followers ================= -->
+      <section id="page-followers" hidden>
+        <div class="kpis" id="fl-tiles"></div>
+
+        <article class="card chart-card">
+          <header class="card-head wrap">
+            <h2>New followers per day</h2>
+            <div class="card-tools">
+              <select id="fl-split" aria-label="Split by">
+                <option value="platform">By platform</option>
+                <option value="account">By account</option>
+              </select>
+            </div>
+          </header>
+          <div class="chart-wrap tall"><canvas id="chart-fl-gains"></canvas></div>
+          <div class="legend" id="legend-fl-gains"></div>
+          <p class="footnote" id="note-fl"></p>
+        </article>
+
+        <article class="card">
+          <header class="card-head wrap"><h2>Every account</h2><span class="muted small">tap an account for its own page</span></header>
+          <div class="table-scroll">
+            <table class="data" id="fl-table">
+              <thead>
+                <tr>
+                  <th class="left sticky-col">Account</th>
+                  <th>Followers now</th>
+                  <th>Today</th>
+                  <th>Yesterday</th>
+                  <th>Last 7 days</th>
+                  <th>Last 30 days</th>
+                  <th>In selected range</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <header class="card-head wrap"><h2>Day by day</h2><span class="muted small">who gained or lost followers, newest first</span></header>
+          <div class="fl-log" id="fl-log"></div>
+        </article>
+
+        <article class="card chart-card">
+          <header class="card-head"><h2>Total followers over time</h2></header>
+          <div class="chart-wrap"><canvas id="chart-fl-total"></canvas></div>
+          <div class="legend" id="legend-fl-total"></div>
+        </article>
       </section>
 
       <!-- ================= Account page ================= -->

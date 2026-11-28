@@ -10,7 +10,7 @@
 import admin from 'firebase-admin';
 import { connectMeta, syncFacebook, syncInstagram } from './meta.mjs';
 import { connectYouTube, syncYouTube } from './youtube.mjs';
-import { ymd, short, mergeHistory, buildPeriods } from './util.mjs';
+import { short, mergeHistory, buildPeriods } from './util.mjs';
 
 if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
   console.error('Missing FIREBASE_SERVICE_ACCOUNT secret in the GitHub repo.');
@@ -28,7 +28,10 @@ const runUrl = process.env.GITHUB_RUN_ID
 const statusRef = db.doc('social_sync/status');
 const setStatus = (data) => statusRef.set({ ...data, runUrl }, { merge: true });
 
-const SYNCERS = { facebook: syncFacebook, instagram: syncInstagram, youtube: syncYouTube };
+/** 'YYYY-MM-DD' in India time (the dashboard's users are in IST). */
+const istDate = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+
+const SYNCERS ={ facebook: syncFacebook, instagram: syncInstagram, youtube: syncYouTube };
 
 async function processPending(warnings) {
   const pending = await db.collection('social_pending').orderBy('createdAt').get();
@@ -86,9 +89,15 @@ async function syncAccount(doc, warnings) {
     // filter any date range even after the platform stops reporting older days.
     const daily = mergeHistory(prev.daily, r.daily, 400);
 
-    // Our own follower history, one point per day.
-    const history = (prev.followersHistory || []).filter((h) => h.date !== ymd(0));
-    if (typeof r.totals.followers === 'number') history.push({ date: ymd(0), followers: r.totals.followers });
+    // Our own follower history: one point per India-time day (the latest sync of
+    // the day wins), so day-by-day gains work even where the platform doesn't
+    // report them (e.g. Instagram accounts under 100 followers).
+    const today = istDate();
+    const history = (prev.followersHistory || []).filter((h) => h.date !== today);
+    if (typeof r.totals.followers === 'number') {
+      history.push({ date: today, followers: r.totals.followers, at: new Date().toISOString() });
+    }
+    history.sort((x, y) => x.date.localeCompare(y.date));
 
     // Posts: refresh the ones we just fetched, keep older stored ones (up to 200 newest).
     const byId = new Map((prev.posts || prev.topPosts || []).map((p) => [p.id, p]));

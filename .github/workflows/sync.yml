@@ -8,9 +8,10 @@ on:
         description: Why this sync was started
         required: false
         default: manual
-  # Optional: uncomment for a free automatic daily sync (02:30 UTC = 08:00 IST).
-  # schedule:
-  #   - cron: '30 2 * * *'
+  # Automatic sync every 4 hours (00:30, 04:30, 08:30, 12:30, 16:30, 20:30 UTC
+  # = 06:00, 10:00, 14:00, 18:00, 22:00, 02:00 IST). Free because the repo is public.
+  schedule:
+    - cron: '30 */4 * * *'
 
 # One sync at a time; a second click waits for the first to finish.
 concurrency:

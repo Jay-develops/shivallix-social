@@ -55,7 +55,7 @@ Each connect starts a sync automatically. Use the switches in settings to hide a
 
 ## Day to day
 - Press **Sync now**. Fresh numbers show up in about a minute.
-- Optional free daily sync: uncomment the `schedule:` block in `.github/workflows/sync.yml`.
+- Automatic sync every 4 hours (schedule in `.github/workflows/sync.yml`). The repo is public so Actions minutes are free and unlimited.
 
 ## Changing who can sign in
 Update **both** places:

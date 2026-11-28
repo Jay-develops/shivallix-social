@@ -468,3 +468,5 @@ table.data.compare-table th, table.data.compare-table td { white-space: normal; 
   .fl-day { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .fl-day-head { justify-content: flex-start; gap: 10px; }
 }
+.since { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.fl-chip .since { display: inline; }

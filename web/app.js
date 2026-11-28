@@ -643,7 +643,7 @@ function acctMetrics(a, from, to, preset) {
     out[key] = v;
   }
   // Follower change: platform-reported daily gains combined with our own synced counts.
-  { const g = rangeGain(followerData(a), from, to); if (g != null) out.newFollowers = g; }
+  { const g = rangeGain(followerData(a), from, to); if (g != null) out.newFollowers = g.v; }
   if (a.platform !== 'youtube') out.watchMinutes = null;
   const posts = postsInRange(m, from, to);
   out.posts = m ? posts.length : null;
@@ -1495,43 +1495,45 @@ $('#ci-top').addEventListener('change', (e) => { state.v.ciTop = e.target.value;
 /* ================= followers ================= */
 
 /**
- * Per-account follower timeline (India-time dates):
- *  gains:  date -> followers gained (negative = lost) that day
- *  levels: date -> follower count at the end of that day
- * Daily gains come from the platform where it reports them (YouTube; Instagram/Facebook
- * for larger accounts), otherwise from the difference between our synced counts.
+ * Per-account follower timeline (India-time dates).
+ *  snaps: follower count saved by each day's last sync, oldest first
+ *  api:   date -> followers gained that day, as reported by the platform
+ *         (YouTube; Instagram/Facebook only for larger accounts)
+ *  levels: date -> count at end of day (snapshots + rebuilt from api gains before tracking began)
  */
 const _fdCache = new WeakMap();
 function followerData(a) {
   const m = state.metrics.get(a.id);
-  if (!m) return { gains: new Map(), levels: new Map(), first: null, current: null };
+  if (!m) return { snaps: [], api: new Map(), levels: new Map(), first: null, current: null };
   if (_fdCache.has(m)) return _fdCache.get(m);
-  const hist = [...(m.followersHistory || [])].sort((x, y) => x.date.localeCompare(y.date));
-  const gains = new Map();
-  for (const r of m.daily || []) if (typeof r.newFollowers === 'number') gains.set(r.date, r.newFollowers);
-  for (let i = 1; i < hist.length; i++) {
-    const d = hist[i].date;
-    if (!gains.has(d) && daysBetween(hist[i - 1].date, d) === 1) gains.set(d, hist[i].followers - hist[i - 1].followers);
+  const snaps = [...(m.followersHistory || [])].sort((x, y) => x.date.localeCompare(y.date));
+  const api = new Map();
+  // Only YouTube's own daily numbers are reliable (gained − lost). Facebook's daily
+  // "follows" disagree with its follower counts, and Instagram skips small accounts,
+  // so those use our synced counts instead.
+  if (a.platform === 'youtube') {
+    for (const r of m.daily || []) if (typeof r.newFollowers === 'number') api.set(r.date, r.newFollowers);
   }
-  const levels = new Map(hist.map((h) => [h.date, h.followers]));
-  // Before our first snapshot, rebuild counts backwards from known daily gains.
-  if (hist.length) {
-    let d = hist[0].date;
-    let lv = hist[0].followers;
+  const levels = new Map(snaps.map((h) => [h.date, h.followers]));
+  if (snaps.length) {
+    let d = snaps[0].date;
+    let lv = snaps[0].followers;
     for (let i = 0; i < 400; i++) {
-      const g = gains.get(d);
+      const g = api.get(d);
       if (g == null) break;
       lv -= g;
       d = addDays(d, -1);
       levels.set(d, lv);
     }
   }
-  const out = { gains, levels, first: hist[0]?.date || null, current: m.totals?.followers ?? null };
+  const out = { snaps, api, levels, first: snaps[0]?.date || null, current: m.totals?.followers ?? null };
   _fdCache.set(m, out);
   return out;
 }
 
-/** Follower count at the end of day `d` (carrying the last known count forward). */
+const lastSnapOnOrBefore = (fd, d) => { let s = null; for (const x of fd.snaps) { if (x.date <= d) s = x; else break; } return s; };
+
+/** Follower count at the end of day `d` (last known count carried forward). */
 function levelOn(fd, d) {
   let best = null;
   let bestDate = '';
@@ -1539,62 +1541,84 @@ function levelOn(fd, d) {
   return best;
 }
 
-/** Net followers gained over [from, to]. */
+function apiSum(fd, from, to) {
+  let s = null;
+  for (let d = from; d <= to; d = addDays(d, 1)) { const g = fd.api.get(d); if (g != null) s = (s ?? 0) + g; }
+  return s;
+}
+
+/**
+ * Net followers gained over [from, to] → { v, since } or null when unknown.
+ * `since` is set when the number actually covers a longer stretch (a gap with no
+ * sync before the range, or tracking that began inside the range).
+ */
 function rangeGain(fd, from, to) {
-  const end = levelOn(fd, to);
-  const start = levelOn(fd, addDays(from, -1));
-  if (end != null && start != null) return end - start;
-  let sum = null;
-  for (let d = from; d <= to; d = addDays(d, 1)) {
-    const g = fd.gains.get(d);
-    if (g != null) sum = (sum ?? 0) + g;
+  const end = lastSnapOnOrBefore(fd, to);
+  if (end && end.date >= from) {
+    const start = lastSnapOnOrBefore(fd, addDays(from, -1));
+    if (start) return { v: end.followers - start.followers, since: start.date < addDays(from, -1) ? start.date : null };
+    // Tracking began inside the range: platform-reported days before it + our counts after.
+    const first = fd.snaps.find((x) => x.date >= from);
+    const before = first.date > from ? apiSum(fd, from, first.date) : null;
+    if (first.date === end.date && before == null) return fd.api.size ? { v: apiSum(fd, from, to) ?? 0, since: null } : null;
+    return { v: (before ?? 0) + (end.followers - first.followers), since: before == null ? first.date : null };
   }
-  return sum;
+  const s = apiSum(fd, from, to);
+  return s == null ? null : { v: s, since: null };
 }
 
+/** Followers gained on day `d` → { v, since } or null when there was no sync that day. */
 function gainOn(fd, d) {
-  const g = fd.gains.get(d);
-  if (g != null) return g;
-  const a = fd.levels.get(d);
-  const b = fd.levels.get(addDays(d, -1));
-  return a != null && b != null ? a - b : null;
+  // Our synced counts first (actual change), then the platform's own daily number.
+  const today = fd.snaps.find((x) => x.date === d);
+  const prev = today ? lastSnapOnOrBefore(fd, addDays(d, -1)) : null;
+  if (today && prev && prev.date === addDays(d, -1)) return { v: today.followers - prev.followers, since: null };
+  if (fd.api.has(d)) return { v: fd.api.get(d), since: null };
+  if (today && prev) return { v: today.followers - prev.followers, since: prev.date };
+  return null;
 }
 
+const gv = (g) => (g == null ? null : g.v);
 const signed = (v) => (v == null ? '<span class="na">—</span>' : `<span class="gain ${v > 0 ? 'up' : v < 0 ? 'down' : 'zero'}">${v > 0 ? '+' : v < 0 ? '−' : '±'}${fmtFull(Math.abs(v))}</span>`);
+const sinceNote = (since) => (since ? `<span class="since">since ${shortDate(since)}</span>` : '');
 const shortPlat = { instagram: 'IG', facebook: 'FB', youtube: 'YT' };
+
+/** Sum a list of {v, since} results; unknown only if all are unknown. */
+function sumGains(list) {
+  const known = list.filter(Boolean);
+  if (!known.length) return null;
+  const since = known.map((g) => g.since).filter(Boolean).sort()[0] || null;
+  return { v: known.reduce((s, g) => s + g.v, 0), since };
+}
 
 function renderFollowers(accts, r) {
   const today = todayIso();
   const yday = addDays(today, -1);
   const fds = accts.map((a) => ({ a, fd: followerData(a) }));
-  const sumBy = (fn, list = fds) => sum(list.map(fn));
+  const plats = PLATFORM_ORDER.filter((p) => accts.some((a) => a.platform === p));
+  const windows = [
+    { label: 'Today so far', from: today, to: today },
+    { label: 'Yesterday', from: yday, to: yday },
+    { label: `${r.label} (date filter)`, from: r.from, to: r.to },
+  ];
 
   // Tiles
-  const tiles = [
-    { label: 'Followers now', v: sumBy((x) => x.fd.current), plain: true },
-    { label: 'Today so far', v: sumBy((x) => rangeGain(x.fd, today, today)) },
-    { label: 'Yesterday', v: sumBy((x) => rangeGain(x.fd, yday, yday)) },
-    { label: 'Last 7 days', v: sumBy((x) => rangeGain(x.fd, addDays(today, -6), today)) },
-    { label: 'Last 30 days', v: sumBy((x) => rangeGain(x.fd, addDays(today, -29), today)) },
-    { label: r.label, v: sumBy((x) => rangeGain(x.fd, r.from, r.to)) },
-  ];
-  const plats = PLATFORM_ORDER.filter((p) => accts.some((a) => a.platform === p));
-  const split = (t, i) => plats.map((p) => {
-    const list = fds.filter((x) => x.a.platform === p);
-    const fn = [
-      (x) => x.fd.current, (x) => rangeGain(x.fd, today, today), (x) => rangeGain(x.fd, yday, yday),
-      (x) => rangeGain(x.fd, addDays(today, -6), today), (x) => rangeGain(x.fd, addDays(today, -29), today),
-      (x) => rangeGain(x.fd, r.from, r.to),
-    ][i];
-    const v = sum(list.map(fn));
-    return `<span><i class="dot p-${p}"></i>${PLATFORMS[p].label} ${t.plain ? fmt(v) : signed(v)}</span>`;
-  }).join('');
-  $('#fl-tiles').innerHTML = tiles.map((t, i) => `
+  const nowTile = `
     <div class="card kpi">
-      <div class="kpi-label">${t.label}</div>
-      <div class="kpi-value">${t.plain ? fmt(t.v) : signed(t.v)}</div>
-      ${plats.length > 1 ? `<div class="kpi-split">${split(t, i)}</div>` : ''}
-    </div>`).join('');
+      <div class="kpi-label">Followers now</div>
+      <div class="kpi-value">${fmt(sum(fds.map((x) => x.fd.current)))}</div>
+      ${plats.length > 1 ? `<div class="kpi-split">${plats.map((p) => `<span><i class="dot p-${p}"></i>${PLATFORMS[p].label} ${fmt(sum(fds.filter((x) => x.a.platform === p).map((x) => x.fd.current)))}</span>`).join('')}</div>` : ''}
+    </div>`;
+  $('#fl-tiles').innerHTML = nowTile + windows.map((w) => {
+    const all = sumGains(fds.map((x) => rangeGain(x.fd, w.from, w.to)));
+    return `
+      <div class="card kpi">
+        <div class="kpi-label">${w.label}</div>
+        <div class="kpi-value">${signed(gv(all))}</div>
+        <div class="kpi-sub">${all == null ? '<span class="na">no sync that day</span>' : sinceNote(all.since)}</div>
+        ${plats.length > 1 ? `<div class="kpi-split">${plats.map((p) => `<span><i class="dot p-${p}"></i>${PLATFORMS[p].label} ${signed(gv(sumGains(fds.filter((x) => x.a.platform === p).map((x) => rangeGain(x.fd, w.from, w.to)))))}</span>`).join('')}</div>` : ''}
+      </div>`;
+  }).join('');
 
   // New followers per day (stacked)
   const to = r.to > today ? today : r.to;
@@ -1602,16 +1626,18 @@ function renderFollowers(accts, r) {
   for (let d = r.from; d <= to; d = addDays(d, 1)) days.push(d);
   let groups;
   if (state.v.flSplit === 'account') {
-    const withData = fds.filter((x) => days.some((d) => gainOn(x.fd, d)));
-    const ranked = [...withData].sort((x, y) => Math.abs(sum(days.map((d) => gainOn(y.fd, d))) || 0) - Math.abs(sum(days.map((d) => gainOn(x.fd, d))) || 0));
-    const shown = withData.filter((x) => ranked.slice(0, withData.length > 8 ? 7 : 8).includes(x));
-    const other = withData.filter((x) => !shown.includes(x));
+    const total = (x) => Math.abs(days.reduce((s, d) => s + (gv(gainOn(x.fd, d)) || 0), 0));
+    const withData = fds.filter((x) => days.some((d) => gv(gainOn(x.fd, d))));
+    const keep = new Set([...withData].sort((x, y) => total(y) - total(x)).slice(0, withData.length > 8 ? 7 : 8));
+    const shown = withData.filter((x) => keep.has(x));
+    const other = withData.filter((x) => !keep.has(x));
     groups = shown.map((x, i) => ({ label: `${x.a.name} · ${shortPlat[x.a.platform]}`, color: cssVar(`--s${i + 1}`), list: [x] }));
     if (other.length) groups.push({ label: `Other (${other.length})`, color: cssVar('--s-other'), list: other });
   } else {
     groups = plats.map((p) => ({ label: PLATFORMS[p].label, color: cssVar(PLATFORMS[p].color), list: fds.filter((x) => x.a.platform === p) }));
   }
-  const series = groups.map((g) => ({ ...g, data: days.map((d) => sum(g.list.map((x) => gainOn(x.fd, d)))) }));
+  const series = groups.map((g) => ({ ...g, data: days.map((d) => gv(sumGains(g.list.map((x) => gainOn(x.fd, d))))) }));
+  const gapDays = days.filter((d) => fds.some((x) => gainOn(x.fd, d)?.since));
   $('#legend-fl-gains').innerHTML = series.length > 1 ? series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('') : '';
   drawChart('fl-gains', $('#chart-fl-gains'), {
     type: 'bar',
@@ -1622,21 +1648,19 @@ function renderFollowers(accts, r) {
     options: baseOptions({
       stacked: true,
       fmtTick: (v) => (Number.isInteger(v) ? v : ''),
-      tooltipLabel: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y == null ? 'no data' : `${ctx.parsed.y > 0 ? '+' : ''}${ctx.parsed.y}`}`,
+      tooltipLabel: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y == null ? 'no sync' : `${ctx.parsed.y > 0 ? '+' : ''}${ctx.parsed.y}`}`,
     }),
   });
   const firstTracked = fds.map((x) => x.fd.first).filter(Boolean).sort()[0];
-  $('#note-fl').textContent = `Follower counts are saved on every sync (every 4 hours)${firstTracked ? ` since ${shortDate(firstTracked)}` : ''}. Instagram only reports daily new followers for accounts with 100+ followers, so for smaller accounts the change between saved counts is used. Days before tracking started show no bar unless the platform reported them.`;
+  $('#note-fl').textContent = `Follower counts are saved on every sync (every 4 hours)${firstTracked ? `, starting ${shortDate(firstTracked)}` : ''}. `
+    + 'For Instagram accounts under 100 followers the change between saved counts is used, since Instagram doesn\'t report their daily gains. '
+    + (gapDays.length ? `Bars on ${gapDays.map(shortDate).join(', ')} include days when no sync ran.` : '');
 
   // Table
-  const rows = fds.map((x) => ({
-    ...x,
-    today: rangeGain(x.fd, today, today),
-    yday: rangeGain(x.fd, yday, yday),
-    w: rangeGain(x.fd, addDays(today, -6), today),
-    mo: rangeGain(x.fd, addDays(today, -29), today),
-    range: rangeGain(x.fd, r.from, r.to),
-  })).sort((x, y) => (y.mo ?? -1e9) - (x.mo ?? -1e9) || (y.fd.current ?? 0) - (x.fd.current ?? 0));
+  const rows = fds.map((x) => ({ ...x, g: windows.map((w) => rangeGain(x.fd, w.from, w.to)) }))
+    .sort((x, y) => (gv(y.g[2]) ?? -1e9) - (gv(x.g[2]) ?? -1e9) || (y.fd.current ?? 0) - (x.fd.current ?? 0));
+  const cell = (g) => `${signed(gv(g))}${g?.since ? `<div class="since">since ${shortDate(g.since)}</div>` : ''}`;
+  $('#fl-table thead th:last-child').textContent = r.label;
   $('#fl-table tbody').innerHTML = rows.map((x) => `
     <tr>
       <td class="left sticky-col">
@@ -1646,21 +1670,21 @@ function renderFollowers(accts, r) {
         </div>
       </td>
       <td><b>${fmtFull(x.fd.current)}</b></td>
-      <td>${signed(x.today)}</td><td>${signed(x.yday)}</td><td>${signed(x.w)}</td><td>${signed(x.mo)}</td><td>${signed(x.range)}</td>
+      ${x.g.map((g) => `<td>${cell(g)}</td>`).join('')}
     </tr>`).join('');
 
   // Day-by-day log (newest first)
   const logDays = [...days].reverse().slice(0, 60);
   $('#fl-log').innerHTML = logDays.map((d) => {
-    const changes = fds.map((x) => ({ x, g: gainOn(x.fd, d) })).filter((c) => c.g != null);
-    const total = sum(changes.map((c) => c.g));
-    const moved = changes.filter((c) => c.g !== 0).sort((p, q) => q.g - p.g);
+    const changes = fds.map((x) => ({ x, g: gainOn(x.fd, d) })).filter((c) => c.g);
+    const total = sumGains(changes.map((c) => c.g));
+    const moved = changes.filter((c) => c.g.v !== 0).sort((p, q) => q.g.v - p.g.v);
     const label = d === today ? 'Today' : d === yday ? 'Yesterday' : parseIso(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     return `
       <div class="fl-day">
-        <div class="fl-day-head"><span class="fl-date">${label}</span>${total == null ? '<span class="na">no data</span>' : signed(total)}</div>
-        <div class="fl-chips">${total == null ? '' : moved.length
-    ? moved.map((c) => `<span class="fl-chip"><i class="dot p-${c.x.a.platform}"></i>${esc(c.x.a.name)} <span class="na">${shortPlat[c.x.a.platform]}</span> ${signed(c.g)}</span>`).join('')
+        <div class="fl-day-head"><span class="fl-date">${label}</span>${total == null ? '<span class="na">no sync</span>' : signed(total.v)}${total != null && changes.length < fds.length ? `<span class="since">${fds.length - changes.length} account${fds.length - changes.length === 1 ? '' : 's'} not synced</span>` : ''}</div>
+        <div class="fl-chips">${total == null ? '<span class="na">No sync ran this day, so its changes show on the next synced day.</span>' : moved.length
+    ? moved.map((c) => `<span class="fl-chip"><i class="dot p-${c.x.a.platform}"></i>${esc(c.x.a.name)} <span class="na">${shortPlat[c.x.a.platform]}</span> ${signed(c.g.v)}${c.g.since ? ` <span class="since">since ${shortDate(c.g.since)}</span>` : ''}</span>`).join('')
     : '<span class="na">No change</span>'}</div>
       </div>`;
   }).join('') || '<p class="muted small">No days in this range.</p>';

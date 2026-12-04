@@ -142,7 +142,7 @@ try {
       batch.set(db.collection('prospects').doc(), {
         name: p.name.slice(0, 120), phone: p.phone, note: `${p.category} · ${p.area}`.slice(0, 300), status: 'to-contact',
         website: p.website, maps: p.maps, rating: p.rating, reviews: p.reviews, score: p.score, source: 'auto-finder',
-        category: p.category, city: s.city, area: p.area, createdAt: now, updatedAt: now, by: 'auto-finder',
+        category: p.category, city: s.city, area: p.area, country: s.country, createdAt: now, updatedAt: now, by: 'auto-finder',
       });
     }
     await batch.commit();

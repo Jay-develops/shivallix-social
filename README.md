@@ -91,9 +91,5 @@ anything it couldn't fetch as a warning on the dashboard. It does not fail the w
 - `social_pending/*`: OAuth codes waiting for the next run (browsers can create them, never read them).
 - `social_private/{id}`: Page tokens and YouTube refresh tokens. **No browser access**; only the Action can read them.
 
-## Morning lead finder (also in this repo)
-- `.github/workflows/finder.yml` runs `sync/finder.mjs` every day at 01:30 UTC (07:00 IST), and from the Actions tab ("Run workflow").
-- It searches Google Maps (Places API (New) Text Search) for one business type in one area at a time, keeps hot leads (mobile number, no own website, score 75+), skips anything already in `prospects`, and adds the rest as `status: to-contact`, `source: auto-finder` (shown as "Every morning" in the panel).
-- Settings and run history: Firestore `settings/autofinder`, edited at tools.shivallix.in → Find leads → Every morning. The Google key is the panel's shared key (`settings/finder.placesKey`). At most 30 searches a morning (about 930 a month), inside Google's free monthly allowance.
-- This repo is public: the job logs counts only, never business names or numbers. Nobody is messaged automatically.
-- Local check without the database: `PLACES_KEY=... node sync/finder.mjs --dry`.
+## Morning lead finder (removed Dec 2026)
+The daily Google Places job (`sync/finder.mjs`, `.github/workflows/finder.yml`) was removed: Google Cloud wanted billing plus identity documents. It is in git history (commit 9465e02) if it is ever needed again. Leads now come from the panel's free map finder and Smart paste.

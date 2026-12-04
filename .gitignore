@@ -4,3 +4,4 @@ node_modules/
 service-account*.json
 client_secret*.json
 .env
+sync/cache/

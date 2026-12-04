@@ -92,10 +92,10 @@ anything it couldn't fetch as a warning on the dashboard. It does not fail the w
 - `social_private/{id}`: Page tokens and YouTube refresh tokens. **No browser access**; only the Action can read them.
 
 ## Morning lead finder (also in this repo)
-- `.github/workflows/finder.yml` runs `sync/finder.mjs` every day at 01:30 UTC (07:00 IST), from the Actions tab ("Run workflow"), or from the panel's Run now button.
-- Data: [Overture Maps](https://overturemaps.org) places, the latest free monthly release, read straight from its public bucket with DuckDB (no account, key or billing). Licence mostly CDLA-Permissive-2.0; each prospect keeps `sourceData` for attribution.
-- For each city in Firestore `settings/autofinder.targets` it keeps businesses with no website listed, skips chains (brand, or the same name 3+ times), and keeps only reachable ones: an Indian mobile for IN (landlines skipped), an email elsewhere. It adds a few of each type in turn as `status: to-contact`, `source: auto-finder`, skipping anything already in `prospects`.
-- Settings and run history: `settings/autofinder`, edited at tools.shivallix.in → Find leads → Every morning. The city map box comes from one OpenStreetMap Nominatim lookup and is saved in `boxes`.
-- This repo is public: the job logs counts only, never business names, numbers or emails. Nobody is messaged automatically.
-- Local check without the database: `node sync/finder.mjs --dry` (or `--city Austin --country US`).
+- `.github/workflows/finder.yml` runs `sync/finder.mjs` every day at 01:30 UTC (07:00 IST), from the Actions tab, or from the panel's Run now button.
+- Two kinds of lead per city in `settings/autofinder.targets`: (1) no website of their own (none listed, or only a Facebook/Instagram/listing page); (2) a broken website: `sync/sitecheck.mjs` opens the next slice of listed homepages (`siteCursor`, `checkPerDay` 150) once each and keeps expired/for-sale/suspended/insecure/erroring ones (`brokenPerDay`, default 10). Broken ones get `siteIssue`, used by the panel's "Website not working" message.
+- Data: [Overture Maps](https://overturemaps.org) places (free monthly release, public bucket, read with DuckDB) and, once a Hugging Face read token is saved in the panel (`hfToken`), [Foursquare OS Places](https://huggingface.co/datasets/foursquare/fsq-os-places) (Apache-2.0; `sync/fsq.mjs`, city slices cached in `sync/cache` by actions/cache). Each prospect keeps `sourceData` for attribution.
+- Keeps only reachable businesses: an Indian mobile for IN (landlines skipped), an email elsewhere. Skips chains and anything already in `prospects` (place id, phone, email, website, name + city).
+- This repo is public: the job logs counts only, never business names, numbers, emails or websites. Nobody is messaged automatically.
+- Local check without the database: `node sync/finder.mjs --dry` (`--city Austin --country US`; `HF_TOKEN=…` for Foursquare).
 - An earlier Google Places version was removed (Google Cloud wanted billing plus ID verification).

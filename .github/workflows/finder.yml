@@ -23,7 +23,7 @@ permissions:
 jobs:
   find:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: sync
@@ -35,8 +35,20 @@ jobs:
           cache: npm
           cache-dependency-path: sync/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - run: mkdir -p cache
+      # Foursquare city slices (sync/cache): downloaded once per monthly release, then reused every morning.
+      - uses: actions/cache/restore@v4
+        with:
+          path: sync/cache
+          key: fsq-${{ github.run_id }}
+          restore-keys: fsq-
       # Public repo: the log shows counts only, never business names, numbers or emails.
       - run: node finder.mjs
         env:
           RUN_REASON: ${{ github.event_name == 'schedule' && 'schedule' || inputs.reason || 'manual' }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: sync/cache
+          key: fsq-${{ github.run_id }}

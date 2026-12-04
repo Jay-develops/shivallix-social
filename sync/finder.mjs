@@ -1,22 +1,28 @@
-// Morning lead finder: adds local businesses with a contact and no website of their own to the Shivallix send
-// queue (Firestore `prospects`, status "to-contact", source "auto-finder").
+// Morning lead finder: adds local businesses to the Shivallix send queue (Firestore `prospects`, status
+// "to-contact", source "auto-finder"). Two kinds of lead:
+//   1. no website of their own (none listed, or only a Facebook/Instagram page);
+//   2. a website that's broken: down, expired domain, "for sale", suspended, security warning, server error.
 // Runs every morning at 07:00 IST in GitHub Actions (.github/workflows/finder.yml). Settings: Firestore
 // settings/autofinder, edited in the panel (tools.shivallix.in → Find leads → "Every morning").
 //
-// Source: Overture Maps "places" open data (overturemaps.org), a free monthly release on a public bucket. No
-// account, key, billing or ID check. Licence: mostly CDLA-Permissive-2.0 (commercial use allowed); the job keeps
-// each record's source names in `sourceData` for attribution. Records come mainly from public Facebook business
-// pages, Microsoft and Foursquare. "No website" means Overture lists none, so a quick look before sending is wise.
+// Sources (all free):
+//   - Overture Maps "places" (overturemaps.org): monthly release on a public bucket, no account. Mostly
+//     CDLA-Permissive-2.0; records come mainly from public Facebook business pages, Microsoft and Foursquare.
+//   - Foursquare OS Places (Apache-2.0) via Hugging Face, once a read token is saved in the panel (fsq.mjs).
+//   - The broken-website check opens each listed homepage once, like a visitor (sitecheck.mjs).
+// Each prospect keeps `sourceData` for attribution. "No website" means none is listed: glance before sending.
 //
 // India: keeps businesses with an Indian mobile number (WhatsApp); landlines are skipped.
 // Other countries: keeps businesses with an email address (the International tab sends email).
 //
-// This repo is public, so the Actions log shows counts only: never names, numbers or emails.
-// Local dry run (no database): node finder.mjs --dry [--city Austin --country US]
+// This repo is public, so the Actions log shows counts only: never names, numbers, emails or websites.
+// Local dry run (no database): node finder.mjs --dry [--city Austin --country US]   (HF_TOKEN=… for Foursquare)
 const DRY = process.argv.includes('--dry');
 const arg = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : undefined; };
 const admin = DRY ? null : (await import('firebase-admin')).default;
 const { DuckDBInstance } = await import('@duckdb/node-api');
+const { checkSites } = await import('./sitecheck.mjs');
+const { loadFsq } = await import('./fsq.mjs');
 
 // Overture "basic_category" values worth a website pitch (hospitals, schools, banks, temples, offices left out).
 export const DEFAULT_TYPES = ['restaurant', 'casual_eatery', 'cafe', 'coffee_shop', 'fast_food_restaurant', 'food_and_beverage_store',
@@ -48,6 +54,13 @@ function indianMobile(raw, city) {
   return '+91 ' + d.slice(0, 5) + ' ' + d.slice(5);
 }
 const goodEmail = e => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(e || '').trim()) && !/example\.|noreply|no-reply/i.test(e);
+// Links that are a social or listing page rather than the business's own website.
+const SOCIAL = /(^|\.)(instagram\.com|facebook\.com|fb\.com|fb\.me|wa\.me|whatsapp\.com|linktr\.ee|linkin\.bio|justdial\.com|indiamart\.com|sulekha\.com|tradeindia\.com|business\.site|sites\.google\.com|youtube\.com|x\.com|twitter\.com|linkedin\.com|zomato\.com|swiggy\.com|magicpin\.in|practo\.com|g\.page|goo\.gl|maps\.app\.goo\.gl|bit\.ly|dotpe\.in|mydukaan\.io|wixsite\.com|blogspot\.com)$/i;
+const hostOf = u => { try { return new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
+const isSocial = u => SOCIAL.test(hostOf(u));
+const siteKey = u => hostOf(u);
+// Foursquare categories that aren't website clients (government, outdoors, transport, big institutions, worship).
+const FSQ_SKIP = /Community and Government|Landmarks and Outdoors|Travel and Transportation > (?!Lodging)|Hospital|School|College|University|Bank|ATM|Temple|Church|Mosque|Gurdwara|Place of Worship|Residential|Office Building|Parking|Fuel Station|Gas Station|Government/i;
 const sqlStr = s => "'" + String(s).replace(/'/g, "''") + "'";
 
 /* ── latest Overture release ── */
@@ -85,115 +98,182 @@ let targets = Array.isArray(s.targets) && s.targets.length ? s.targets : [{ city
 if (arg('city')) targets = [{ city: arg('city'), country: (arg('country') || 'IN'), perDay: s.perDay }];
 targets = targets.filter(t => t && String(t.city || '').trim()).slice(0, 10)
   .map(t => ({ city: String(t.city).trim(), country: String(t.country || 'IN').toUpperCase(), perDay: Math.min(100, Number(t.perDay) || s.perDay || 25) }));
+const brokenPerDay = Math.min(50, Math.max(0, Number(s.brokenPerDay ?? 10)));
+const checkPerDay = Math.min(400, Math.max(0, Number(s.checkPerDay ?? 150)));
+const hfToken = process.env.HF_TOKEN || s.hfToken || '';
 const reason = process.env.RUN_REASON || 'schedule';
 
 if (!s.on && reason === 'schedule') { console.log('Morning finder is switched off in the panel. Nothing to do.'); process.exit(0); }
 
 const started = Date.now();
-const run = { at: new Date().toISOString(), source: 'overture', reason, found: 0, hot: 0, added: 0, skippedSaved: 0, cities: [], error: '' };
+const run = { at: new Date().toISOString(), source: 'overture', reason, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, cities: [], error: '' };
 const boxes = { ...(saved.boxes || {}) };
+const siteCursor = { ...(saved.siteCursor || {}) };
 let failed = false;
 
-// skip anything already in prospects (same Overture id, phone, email, or same name in the same city)
-const phones = new Set(), names = new Set(), mails = new Set(), ids = new Set();
+// skip anything already in prospects (same place id, phone, email, website, or same name in the same city)
+const phones = new Set(), names = new Set(), mails = new Set(), ids = new Set(), sites = new Set();
 if (db) {
-  const snap = await db.collection('prospects').select('phone', 'name', 'city', 'email', 'overtureId').get();
+  const snap = await db.collection('prospects').select('phone', 'name', 'city', 'email', 'overtureId', 'placeId', 'website').get();
   snap.forEach(d => {
     const x = d.data(), k = phoneKey(x.phone);
     if (k) phones.add(k);
     if (x.email) mails.add(low(x.email));
     if (x.overtureId) ids.add(x.overtureId);
+    if (x.placeId) ids.add(x.placeId);
+    if (x.website) sites.add(siteKey(x.website));
     names.add(low(x.name) + '|' + low(x.city));
   });
 }
+const seen = p => ids.has(p.id) || (p.phone && phones.has(phoneKey(p.phone))) || (p.email && mails.has(low(p.email))) ||
+  (p.url && sites.has(siteKey(p.url))) || names.has(low(p.name) + '|' + low(p.city));
+const remember = p => { ids.add(p.id); if (p.phone) phones.add(phoneKey(p.phone)); if (p.email) mails.add(low(p.email)); if (p.url) sites.add(siteKey(p.url)); names.add(low(p.name) + '|' + low(p.city)); };
 
 let con = null;
 try {
   run.release = await latestRelease();
   con = await (await DuckDBInstance.create(':memory:')).connect();
   await con.run("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';");
+  for (const t of targets) {
+    const bk = low(t.city) + '|' + t.country;
+    if (!boxes[bk]) { boxes[bk] = await cityBox(t.city, t.country).catch(e => ({ error: e.message })); await new Promise(r => setTimeout(r, 1100)); }
+  }
 } catch (e) { run.error = String(e.message || e).slice(0, 300); failed = true; }
 
+// Foursquare: optional, once a Hugging Face token is saved in the panel. Problems here never stop the Overture part.
+let fsqOk = false;
+if (con && hfToken) {
+  try {
+    const okBoxes = targets.map(t => boxes[low(t.city) + '|' + t.country]).filter(b => b && !b.error);
+    const f = await loadFsq(con, hfToken, okBoxes);
+    run.fsqRelease = f.release; run.fsqCached = f.cached; fsqOk = true;
+  } catch (e) { run.fsqError = String(e.message || e).replace(/hf_[A-Za-z0-9]+/g, 'hf_…').slice(0, 200); }
+} else run.fsqError = hfToken ? '' : 'no Hugging Face token yet';
+
 for (const t of con ? targets : []) {
-  const c = { city: t.city, country: t.country, found: 0, hot: 0, added: 0, skippedSaved: 0, error: '' };
+  const c = { city: t.city, country: t.country, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, fsq: 0, error: '' };
   run.cities.push(c);
   try {
-    const bk = low(t.city) + '|' + t.country;
-    if (!boxes[bk]) { boxes[bk] = await cityBox(t.city, t.country); await new Promise(r => setTimeout(r, 1100)); }
-    const box = boxes[bk];
-    await con.run(`CREATE OR REPLACE TABLE p AS SELECT id, names.primary AS name, basic_category AS cat, phones, emails, socials, confidence,
+    const bk = low(t.city) + '|' + t.country, box = boxes[bk];
+    if (!box || box.error) throw Object.assign(new Error((box && box.error) || 'city not found'), { soft: true });
+    const india = t.country === 'IN';
+    // the contact we can use: India → a mobile number (WhatsApp); elsewhere → an email address
+    const contact = (phonesRaw, emailsRaw) => {
+      const emails = (emailsRaw || []).filter(goodEmail);
+      const phone = india ? (phonesRaw || []).map(x => indianMobile(x, t.city)).find(Boolean) || '' : String((phonesRaw || [])[0] || '');
+      return (india ? phone : emails.length) ? { phone, email: emails[0] || '' } : null;
+    };
+    const noSite = [], withSite = [];
+    const sort = (p, webs) => {
+      const real = (webs || []).filter(w => w && !isSocial(w));
+      if (!p.social) p.social = (webs || []).find(isSocial) || '';
+      if (real.length) withSite.push({ ...p, url: real[0] }); else noSite.push(p);
+    };
+
+    /* Overture */
+    await con.run(`CREATE OR REPLACE TABLE p AS SELECT id, names.primary AS name, basic_category AS cat, phones, emails, socials, websites, confidence,
         brand.names.primary AS brand, brand.wikidata AS wikidata, addresses[1].freeform AS street, addresses[1].postcode AS postcode,
         list_distinct(list_transform(sources, lambda x: x.dataset)) AS ds
       FROM read_parquet('s3://overturemaps-us-west-2/release/${run.release}/theme=places/type=place/*')
       WHERE bbox.xmin BETWEEN ${box.w} AND ${box.e} AND bbox.ymin BETWEEN ${box.s} AND ${box.n}
-        AND coalesce(len(websites), 0) = 0 AND (operating_status IS NULL OR operating_status = 'open')`);
+        AND (operating_status IS NULL OR operating_status = 'open')`);
     // chains: a brand, or the same name 3+ times in the city
     await con.run(`DELETE FROM p WHERE brand IS NOT NULL OR wikidata IS NOT NULL
       OR lower(trim(name)) IN (SELECT lower(trim(name)) FROM p GROUP BY 1 HAVING count(*) >= 3)`);
     const rows = (await con.runAndReadAll(`SELECT * FROM p WHERE name IS NOT NULL AND cat IN (${s.types.map(sqlStr).join(',')})
-      AND confidence >= ${Number(s.minConfidence) || 0} ORDER BY confidence DESC`)).getRowObjectsJson();
-    c.found = rows.length;
-
-    // keep the ones we can reach: India → a mobile number (WhatsApp); elsewhere → an email address
-    const india = t.country === 'IN', hot = [];
+      AND confidence >= ${Number(s.minConfidence) || 0} ORDER BY id`)).getRowObjectsJson();
+    c.found += rows.length;
     for (const r of rows) {
-      const emails = (r.emails || []).filter(goodEmail);
-      const phone = india ? (r.phones || []).map(x => indianMobile(x, t.city)).find(Boolean) || '' : String((r.phones || [])[0] || '');
-      if (india ? !phone : !emails.length) continue;
-      const social = (r.socials || [])[0] || '', conf = Number(r.confidence) || 0;
-      hot.push({ id: r.id, name: String(r.name).trim(), cat: r.cat, phone, email: emails[0] || '', social, conf,
-        street: String(r.street || '').replace(/\s+/g, ' ').trim(), postcode: r.postcode || '', ds: r.ds || [],
-        score: Math.min(100, 45 + 20 + (social ? 10 : 0) + Math.round(conf * 25)) });
+      const k = contact(r.phones, r.emails); if (!k) continue;
+      sort({ id: r.id, idField: 'overtureId', name: String(r.name).trim(), city: t.city, cat: pretty(r.cat), ...k, social: (r.socials || [])[0] || '',
+        conf: Number(r.confidence) || 0, street: String(r.street || '').replace(/\s+/g, ' ').trim(), postcode: r.postcode || '',
+        src: ['Overture Maps', ...(r.ds || []).filter(d => d !== 'Overture')].join(', ') }, r.websites);
     }
-    c.hot = hot.length;
 
-    // take them type by type in turn, so one morning isn't all clothes shops; a different type leads each day
+    /* Foursquare (optional) */
+    if (fsqOk) {
+      const frows = (await con.runAndReadAll(`SELECT * FROM fsq WHERE latitude BETWEEN ${box.s} AND ${box.n} AND longitude BETWEEN ${box.w} AND ${box.e}
+        AND name IS NOT NULL AND (date_refreshed IS NULL OR date_refreshed >= '2023-01-01') ORDER BY fsq_place_id`)).getRowObjectsJson();
+      const recent = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10);
+      for (const r of frows) {
+        const label = String((r.fsq_category_labels || [])[0] || '');
+        if (!label || FSQ_SKIP.test(label)) continue;
+        const k = contact([r.tel], [r.email]); if (!k) continue;
+        c.fsq++;
+        const social = r.instagram ? 'https://instagram.com/' + String(r.instagram).replace(/^@/, '') : r.facebook_id ? 'https://www.facebook.com/' + r.facebook_id : '';
+        sort({ id: 'fsq:' + r.fsq_place_id, idField: 'placeId', name: String(r.name).trim(), city: t.city, cat: label.split('>').pop().trim(), ...k, social,
+          conf: 0.6, street: String(r.address || '').trim(), postcode: r.postcode || '', src: 'Foursquare OS Places',
+          isNew: !!(r.date_created && r.date_created >= recent) }, r.website ? [r.website] : []);
+      }
+      c.found += c.fsq;
+    }
+    c.hot = noSite.length;
+
+    /* 1. no website (or only a Facebook/Instagram page): a few of each type in turn, new businesses first */
     const byType = new Map();
-    for (const p of hot) { if (!byType.has(p.cat)) byType.set(p.cat, []); byType.get(p.cat).push(p); }
+    noSite.sort((a, b) => (b.isNew - a.isNew) || (b.conf - a.conf));
+    for (const p of noSite) { if (!byType.has(p.cat)) byType.set(p.cat, []); byType.get(p.cat).push(p); }
     const queues = [...byType.values()], offset = Math.floor(Date.now() / 86400000) % Math.max(1, queues.length);
     const fresh = [];
     while (fresh.length < t.perDay && queues.some(q => q.length)) {
       for (let i = 0; i < queues.length && fresh.length < t.perDay; i++) {
         const q = queues[(i + offset) % queues.length];
-        while (q.length) {
-          const p = q.shift(), k = phoneKey(p.phone), nk = low(p.name) + '|' + low(t.city), mk = low(p.email);
-          if (ids.has(p.id) || (k && phones.has(k)) || (mk && mails.has(mk)) || names.has(nk)) { c.skippedSaved++; continue; }
-          ids.add(p.id); if (k) phones.add(k); if (mk) mails.add(mk); names.add(nk);
-          fresh.push(p); break;
-        }
+        while (q.length) { const p = q.shift(); if (seen(p)) { c.skippedSaved++; continue; } remember(p); fresh.push(p); break; }
       }
     }
 
-    if (db && fresh.length) {
+    /* 2. a website that's broken: check the next slice of listed websites (a different slice each morning) */
+    const broken = [];
+    if (brokenPerDay && checkPerDay && withSite.length) {
+      const start = (siteCursor[bk] || 0) % withSite.length;
+      const slice = [...withSite.slice(start), ...withSite.slice(0, start)].filter(p => !seen(p)).slice(0, checkPerDay);
+      siteCursor[bk] = (start + checkPerDay) % withSite.length;
+      const res = await checkSites(slice);
+      c.checked = slice.length;
+      for (const p of slice) {
+        const r = res.get(p.id);
+        if (!r || broken.length >= brokenPerDay) continue;
+        if (seen(p)) { c.skippedSaved++; continue; }
+        remember(p); broken.push({ ...p, issue: r.issue, issueKind: r.kind });
+      }
+    }
+
+    if (db && (fresh.length || broken.length)) {
       const batch = db.batch(), now = admin.firestore.FieldValue.serverTimestamp();
-      for (const p of fresh) {
+      for (const p of [...fresh, ...broken]) {
         const where = [p.street, p.postcode].filter(Boolean).join(' ').slice(0, 160);
+        const what = p.issue ? `website not working: ${p.issue}` : p.isNew ? 'new business' : '';
         batch.set(db.collection('prospects').doc(), {
           name: p.name.slice(0, 120), phone: p.phone.slice(0, 30), email: p.email.slice(0, 200), link: p.social.slice(0, 300),
-          note: `${pretty(p.cat)}${where ? ' · ' + where : ''}`.slice(0, 300), status: 'to-contact',
-          website: '', maps: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + t.city),
-          score: p.score, source: 'auto-finder', category: pretty(p.cat), city: t.city, area: '', address: where,
-          country: t.country, overtureId: p.id, sourceData: ['Overture Maps', ...p.ds.filter(d => d !== 'Overture')].join(', ').slice(0, 120),
-          createdAt: now, updatedAt: now, by: 'auto-finder',
+          note: [p.cat, what, where].filter(Boolean).join(' · ').slice(0, 300), status: 'to-contact',
+          website: (p.url || '').slice(0, 300), ...(p.issue ? { siteIssue: p.issue, siteIssueKind: p.issueKind, siteCheckedAt: run.at } : {}),
+          maps: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + t.city),
+          score: p.issue ? 85 : Math.min(100, 65 + (p.social ? 10 : 0) + (p.isNew ? 10 : 0) + Math.round(p.conf * 25)),
+          source: 'auto-finder', category: p.cat.slice(0, 80), city: t.city, area: '', address: where, country: t.country,
+          [p.idField]: p.id, sourceData: p.src.slice(0, 120), createdAt: now, updatedAt: now, by: 'auto-finder',
         });
       }
       await batch.commit();
     }
     c.added = DRY ? 0 : fresh.length;
-    if (DRY) c.wouldAdd = fresh.length;
+    c.broken = DRY ? 0 : broken.length;
+    if (DRY && process.env.SHOW_SITES) console.error(broken.map(b => b.issueKind + ' ' + b.url).join('\n'));   // local checks only
+    if (DRY) { c.wouldAdd = fresh.length; c.wouldAddBroken = broken.length; c.brokenKinds = broken.map(b => b.issueKind).join(','); }
   } catch (e) {
     c.error = String(e.message || e).slice(0, 200);
     if (!e.soft) failed = true;
   }
-  for (const k of ['found', 'hot', 'added', 'skippedSaved']) run[k] += c[k];
-  console.log(`  ${t.country} city ${run.cities.length}: ${c.found} without a website in the chosen types, ${c.hot} reachable (${t.country === 'IN' ? 'mobile' : 'email'}), ` +
-    `${c.skippedSaved} already saved, ${DRY ? c.wouldAdd + ' would be added' : c.added + ' added'}.` + (c.error ? ' Error: ' + c.error : ''));
+  for (const k of ['found', 'hot', 'added', 'broken', 'checked', 'skippedSaved']) run[k] += c[k];
+  console.log(`  ${t.country} city ${run.cities.length}: ${c.found} places in the chosen types (${c.fsq} from Foursquare), ${c.hot} reachable without a website, ` +
+    `${c.skippedSaved} already saved, ${DRY ? c.wouldAdd : c.added} added; ${c.checked} websites checked, ${DRY ? c.wouldAddBroken + ' broken (' + c.brokenKinds + ')' : c.broken + ' broken added'}.` +
+    (c.error ? ' Error: ' + c.error : ''));
 }
 if (!run.error) run.error = run.cities.filter(c => c.error).map(c => `${c.city}: ${c.error}`).join(' · ').slice(0, 300);
 run.seconds = Math.round((Date.now() - started) / 1000);
-console.log(`Morning finder (Overture ${run.release || '?'}): ${run.cities.length} place(s), ${run.added} added to the send queue in ${run.seconds}s.` + (failed ? ' Failed.' : ''));
+console.log(`Morning finder (Overture ${run.release || '?'}, Foursquare ${fsqOk ? run.fsqRelease + (run.fsqCached ? ' cached' : '') : 'off: ' + run.fsqError}): ` +
+  `${run.cities.length} place(s), ${run.added + run.broken} added to the send queue in ${run.seconds}s.` + (failed ? ' Failed.' : ''));
 if (ref) {
   const history = [run, ...(Array.isArray(saved.history) ? saved.history : [])].slice(0, 20);
-  await ref.set({ ...(saved.on === undefined ? { on: s.on } : {}), boxes, lastRun: run, history }, { merge: true });
+  await ref.set({ ...(saved.on === undefined ? { on: s.on } : {}), boxes, siteCursor, lastRun: run, history }, { merge: true });
 }
 if (failed) process.exit(1);

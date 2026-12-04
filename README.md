@@ -91,5 +91,11 @@ anything it couldn't fetch as a warning on the dashboard. It does not fail the w
 - `social_pending/*`: OAuth codes waiting for the next run (browsers can create them, never read them).
 - `social_private/{id}`: Page tokens and YouTube refresh tokens. **No browser access**; only the Action can read them.
 
-## Morning lead finder (removed Dec 2026)
-The daily Google Places job (`sync/finder.mjs`, `.github/workflows/finder.yml`) was removed: Google Cloud wanted billing plus identity documents. It is in git history (commit 9465e02) if it is ever needed again. Leads now come from the panel's free map finder and Smart paste.
+## Morning lead finder (also in this repo)
+- `.github/workflows/finder.yml` runs `sync/finder.mjs` every day at 01:30 UTC (07:00 IST), from the Actions tab ("Run workflow"), or from the panel's Run now button.
+- Data: [Overture Maps](https://overturemaps.org) places, the latest free monthly release, read straight from its public bucket with DuckDB (no account, key or billing). Licence mostly CDLA-Permissive-2.0; each prospect keeps `sourceData` for attribution.
+- For each city in Firestore `settings/autofinder.targets` it keeps businesses with no website listed, skips chains (brand, or the same name 3+ times), and keeps only reachable ones: an Indian mobile for IN (landlines skipped), an email elsewhere. It adds a few of each type in turn as `status: to-contact`, `source: auto-finder`, skipping anything already in `prospects`.
+- Settings and run history: `settings/autofinder`, edited at tools.shivallix.in → Find leads → Every morning. The city map box comes from one OpenStreetMap Nominatim lookup and is saved in `boxes`.
+- This repo is public: the job logs counts only, never business names, numbers or emails. Nobody is messaged automatically.
+- Local check without the database: `node sync/finder.mjs --dry` (or `--city Austin --country US`).
+- An earlier Google Places version was removed (Google Cloud wanted billing plus ID verification).

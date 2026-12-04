@@ -57,6 +57,15 @@ const goodEmail = e => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(e || '').trim
 const SOCIAL = /(^|\.)(instagram\.com|facebook\.com|fb\.com|fb\.me|wa\.me|whatsapp\.com|linktr\.ee|linkin\.bio|justdial\.com|indiamart\.com|sulekha\.com|tradeindia\.com|business\.site|sites\.google\.com|youtube\.com|x\.com|twitter\.com|linkedin\.com|zomato\.com|swiggy\.com|magicpin\.in|practo\.com|g\.page|goo\.gl|maps\.app\.goo\.gl|bit\.ly|dotpe\.in|mydukaan\.io|wixsite\.com|blogspot\.com)$/i;
 const hostOf = u => { try { return new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
 const isSocial = u => SOCIAL.test(hostOf(u));
+// The Instagram username / Facebook page (username or number) in a social link, for the DM sender.
+const IG_SKIP = new Set(['p', 'reel', 'reels', 'explore', 'stories', 'accounts', 'direct', 'tv']);
+const FB_SKIP = new Set(['sharer', 'sharer.php', 'share', 'groups', 'events', 'watch', 'marketplace', 'people', 'hashtag', 'login', 'dialog', 'plugins', 'photo', 'photo.php', 'story.php', 'permalink.php']);
+const igOf = u => { const m = /instagram\.com\/([A-Za-z0-9._]{1,30})/i.exec(u || ''); return m && !IG_SKIP.has(m[1].toLowerCase()) ? m[1] : ''; };
+const fbOf = u => {
+  let m = /facebook\.com\/profile\.php\?id=(\d+)/i.exec(u || ''); if (m) return m[1];
+  m = /(?:facebook|fb)\.com\/(?:pages\/[^/\s]+\/)?([A-Za-z0-9.\-_]{2,100})/i.exec(u || '');
+  return m && !FB_SKIP.has(m[1].toLowerCase()) ? m[1] : '';
+};
 const siteKey = u => hostOf(u);
 // Foursquare categories that aren't website clients (government, outdoors, transport, big institutions, worship).
 const FSQ_SKIP = /Community and Government|Landmarks and Outdoors|Travel and Transportation > (?!Lodging)|Hospital|School|College|University|Bank|ATM|Temple|Church|Mosque|Gurdwara|Place of Worship|Residential|Office Building|Parking|Fuel Station|Gas Station|Government|Shopping Mall|Shopping Plaza|Tennis Court|Stadium|Playground|Park$|Sports Club|Public Toilet/i;
@@ -143,6 +152,19 @@ if (con && hfToken) {
 
 /* Everything reachable in one city, read once and shared by that city's targets. */
 const cityCache = {};
+// How many places in the city use each Instagram / Facebook page (worked out once per city).
+const PAGE_USES = new WeakMap();
+function pageUses(d) {
+  if (PAGE_USES.has(d)) return PAGE_USES.get(d);
+  const m = new Map();
+  for (const p of [...d.noSite, ...d.withSite]) {
+    if (p.ig) m.set('i:' + p.ig.toLowerCase(), (m.get('i:' + p.ig.toLowerCase()) || 0) + 1);
+    if (p.fb) m.set('f:' + p.fb.toLowerCase(), (m.get('f:' + p.fb.toLowerCase()) || 0) + 1);
+  }
+  PAGE_USES.set(d, m);
+  return m;
+}
+
 async function cityData(t) {
   if (cityCache[t.bk]) return cityCache[t.bk];
   const box = boxes[t.bk];
@@ -166,7 +188,7 @@ async function cityData(t) {
       addresses[1].freeform AS street, addresses[1].postcode AS postcode, list_distinct(list_transform(sources, lambda x: x.dataset)) AS ds
     FROM read_parquet('s3://overturemaps-us-west-2/release/${run.release}/theme=places/type=place/*')
     WHERE bbox.xmin BETWEEN ${box.w} AND ${box.e} AND bbox.ymin BETWEEN ${box.s} AND ${box.n}
-      AND (operating_status IS NULL OR operating_status = 'open') AND (len(phones) > 0 OR len(emails) > 0)`);
+      AND (operating_status IS NULL OR operating_status = 'open') AND (len(phones) > 0 OR len(emails) > 0 OR len(socials) > 0)`);
   // chains: a brand, or the same name 3+ times in the city
   await con.run(`DELETE FROM p WHERE brand IS NOT NULL OR wikidata IS NOT NULL
     OR lower(trim(name)) IN (SELECT lower(trim(name)) FROM p GROUP BY 1 HAVING count(*) >= 3)`);
@@ -174,9 +196,13 @@ async function cityData(t) {
     AND confidence >= ${Number(s.minConfidence) || 0} ORDER BY id`)).getRowObjectsJson();
   found += rows.length;
   for (const r of rows) {
-    const k = contact(r.phones, r.emails); if (!k) continue;
+    const socials = (r.socials || []).map(String);
+    const ig = socials.map(igOf).find(Boolean) || '', fb = socials.map(fbOf).find(Boolean) || '';
+    // no WhatsApp mobile / email: still a lead for Instagram / Facebook DMs when it has one of those
+    const k = contact(r.phones, r.emails) || (ig || fb ? { phone: '', email: '', dmOnly: true } : null); if (!k) continue;
     const name = String(r.name).trim();
-    sort({ id: r.id, idField: 'overtureId', name, city: t.city, ovCat: r.cat, cat: pretty(r.cat), ...k, social: (r.socials || [])[0] || '',
+    sort({ id: r.id, idField: 'overtureId', name, city: t.city, ovCat: r.cat, cat: pretty(r.cat), ...k, ig, fb,
+      social: ig ? 'https://www.instagram.com/' + ig : socials[0] || '',
       conf: Number(r.confidence) || 0, street: String(r.street || '').replace(/\s+/g, ' ').trim(), postcode: r.postcode || '',
       indian: /indian/i.test(r.tax || '') || (r.alts || []).some(a => /indian/i.test(a)) || INDIAN_NAME.test(name),
       src: ['Overture Maps', ...(r.ds || []).filter(d => d !== 'Overture')].join(', ') }, r.websites);
@@ -188,11 +214,13 @@ async function cityData(t) {
     for (const r of frows) {
       const label = String((r.fsq_category_labels || [])[0] || '');
       if (!label || FSQ_SKIP.test(label)) continue;
-      const k = contact([r.tel], [r.email]); if (!k) continue;
+      const ig = /^[A-Za-z0-9._]{1,30}$/.test(String(r.instagram || '').replace(/^@/, '')) ? String(r.instagram).replace(/^@/, '') : '';
+      const fb = /^\d{5,25}$/.test(String(r.facebook_id || '')) ? String(r.facebook_id) : '';
+      const k = contact([r.tel], [r.email]) || (ig || fb ? { phone: '', email: '', dmOnly: true } : null); if (!k) continue;
       fsq++;
       const name = String(r.name).trim();
-      const social = r.instagram ? 'https://instagram.com/' + String(r.instagram).replace(/^@/, '') : r.facebook_id ? 'https://www.facebook.com/' + r.facebook_id : '';
-      sort({ id: 'fsq:' + r.fsq_place_id, idField: 'placeId', name, city: t.city, fsqLabel: label, cat: label.split('>').pop().trim(), ...k, social,
+      const social = ig ? 'https://www.instagram.com/' + ig : fb ? 'https://www.facebook.com/' + fb : '';
+      sort({ id: 'fsq:' + r.fsq_place_id, idField: 'placeId', name, city: t.city, fsqLabel: label, cat: label.split('>').pop().trim(), ...k, ig, fb, social,
         conf: 0.6, street: String(r.address || '').trim(), postcode: r.postcode || '', src: 'Foursquare OS Places',
         indian: /Indian/i.test(label) || INDIAN_NAME.test(name), isNew: !!(r.date_created && r.date_created >= recent) }, r.website ? [r.website] : []);
     }
@@ -212,8 +240,13 @@ for (const t of con ? targets : []) {
     const fit = p => inNiche(p, n) && (!t.indian || p.indian);
     const wantNoSite = t.kind === 'broken' ? 0 : t.kind === 'both' ? Math.ceil(t.perDay / 2) : t.perDay;
     const wantBroken = t.kind === 'broken' ? t.perDay : t.kind === 'both' ? Math.floor(t.perDay / 2) : 0;
-    const pool = d.noSite.filter(p => fit(p) && (t.kind !== 'social' || p.social));
-    const sitePool = wantBroken ? d.withSite.filter(fit) : [];
+    // A page shared by several places is a chain or brand (castrol_cars...), not a local owner: never DM it.
+    const shared = t.kind === 'dm' ? pageUses(d) : null;
+    const ownPage = p => !(p.ig && shared.get('i:' + p.ig.toLowerCase()) > 1) && !(p.fb && shared.get('f:' + p.fb.toLowerCase()) > 1);
+    // dm: Instagram only. DMs go from the Shivallix Page / @shivallix, and Facebook doesn't let a Page start a chat.
+    const pool = t.kind === 'dm' ? d.noSite.filter(p => fit(p) && p.dmOnly && p.ig && ownPage(p))
+      : d.noSite.filter(p => fit(p) && !p.dmOnly && (t.kind !== 'social' || p.social));
+    const sitePool = wantBroken ? d.withSite.filter(p => fit(p) && !p.dmOnly) : [];
     c.found = pool.length + sitePool.length; c.hot = pool.length;
 
     /* 1. no website (or only a Facebook/Instagram page): a few of each type in turn */
@@ -252,11 +285,12 @@ for (const t of con ? targets : []) {
       const batch = db.batch(), now = admin.firestore.FieldValue.serverTimestamp();
       for (const p of [...fresh, ...broken]) {
         const where = [p.street, p.postcode].filter(Boolean).join(' ').slice(0, 160);
-        const what = p.issue ? `website not working: ${p.issue}` : p.isNew ? 'listed recently' : p.social ? 'Facebook/Instagram page, no website' : '';
+        const what = p.issue ? `website not working: ${p.issue}` : p.dmOnly ? `${p.ig ? 'Instagram' : 'Facebook'} page only, no website` : p.isNew ? 'listed recently' : p.social ? 'Facebook/Instagram page, no website' : '';
         batch.set(db.collection('prospects').doc(), {
           name: p.name.slice(0, 120), phone: p.phone.slice(0, 30), email: p.email.slice(0, 200), link: p.social.slice(0, 300),
           note: [p.cat, what, where].filter(Boolean).join(' · ').slice(0, 300), status: 'to-contact',
           website: (p.url || '').slice(0, 300), ...(p.issue ? { siteIssue: p.issue, siteIssueKind: p.issueKind, siteCheckedAt: run.at } : {}),
+          ...(p.ig ? { instagram: p.ig } : {}), ...(p.fb ? { facebook: p.fb } : {}),
           maps: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + t.city),
           score: p.issue ? 85 : Math.min(100, 65 + (p.social ? 10 : 0) + (p.isNew ? 10 : 0) + Math.round(p.conf * 25)),
           source: 'auto-finder', target: t.id, targetLabel: t.label.slice(0, 120), category: p.cat.slice(0, 80), city: t.city, area: '', address: where,
@@ -268,6 +302,7 @@ for (const t of con ? targets : []) {
     c.added = DRY ? 0 : fresh.length;
     c.broken = DRY ? 0 : broken.length;
     if (DRY && process.env.SHOW_SITES) console.error(broken.map(b => b.issueKind + ' ' + b.url).join('\n'));   // local checks only
+    if (DRY && process.env.SHOW_DM) console.error(fresh.filter(p => p.dmOnly).map(p => `${p.cat} | ig:${p.ig} fb:${p.fb}`).join('\n'));   // local checks only
     if (DRY) { c.wouldAdd = fresh.length; c.wouldAddBroken = broken.length; c.brokenKinds = [...new Set(broken.map(b => b.issueKind))].join(','); }
   } catch (e) {
     c.error = String(e.message || e).slice(0, 200);

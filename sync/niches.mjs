@@ -25,7 +25,8 @@ export const NICHES = {
 NICHES.all = { label: 'All useful types', ov: [...new Set(Object.values(NICHES).flatMap(n => n.ov))], fsq: /./ };
 
 // Lead kinds a target can ask for.
-export const KINDS = { nosite: 'No website', social: 'Facebook/Instagram page only', broken: 'Website broken', both: 'No website + broken' };
+// dm: no website and no WhatsApp mobile or email, only an Instagram account (DMs from @shivallix by the Social DM Sender).
+export const KINDS = { nosite: 'No website', social: 'Facebook/Instagram page only', broken: 'Website broken', both: 'No website + broken', dm: 'Instagram DM only' };
 
 // "Indian-run" (for targets outside India): Indian cuisine or a name that is clearly Indian.
 export const INDIAN_NAME = /\b(patel|shah|desai|mehta|joshi|sharma|singh|gupta|reddy|rao|iyer|nair|pillai|desi|masala|tandoor|tandoori|biryani|dosa|chaat|bombay|mumbai|delhi|punjab|punjabi|gujarat|gujarati|kerala|madras|chennai|hyderabad|hyderabadi|bengal|bengali|india|indian|bharat|shree|shri|krishna|ganesh|laxmi|lakshmi|ganga|namaste|swagat|haveli|maharaja|maharani|saffron|chai|paneer|kulfi|sari|saree|ayurveda|ayurvedic)\b/i;

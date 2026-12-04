@@ -26,7 +26,7 @@ const admin = DRY ? null : (await import('firebase-admin')).default;
 const { DuckDBInstance } = await import('@duckdb/node-api');
 const { checkSites } = await import('./sitecheck.mjs');
 const { loadFsq } = await import('./fsq.mjs');
-const { NICHES, KINDS, INDIAN_NAME } = await import('./niches.mjs');
+const { NICHES, KINDS, OFFER, EXTRA_TAX, INDIAN_NAME } = await import('./niches.mjs');
 
 // Targets (settings/autofinder.targets) say city, niche (niches.mjs), lead kind and how many a morning.
 const DEFAULTS = { on: true, minConfidence: 0.5, targets: [
@@ -102,7 +102,9 @@ const saved = ref ? ((await ref.get()).data() || {}) : {};
 const s = { ...DEFAULTS, ...saved };
 const hfToken = process.env.HF_TOKEN || s.hfToken || '';
 const reason = process.env.RUN_REASON || 'schedule';
-const targets = normalizeTargets(arg('targets') ? JSON.parse(arg('targets')) : s);
+// ONLY_TARGETS (workflow input "only"): comma-separated target ids, to run just those (e.g. new targets, mid-day).
+const onlyIds = String(process.env.ONLY_TARGETS || '').split(',').map(x => x.trim()).filter(Boolean);
+const targets = normalizeTargets(arg('targets') ? JSON.parse(arg('targets')) : s).filter(t => !onlyIds.length || onlyIds.includes(t.id));
 
 if (!s.on && reason === 'schedule') { console.log('Morning finder is switched off in the panel. Nothing to do.'); process.exit(0); }
 
@@ -192,7 +194,7 @@ async function cityData(t) {
   // chains: a brand, or the same name 3+ times in the city
   await con.run(`DELETE FROM p WHERE brand IS NOT NULL OR wikidata IS NOT NULL
     OR lower(trim(name)) IN (SELECT lower(trim(name)) FROM p GROUP BY 1 HAVING count(*) >= 3)`);
-  const rows = (await con.runAndReadAll(`SELECT * FROM p WHERE name IS NOT NULL AND cat IN (${NICHES.all.ov.map(sqlStr).join(',')})
+  const rows = (await con.runAndReadAll(`SELECT * FROM p WHERE name IS NOT NULL AND (cat IN (${NICHES.all.ov.map(sqlStr).join(',')}) OR tax IN (${EXTRA_TAX.map(sqlStr).join(',')}))
     AND confidence >= ${Number(s.minConfidence) || 0} ORDER BY id`)).getRowObjectsJson();
   found += rows.length;
   for (const r of rows) {
@@ -201,7 +203,7 @@ async function cityData(t) {
     // no WhatsApp mobile / email: still a lead for Instagram / Facebook DMs when it has one of those
     const k = contact(r.phones, r.emails) || (ig || fb ? { phone: '', email: '', dmOnly: true } : null); if (!k) continue;
     const name = String(r.name).trim();
-    sort({ id: r.id, idField: 'overtureId', name, city: t.city, ovCat: r.cat, cat: pretty(r.cat), ...k, ig, fb,
+    sort({ id: r.id, idField: 'overtureId', name, city: t.city, ovCat: r.cat, tax: r.tax || '', cat: pretty(r.cat), ...k, ig, fb,
       social: ig ? 'https://www.instagram.com/' + ig : socials[0] || '',
       conf: Number(r.confidence) || 0, street: String(r.street || '').replace(/\s+/g, ' ').trim(), postcode: r.postcode || '',
       indian: /indian/i.test(r.tax || '') || (r.alts || []).some(a => /indian/i.test(a)) || INDIAN_NAME.test(name),
@@ -230,7 +232,9 @@ async function cityData(t) {
   noSite.sort((a, b) => (b.conf + (b.isNew ? 0.2 : 0)) - (a.conf + (a.isNew ? 0.2 : 0)));
   return (cityCache[t.bk] = { noSite, withSite, found, fsq });
 }
-const inNiche = (p, n) => (p.ovCat ? n.ov.includes(p.ovCat) : n.fsq.test(p.fsqLabel || ''));
+const inNiche = (p, n) => (p.ovCat ? (n.tax ? n.tax.includes(p.tax) : n.ov.includes(p.ovCat)) : n.fsq.test(p.fsqLabel || ''));
+// The agency / partner offers: anyone in the niche we can reach (website or not), never a DM-only page.
+const offerKind = k => !!OFFER[k];
 
 for (const t of con ? targets : []) {
   const c = { id: t.id, label: t.label, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, error: '' };
@@ -239,12 +243,13 @@ for (const t of con ? targets : []) {
     const d = await cityData(t), n = NICHES[t.niche] || NICHES.all;
     const fit = p => inNiche(p, n) && (!t.indian || p.indian);
     const wantNoSite = t.kind === 'broken' ? 0 : t.kind === 'both' ? Math.ceil(t.perDay / 2) : t.perDay;
-    const wantBroken = t.kind === 'broken' ? t.perDay : t.kind === 'both' ? Math.floor(t.perDay / 2) : 0;
+    const wantBroken = offerKind(t.kind) ? 0 : t.kind === 'broken' ? t.perDay : t.kind === 'both' ? Math.floor(t.perDay / 2) : 0;
     // A page shared by several places is a chain or brand (castrol_cars...), not a local owner: never DM it.
     const shared = t.kind === 'dm' ? pageUses(d) : null;
     const ownPage = p => !(p.ig && shared.get('i:' + p.ig.toLowerCase()) > 1) && !(p.fb && shared.get('f:' + p.fb.toLowerCase()) > 1);
     // dm: Instagram only. DMs go from the Shivallix Page / @shivallix, and Facebook doesn't let a Page start a chat.
     const pool = t.kind === 'dm' ? d.noSite.filter(p => fit(p) && p.dmOnly && p.ig && ownPage(p))
+      : offerKind(t.kind) ? [...d.withSite, ...d.noSite].filter(p => fit(p) && !p.dmOnly).sort((a, b) => b.conf - a.conf)
       : d.noSite.filter(p => fit(p) && !p.dmOnly && (t.kind !== 'social' || p.social));
     const sitePool = wantBroken ? d.withSite.filter(p => fit(p) && !p.dmOnly) : [];
     c.found = pool.length + sitePool.length; c.hot = pool.length;
@@ -253,7 +258,7 @@ for (const t of con ? targets : []) {
     const fresh = [];
     if (wantNoSite) {
       const byType = new Map();
-      for (const p of pool) { if (!byType.has(p.cat)) byType.set(p.cat, []); byType.get(p.cat).push(p); }
+      for (const p of pool) { const k = offerKind(t.kind) ? p.tax || p.cat : p.cat; if (!byType.has(k)) byType.set(k, []); byType.get(k).push(p); }
       const queues = [...byType.values()], offset = Math.floor(Date.now() / 86400000) % Math.max(1, queues.length);
       const pos = queues.map(() => 0);
       while (fresh.length < wantNoSite && queues.some((q, i) => pos[i] < q.length)) {
@@ -285,15 +290,16 @@ for (const t of con ? targets : []) {
       const batch = db.batch(), now = admin.firestore.FieldValue.serverTimestamp();
       for (const p of [...fresh, ...broken]) {
         const where = [p.street, p.postcode].filter(Boolean).join(' ').slice(0, 160);
-        const what = p.issue ? `website not working: ${p.issue}` : p.dmOnly ? `${p.ig ? 'Instagram' : 'Facebook'} page only, no website` : p.isNew ? 'listed recently' : p.social ? 'Facebook/Instagram page, no website' : '';
+        const offer = OFFER[t.kind] || '', kindOf = offer && p.tax ? pretty(p.tax) : p.cat;
+        const what = offer === 'agency' ? 'white-label offer' : offer === 'partner' ? 'referral partner offer' : p.issue ? `website not working: ${p.issue}` : p.dmOnly ? `${p.ig ? 'Instagram' : 'Facebook'} page only, no website` : p.isNew ? 'listed recently' : p.social ? 'Facebook/Instagram page, no website' : '';
         batch.set(db.collection('prospects').doc(), {
           name: p.name.slice(0, 120), phone: p.phone.slice(0, 30), email: p.email.slice(0, 200), link: p.social.slice(0, 300),
-          note: [p.cat, what, where].filter(Boolean).join(' · ').slice(0, 300), status: 'to-contact',
+          note: [kindOf, what, where].filter(Boolean).join(' · ').slice(0, 300), status: 'to-contact', ...(offer ? { offer } : {}),
           website: (p.url || '').slice(0, 300), ...(p.issue ? { siteIssue: p.issue, siteIssueKind: p.issueKind, siteCheckedAt: run.at } : {}),
           ...(p.ig ? { instagram: p.ig } : {}), ...(p.fb ? { facebook: p.fb } : {}),
           maps: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + t.city),
-          score: p.issue ? 85 : Math.min(100, 65 + (p.social ? 10 : 0) + (p.isNew ? 10 : 0) + Math.round(p.conf * 25)),
-          source: 'auto-finder', target: t.id, targetLabel: t.label.slice(0, 120), category: p.cat.slice(0, 80), city: t.city, area: '', address: where,
+          score: offer ? 70 + Math.round(p.conf * 20) : p.issue ? 85 : Math.min(100, 65 + (p.social ? 10 : 0) + (p.isNew ? 10 : 0) + Math.round(p.conf * 25)),
+          source: 'auto-finder', target: t.id, targetLabel: t.label.slice(0, 120), category: kindOf.slice(0, 80), city: t.city, area: '', address: where,
           country: t.country, [p.idField]: p.id, sourceData: p.src.slice(0, 120), createdAt: now, updatedAt: now, by: 'auto-finder',
         });
       }
@@ -302,6 +308,7 @@ for (const t of con ? targets : []) {
     c.added = DRY ? 0 : fresh.length;
     c.broken = DRY ? 0 : broken.length;
     if (DRY && process.env.SHOW_SITES) console.error(broken.map(b => b.issueKind + ' ' + b.url).join('\n'));   // local checks only
+    if (DRY && process.env.SHOW_OFFER) console.error(fresh.map(p => `${p.tax || p.fsqLabel} | ${p.url ? 'site' : 'no site'} | ${p.email ? 'email' : ''} ${p.phone ? 'phone' : ''}`).join('\n'));   // local checks only
     if (DRY && process.env.SHOW_DM) console.error(fresh.filter(p => p.dmOnly).map(p => `${p.cat} | ig:${p.ig} fb:${p.fb}`).join('\n'));   // local checks only
     if (DRY) { c.wouldAdd = fresh.length; c.wouldAddBroken = broken.length; c.brokenKinds = [...new Set(broken.map(b => b.issueKind))].join(','); }
   } catch (e) {
@@ -309,7 +316,7 @@ for (const t of con ? targets : []) {
     if (!e.soft) failed = true;
   }
   for (const k of ['found', 'hot', 'added', 'broken', 'checked', 'skippedSaved']) run[k] += c[k];
-  console.log(`  target ${run.targets.length} (${t.country}, ${t.niche}, ${t.kind}${t.indian ? ', Indian-run' : ''}): ${c.hot} reachable without a website, ` +
+  console.log(`  target ${run.targets.length} (${t.country}, ${t.niche}, ${t.kind}${t.indian ? ', Indian-run' : ''}): ${c.hot} reachable${offerKind(t.kind) ? "" : " without a website"}, ` +
     `${DRY ? c.wouldAdd : c.added} added; ${c.checked} websites checked, ${DRY ? c.wouldAddBroken + ' broken (' + c.brokenKinds + ')' : c.broken + ' broken added'}; ` +
     `${c.skippedSaved} already saved.` + (c.error ? ' Error: ' + c.error : ''));
 }

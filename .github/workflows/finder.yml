@@ -12,6 +12,10 @@ on:
         description: Why this run was started
         required: false
         default: manual
+      only:
+        description: Only these target ids (comma-separated); empty = all targets
+        required: false
+        default: ''
 
 concurrency:
   group: lead-finder
@@ -46,6 +50,7 @@ jobs:
       - run: node finder.mjs
         env:
           RUN_REASON: ${{ github.event_name == 'schedule' && 'schedule' || inputs.reason || 'manual' }}
+          ONLY_TARGETS: ${{ inputs.only || '' }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - if: always()
         uses: actions/cache/save@v4

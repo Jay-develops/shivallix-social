@@ -24,9 +24,28 @@ export const NICHES = {
 };
 NICHES.all = { label: 'All useful types', ov: [...new Set(Object.values(NICHES).flatMap(n => n.ov))], fsq: /./ };
 
+// Not website clients but people who bring them (Dec 2026). These match Overture's finer `taxonomy.primary` (`tax`),
+// because basic_category lumps agencies in with every other "professional_service". Not part of "all".
+// agencies: the white-label offer (shivallix.in/white-label), emailed abroad. Most have a website, which is fine.
+NICHES.agencies = { label: 'Marketing & web agencies', ov: [], tax: ['marketing_agency', 'advertising_agency', 'web_designer', 'graphic_designer',
+  'b2b_advertising_and_marketing_service', 'internet_marketing_service', 'social_media_agency', 'media_agency'],
+  fsq: /Advertising Agency|Marketing Agency|Web Design|Graphic Design|Digital Marketing|Creative Agency|Branding/i };
+// partners: people who meet new businesses every week (accountants, printers, insurance agents, local marketing
+// agencies...) for the referral offer (shivallix.in/partners), messaged on WhatsApp in India.
+NICHES.partners = { label: 'Referral partners (CAs, printers, insurance…)', ov: [], tax: ['accountant', 'printing_service', 't_shirt_printing_service',
+  'sign_making', 'insurance_agency', 'legal_service', 'marketing_agency', 'advertising_agency', 'social_media_agency', 'internet_marketing_service',
+  'b2b_advertising_and_marketing_service'],
+  fsq: /Accountant|Tax Preparation|Print|Sign Shop|Insurance|Lawyer|Attorney|Advertising Agency|Marketing Agency/i };
+// Overture `tax` values the finder reads on top of the basic categories.
+export const EXTRA_TAX = [...new Set([...NICHES.agencies.tax, ...NICHES.partners.tax])];
+
 // Lead kinds a target can ask for.
 // dm: no website and no WhatsApp mobile or email, only an Instagram account (DMs from @shivallix by the Social DM Sender).
-export const KINDS = { nosite: 'No website', social: 'Facebook/Instagram page only', broken: 'Website broken', both: 'No website + broken', dm: 'Instagram DM only' };
+// agency / partner: the white-label and referral offers. Any website status; needs an email abroad, a WhatsApp mobile in India.
+export const KINDS = { nosite: 'No website', social: 'Facebook/Instagram page only', broken: 'Website broken', both: 'No website + broken', dm: 'Instagram DM only',
+  agency: 'Agency: white-label offer', partner: 'Referral partner offer' };
+// The offer saved on the prospect (prospects.offer), so the panel picks the right message.
+export const OFFER = { agency: 'agency', partner: 'partner' };
 
 // "Indian-run" (for targets outside India): Indian cuisine or a name that is clearly Indian.
 export const INDIAN_NAME = /\b(patel|shah|desai|mehta|joshi|sharma|singh|gupta|reddy|rao|iyer|nair|pillai|desi|masala|tandoor|tandoori|biryani|dosa|chaat|bombay|mumbai|delhi|punjab|punjabi|gujarat|gujarati|kerala|madras|chennai|hyderabad|hyderabadi|bengal|bengali|india|indian|bharat|shree|shri|krishna|ganesh|laxmi|lakshmi|ganga|namaste|swagat|haveli|maharaja|maharani|saffron|chai|paneer|kulfi|sari|saree|ayurveda|ayurvedic)\b/i;

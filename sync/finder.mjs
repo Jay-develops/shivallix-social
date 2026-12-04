@@ -105,7 +105,7 @@ const run = { at: new Date().toISOString(), source: 'google', reason, found: 0, 
 try {
   const n = s.areas.length, total = n * s.types.length;
   const key = (db ? (saved.placesKey || ((await db.doc('settings/finder').get()).data() || {}).placesKey) : process.env.PLACES_KEY) || '';
-  if (!key) throw new Error('No Google Maps key yet. Add one in the panel: Google Maps finder → Every morning → Google Maps key.');
+  if (!key) throw Object.assign(new Error('Waiting for a Google Maps key: panel → Find leads → API key, tick "Share with all admins", Save.'), { soft: true });
   const combos = [];
   for (let i = 0; i < Math.min(s.googleCap, 60, total); i++) {
     const c = (s.cursor + i) % total;
@@ -151,6 +151,7 @@ try {
   if (DRY) run.wouldAdd = fresh.length;
 } catch (e) {
   run.error = String(e.message || e).slice(0, 300);
+  run.waiting = !!e.soft; // no key yet: not a failure, so GitHub doesn't email a red X every morning
 }
 run.seconds = Math.round((Date.now() - started) / 1000);
 console.log(`Morning finder: ${run.requests || 0} Google searches in ${run.areas.length} area(s), ${run.found} businesses seen, ${run.hot} hot with a mobile number and no website, ` +
@@ -159,4 +160,4 @@ if (ref) {
   const history = [run, ...(Array.isArray(saved.history) ? saved.history : [])].slice(0, 20);
   await ref.set({ ...(saved.on === undefined ? { on: s.on } : {}), cursor: s.cursor, lastRun: run, history }, { merge: true });
 }
-if (run.error) process.exit(1);
+if (run.error && !run.waiting) process.exit(1);

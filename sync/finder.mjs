@@ -16,24 +16,23 @@
 // Other countries: keeps businesses with an email address (the International tab sends email).
 //
 // This repo is public, so the Actions log shows counts only: never names, numbers, emails or websites.
-// Local dry run (no database): node finder.mjs --dry [--city Austin --country US]   (HF_TOKEN=… for Foursquare)
+// Each target is its own list: "Restaurants · Houston · Website broken". Prospects keep `target` + `targetLabel`, so the panel
+// can show replies per target.
+// Local dry run (no database): node finder.mjs --dry [--targets '[{"city":"Houston","country":"US","niche":"restaurants","kind":"both","perDay":10}]']
+// (HF_TOKEN=… for Foursquare)
 const DRY = process.argv.includes('--dry');
 const arg = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : undefined; };
 const admin = DRY ? null : (await import('firebase-admin')).default;
 const { DuckDBInstance } = await import('@duckdb/node-api');
 const { checkSites } = await import('./sitecheck.mjs');
 const { loadFsq } = await import('./fsq.mjs');
+const { NICHES, KINDS, INDIAN_NAME } = await import('./niches.mjs');
 
-// Overture "basic_category" values worth a website pitch (hospitals, schools, banks, temples, offices left out).
-export const DEFAULT_TYPES = ['restaurant', 'casual_eatery', 'cafe', 'coffee_shop', 'fast_food_restaurant', 'food_and_beverage_store',
-  'personal_or_beauty_service', 'personal_care_and_beauty_store', 'wellness_service', 'gym', 'fitness_studio', 'sport_or_fitness_facility',
-  'dental_clinic', 'physical_medicine_and_rehabilitation', 'specialized_health_care', 'vision_or_eye_care_clinic',
-  'diagnostics_imaging_or_lab_service', 'complementary_and_alternative_medicine', 'real_estate_service', 'fashion_and_apparel_store',
-  'event_or_party_service', 'travel_service', 'hotel', 'lodging', 'tutoring_service', 'specialty_school', 'preschool',
-  'educational_service', 'design_service', 'printing_service', 'flowers_and_gifts_store', 'home_service', 'automotive_service',
-  'professional_service', 'attorney_or_law_firm', 'electronics_store', 'hardware_home_and_garden_store', 'arts_crafts_and_hobby_store',
-  'building_or_construction_service', 'b2b_service', 'manufacturer'];
-const DEFAULTS = { on: true, targets: [{ city: 'Ahmedabad', country: 'IN', perDay: 25 }], types: DEFAULT_TYPES, perDay: 25, minConfidence: 0.5 };
+// Targets (settings/autofinder.targets) say city, niche (niches.mjs), lead kind and how many a morning.
+const DEFAULTS = { on: true, minConfidence: 0.5, targets: [
+  { city: 'Ahmedabad', country: 'IN', niche: 'all', kind: 'nosite', perDay: 25 },
+  { city: 'Ahmedabad', country: 'IN', niche: 'all', kind: 'broken', perDay: 10 },
+] };
 
 // Indian STD codes that look like mobile numbers (start 6–9). "+91 79 2xxx xxxx" in Ahmedabad is a landline.
 const STD = { ahmedabad: '79', gandhinagar: '79', bengaluru: '80', bangalore: '80', patna: '612', nagpur: '712', indore: '731', bhopal: '755',
@@ -92,21 +91,14 @@ if (!DRY) {
 const ref = db && db.doc('settings/autofinder');
 const saved = ref ? ((await ref.get()).data() || {}) : {};
 const s = { ...DEFAULTS, ...saved };
-if (!Array.isArray(s.types) || !s.types.length) s.types = DEFAULT_TYPES;
-// Places to search: settings.targets [{ city, country, perDay }], or the older single city/country.
-let targets = Array.isArray(s.targets) && s.targets.length ? s.targets : [{ city: s.city, country: s.country, perDay: s.perDay }];
-if (arg('city')) targets = [{ city: arg('city'), country: (arg('country') || 'IN'), perDay: s.perDay }];
-targets = targets.filter(t => t && String(t.city || '').trim()).slice(0, 10)
-  .map(t => ({ city: String(t.city).trim(), country: String(t.country || 'IN').toUpperCase(), perDay: Math.min(100, Number(t.perDay) || s.perDay || 25) }));
-const brokenPerDay = Math.min(50, Math.max(0, Number(s.brokenPerDay ?? 10)));
-const checkPerDay = Math.min(400, Math.max(0, Number(s.checkPerDay ?? 150)));
 const hfToken = process.env.HF_TOKEN || s.hfToken || '';
 const reason = process.env.RUN_REASON || 'schedule';
+const targets = normalizeTargets(arg('targets') ? JSON.parse(arg('targets')) : s);
 
 if (!s.on && reason === 'schedule') { console.log('Morning finder is switched off in the panel. Nothing to do.'); process.exit(0); }
 
 const started = Date.now();
-const run = { at: new Date().toISOString(), source: 'overture', reason, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, cities: [], error: '' };
+const run = { at: new Date().toISOString(), source: 'overture', reason, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, targets: [], error: '' };
 const boxes = { ...(saved.boxes || {}) };
 const siteCursor = { ...(saved.siteCursor || {}) };
 let failed = false;
@@ -135,8 +127,7 @@ try {
   con = await (await DuckDBInstance.create(':memory:')).connect();
   await con.run("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';");
   for (const t of targets) {
-    const bk = low(t.city) + '|' + t.country;
-    if (!boxes[bk]) { boxes[bk] = await cityBox(t.city, t.country).catch(e => ({ error: e.message })); await new Promise(r => setTimeout(r, 1100)); }
+    if (!boxes[t.bk]) { boxes[t.bk] = await cityBox(t.city, t.country).catch(e => ({ error: e.message })); await new Promise(r => setTimeout(r, 1100)); }
   }
 } catch (e) { run.error = String(e.message || e).slice(0, 300); failed = true; }
 
@@ -144,96 +135,114 @@ try {
 let fsqOk = false;
 if (con && hfToken) {
   try {
-    const okBoxes = targets.map(t => boxes[low(t.city) + '|' + t.country]).filter(b => b && !b.error);
+    const okBoxes = [...new Set(targets.map(t => t.bk))].map(k => boxes[k]).filter(b => b && !b.error);
     const f = await loadFsq(con, hfToken, okBoxes);
     run.fsqRelease = f.release; run.fsqCached = f.cached; fsqOk = true;
   } catch (e) { run.fsqError = String(e.message || e).replace(/hf_[A-Za-z0-9]+/g, 'hf_…').slice(0, 200); }
 } else run.fsqError = hfToken ? '' : 'no Hugging Face token yet';
 
+/* Everything reachable in one city, read once and shared by that city's targets. */
+const cityCache = {};
+async function cityData(t) {
+  if (cityCache[t.bk]) return cityCache[t.bk];
+  const box = boxes[t.bk];
+  if (!box || box.error) throw Object.assign(new Error((box && box.error) || 'city not found'), { soft: true });
+  const india = t.country === 'IN';
+  // the contact we can use: India → a mobile number (WhatsApp); elsewhere → an email address
+  const contact = (phonesRaw, emailsRaw) => {
+    const emails = (emailsRaw || []).filter(goodEmail);
+    const phone = india ? (phonesRaw || []).map(x => indianMobile(x, t.city)).find(Boolean) || '' : String((phonesRaw || [])[0] || '');
+    return (india ? phone : emails.length) ? { phone, email: emails[0] || '' } : null;
+  };
+  const noSite = [], withSite = [];
+  let found = 0, fsq = 0;
+  const sort = (p, webs) => {
+    const real = (webs || []).filter(w => w && !isSocial(w));
+    if (!p.social) p.social = (webs || []).find(isSocial) || '';
+    if (real.length) withSite.push({ ...p, url: real[0] }); else noSite.push(p);
+  };
+  await con.run(`CREATE OR REPLACE TABLE p AS SELECT id, names.primary AS name, basic_category AS cat, taxonomy.primary AS tax, taxonomy.alternates AS alts,
+      phones, emails, socials, websites, confidence, brand.names.primary AS brand, brand.wikidata AS wikidata,
+      addresses[1].freeform AS street, addresses[1].postcode AS postcode, list_distinct(list_transform(sources, lambda x: x.dataset)) AS ds
+    FROM read_parquet('s3://overturemaps-us-west-2/release/${run.release}/theme=places/type=place/*')
+    WHERE bbox.xmin BETWEEN ${box.w} AND ${box.e} AND bbox.ymin BETWEEN ${box.s} AND ${box.n}
+      AND (operating_status IS NULL OR operating_status = 'open') AND (len(phones) > 0 OR len(emails) > 0)`);
+  // chains: a brand, or the same name 3+ times in the city
+  await con.run(`DELETE FROM p WHERE brand IS NOT NULL OR wikidata IS NOT NULL
+    OR lower(trim(name)) IN (SELECT lower(trim(name)) FROM p GROUP BY 1 HAVING count(*) >= 3)`);
+  const rows = (await con.runAndReadAll(`SELECT * FROM p WHERE name IS NOT NULL AND cat IN (${NICHES.all.ov.map(sqlStr).join(',')})
+    AND confidence >= ${Number(s.minConfidence) || 0} ORDER BY id`)).getRowObjectsJson();
+  found += rows.length;
+  for (const r of rows) {
+    const k = contact(r.phones, r.emails); if (!k) continue;
+    const name = String(r.name).trim();
+    sort({ id: r.id, idField: 'overtureId', name, city: t.city, ovCat: r.cat, cat: pretty(r.cat), ...k, social: (r.socials || [])[0] || '',
+      conf: Number(r.confidence) || 0, street: String(r.street || '').replace(/\s+/g, ' ').trim(), postcode: r.postcode || '',
+      indian: /indian/i.test(r.tax || '') || (r.alts || []).some(a => /indian/i.test(a)) || INDIAN_NAME.test(name),
+      src: ['Overture Maps', ...(r.ds || []).filter(d => d !== 'Overture')].join(', ') }, r.websites);
+  }
+  if (fsqOk) {
+    const frows = (await con.runAndReadAll(`SELECT * FROM fsq WHERE latitude BETWEEN ${box.s} AND ${box.n} AND longitude BETWEEN ${box.w} AND ${box.e}
+      AND name IS NOT NULL AND (date_refreshed IS NULL OR date_refreshed >= '2023-01-01') ORDER BY fsq_place_id`)).getRowObjectsJson();
+    const recent = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10);
+    for (const r of frows) {
+      const label = String((r.fsq_category_labels || [])[0] || '');
+      if (!label || FSQ_SKIP.test(label)) continue;
+      const k = contact([r.tel], [r.email]); if (!k) continue;
+      fsq++;
+      const name = String(r.name).trim();
+      const social = r.instagram ? 'https://instagram.com/' + String(r.instagram).replace(/^@/, '') : r.facebook_id ? 'https://www.facebook.com/' + r.facebook_id : '';
+      sort({ id: 'fsq:' + r.fsq_place_id, idField: 'placeId', name, city: t.city, fsqLabel: label, cat: label.split('>').pop().trim(), ...k, social,
+        conf: 0.6, street: String(r.address || '').trim(), postcode: r.postcode || '', src: 'Foursquare OS Places',
+        indian: /Indian/i.test(label) || INDIAN_NAME.test(name), isNew: !!(r.date_created && r.date_created >= recent) }, r.website ? [r.website] : []);
+    }
+    found += fsq;
+  }
+  // recently listed on Foursquare counts a little (a new listing is not always a new business)
+  noSite.sort((a, b) => (b.conf + (b.isNew ? 0.2 : 0)) - (a.conf + (a.isNew ? 0.2 : 0)));
+  return (cityCache[t.bk] = { noSite, withSite, found, fsq });
+}
+const inNiche = (p, n) => (p.ovCat ? n.ov.includes(p.ovCat) : n.fsq.test(p.fsqLabel || ''));
+
 for (const t of con ? targets : []) {
-  const c = { city: t.city, country: t.country, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, fsq: 0, error: '' };
-  run.cities.push(c);
+  const c = { id: t.id, label: t.label, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, error: '' };
+  run.targets.push(c);
   try {
-    const bk = low(t.city) + '|' + t.country, box = boxes[bk];
-    if (!box || box.error) throw Object.assign(new Error((box && box.error) || 'city not found'), { soft: true });
-    const india = t.country === 'IN';
-    // the contact we can use: India → a mobile number (WhatsApp); elsewhere → an email address
-    const contact = (phonesRaw, emailsRaw) => {
-      const emails = (emailsRaw || []).filter(goodEmail);
-      const phone = india ? (phonesRaw || []).map(x => indianMobile(x, t.city)).find(Boolean) || '' : String((phonesRaw || [])[0] || '');
-      return (india ? phone : emails.length) ? { phone, email: emails[0] || '' } : null;
-    };
-    const noSite = [], withSite = [];
-    const sort = (p, webs) => {
-      const real = (webs || []).filter(w => w && !isSocial(w));
-      if (!p.social) p.social = (webs || []).find(isSocial) || '';
-      if (real.length) withSite.push({ ...p, url: real[0] }); else noSite.push(p);
-    };
+    const d = await cityData(t), n = NICHES[t.niche] || NICHES.all;
+    const fit = p => inNiche(p, n) && (!t.indian || p.indian);
+    const wantNoSite = t.kind === 'broken' ? 0 : t.kind === 'both' ? Math.ceil(t.perDay / 2) : t.perDay;
+    const wantBroken = t.kind === 'broken' ? t.perDay : t.kind === 'both' ? Math.floor(t.perDay / 2) : 0;
+    const pool = d.noSite.filter(p => fit(p) && (t.kind !== 'social' || p.social));
+    const sitePool = wantBroken ? d.withSite.filter(fit) : [];
+    c.found = pool.length + sitePool.length; c.hot = pool.length;
 
-    /* Overture */
-    await con.run(`CREATE OR REPLACE TABLE p AS SELECT id, names.primary AS name, basic_category AS cat, phones, emails, socials, websites, confidence,
-        brand.names.primary AS brand, brand.wikidata AS wikidata, addresses[1].freeform AS street, addresses[1].postcode AS postcode,
-        list_distinct(list_transform(sources, lambda x: x.dataset)) AS ds
-      FROM read_parquet('s3://overturemaps-us-west-2/release/${run.release}/theme=places/type=place/*')
-      WHERE bbox.xmin BETWEEN ${box.w} AND ${box.e} AND bbox.ymin BETWEEN ${box.s} AND ${box.n}
-        AND (operating_status IS NULL OR operating_status = 'open')`);
-    // chains: a brand, or the same name 3+ times in the city
-    await con.run(`DELETE FROM p WHERE brand IS NOT NULL OR wikidata IS NOT NULL
-      OR lower(trim(name)) IN (SELECT lower(trim(name)) FROM p GROUP BY 1 HAVING count(*) >= 3)`);
-    const rows = (await con.runAndReadAll(`SELECT * FROM p WHERE name IS NOT NULL AND cat IN (${s.types.map(sqlStr).join(',')})
-      AND confidence >= ${Number(s.minConfidence) || 0} ORDER BY id`)).getRowObjectsJson();
-    c.found += rows.length;
-    for (const r of rows) {
-      const k = contact(r.phones, r.emails); if (!k) continue;
-      sort({ id: r.id, idField: 'overtureId', name: String(r.name).trim(), city: t.city, cat: pretty(r.cat), ...k, social: (r.socials || [])[0] || '',
-        conf: Number(r.confidence) || 0, street: String(r.street || '').replace(/\s+/g, ' ').trim(), postcode: r.postcode || '',
-        src: ['Overture Maps', ...(r.ds || []).filter(d => d !== 'Overture')].join(', ') }, r.websites);
-    }
-
-    /* Foursquare (optional) */
-    if (fsqOk) {
-      const frows = (await con.runAndReadAll(`SELECT * FROM fsq WHERE latitude BETWEEN ${box.s} AND ${box.n} AND longitude BETWEEN ${box.w} AND ${box.e}
-        AND name IS NOT NULL AND (date_refreshed IS NULL OR date_refreshed >= '2023-01-01') ORDER BY fsq_place_id`)).getRowObjectsJson();
-      const recent = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10);
-      for (const r of frows) {
-        const label = String((r.fsq_category_labels || [])[0] || '');
-        if (!label || FSQ_SKIP.test(label)) continue;
-        const k = contact([r.tel], [r.email]); if (!k) continue;
-        c.fsq++;
-        const social = r.instagram ? 'https://instagram.com/' + String(r.instagram).replace(/^@/, '') : r.facebook_id ? 'https://www.facebook.com/' + r.facebook_id : '';
-        sort({ id: 'fsq:' + r.fsq_place_id, idField: 'placeId', name: String(r.name).trim(), city: t.city, cat: label.split('>').pop().trim(), ...k, social,
-          conf: 0.6, street: String(r.address || '').trim(), postcode: r.postcode || '', src: 'Foursquare OS Places',
-          isNew: !!(r.date_created && r.date_created >= recent) }, r.website ? [r.website] : []);
-      }
-      c.found += c.fsq;
-    }
-    c.hot = noSite.length;
-
-    /* 1. no website (or only a Facebook/Instagram page): a few of each type in turn, new businesses first */
-    const byType = new Map();
-    // recently listed on Foursquare counts a little (a new listing is not always a new business)
-    noSite.sort((a, b) => (b.conf + (b.isNew ? 0.2 : 0)) - (a.conf + (a.isNew ? 0.2 : 0)));
-    for (const p of noSite) { if (!byType.has(p.cat)) byType.set(p.cat, []); byType.get(p.cat).push(p); }
-    const queues = [...byType.values()], offset = Math.floor(Date.now() / 86400000) % Math.max(1, queues.length);
+    /* 1. no website (or only a Facebook/Instagram page): a few of each type in turn */
     const fresh = [];
-    while (fresh.length < t.perDay && queues.some(q => q.length)) {
-      for (let i = 0; i < queues.length && fresh.length < t.perDay; i++) {
-        const q = queues[(i + offset) % queues.length];
-        while (q.length) { const p = q.shift(); if (seen(p)) { c.skippedSaved++; continue; } remember(p); fresh.push(p); break; }
+    if (wantNoSite) {
+      const byType = new Map();
+      for (const p of pool) { if (!byType.has(p.cat)) byType.set(p.cat, []); byType.get(p.cat).push(p); }
+      const queues = [...byType.values()], offset = Math.floor(Date.now() / 86400000) % Math.max(1, queues.length);
+      const pos = queues.map(() => 0);
+      while (fresh.length < wantNoSite && queues.some((q, i) => pos[i] < q.length)) {
+        for (let i = 0; i < queues.length && fresh.length < wantNoSite; i++) {
+          const qi = (i + offset) % queues.length, q = queues[qi];
+          while (pos[qi] < q.length) { const p = q[pos[qi]++]; if (seen(p)) { c.skippedSaved++; continue; } remember(p); fresh.push(p); break; }
+        }
       }
     }
 
-    /* 2. a website that's broken: check the next slice of listed websites (a different slice each morning) */
+    /* 2. a website that's broken: check the next slice of this target's listed websites (a different slice each morning) */
     const broken = [];
-    if (brokenPerDay && checkPerDay && withSite.length) {
-      const start = (siteCursor[bk] || 0) % withSite.length;
-      const slice = [...withSite.slice(start), ...withSite.slice(0, start)].filter(p => !seen(p)).slice(0, checkPerDay);
-      siteCursor[bk] = (start + checkPerDay) % withSite.length;
+    if (wantBroken && sitePool.length) {
+      const per = Math.min(400, Math.max(60, wantBroken * 25));
+      const start = (siteCursor[t.id] || 0) % sitePool.length;
+      const slice = [...sitePool.slice(start), ...sitePool.slice(0, start)].filter(p => !seen(p)).slice(0, per);
+      siteCursor[t.id] = (start + per) % sitePool.length;
       const res = await checkSites(slice);
       c.checked = slice.length;
       for (const p of slice) {
         const r = res.get(p.id);
-        if (!r || broken.length >= brokenPerDay) continue;
+        if (!r || broken.length >= wantBroken) continue;
         if (seen(p)) { c.skippedSaved++; continue; }
         remember(p); broken.push({ ...p, issue: r.issue, issueKind: r.kind });
       }
@@ -243,15 +252,15 @@ for (const t of con ? targets : []) {
       const batch = db.batch(), now = admin.firestore.FieldValue.serverTimestamp();
       for (const p of [...fresh, ...broken]) {
         const where = [p.street, p.postcode].filter(Boolean).join(' ').slice(0, 160);
-        const what = p.issue ? `website not working: ${p.issue}` : p.isNew ? 'listed recently' : '';
+        const what = p.issue ? `website not working: ${p.issue}` : p.isNew ? 'listed recently' : p.social ? 'Facebook/Instagram page, no website' : '';
         batch.set(db.collection('prospects').doc(), {
           name: p.name.slice(0, 120), phone: p.phone.slice(0, 30), email: p.email.slice(0, 200), link: p.social.slice(0, 300),
           note: [p.cat, what, where].filter(Boolean).join(' · ').slice(0, 300), status: 'to-contact',
           website: (p.url || '').slice(0, 300), ...(p.issue ? { siteIssue: p.issue, siteIssueKind: p.issueKind, siteCheckedAt: run.at } : {}),
           maps: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + t.city),
           score: p.issue ? 85 : Math.min(100, 65 + (p.social ? 10 : 0) + (p.isNew ? 10 : 0) + Math.round(p.conf * 25)),
-          source: 'auto-finder', category: p.cat.slice(0, 80), city: t.city, area: '', address: where, country: t.country,
-          [p.idField]: p.id, sourceData: p.src.slice(0, 120), createdAt: now, updatedAt: now, by: 'auto-finder',
+          source: 'auto-finder', target: t.id, targetLabel: t.label.slice(0, 120), category: p.cat.slice(0, 80), city: t.city, area: '', address: where,
+          country: t.country, [p.idField]: p.id, sourceData: p.src.slice(0, 120), createdAt: now, updatedAt: now, by: 'auto-finder',
         });
       }
       await batch.commit();
@@ -259,22 +268,39 @@ for (const t of con ? targets : []) {
     c.added = DRY ? 0 : fresh.length;
     c.broken = DRY ? 0 : broken.length;
     if (DRY && process.env.SHOW_SITES) console.error(broken.map(b => b.issueKind + ' ' + b.url).join('\n'));   // local checks only
-    if (DRY) { c.wouldAdd = fresh.length; c.wouldAddBroken = broken.length; c.brokenKinds = broken.map(b => b.issueKind).join(','); }
+    if (DRY) { c.wouldAdd = fresh.length; c.wouldAddBroken = broken.length; c.brokenKinds = [...new Set(broken.map(b => b.issueKind))].join(','); }
   } catch (e) {
     c.error = String(e.message || e).slice(0, 200);
     if (!e.soft) failed = true;
   }
   for (const k of ['found', 'hot', 'added', 'broken', 'checked', 'skippedSaved']) run[k] += c[k];
-  console.log(`  ${t.country} city ${run.cities.length}: ${c.found} places in the chosen types (${c.fsq} from Foursquare), ${c.hot} reachable without a website, ` +
-    `${c.skippedSaved} already saved, ${DRY ? c.wouldAdd : c.added} added; ${c.checked} websites checked, ${DRY ? c.wouldAddBroken + ' broken (' + c.brokenKinds + ')' : c.broken + ' broken added'}.` +
-    (c.error ? ' Error: ' + c.error : ''));
+  console.log(`  target ${run.targets.length} (${t.country}, ${t.niche}, ${t.kind}${t.indian ? ', Indian-run' : ''}): ${c.hot} reachable without a website, ` +
+    `${DRY ? c.wouldAdd : c.added} added; ${c.checked} websites checked, ${DRY ? c.wouldAddBroken + ' broken (' + c.brokenKinds + ')' : c.broken + ' broken added'}; ` +
+    `${c.skippedSaved} already saved.` + (c.error ? ' Error: ' + c.error : ''));
 }
-if (!run.error) run.error = run.cities.filter(c => c.error).map(c => `${c.city}: ${c.error}`).join(' · ').slice(0, 300);
+if (!run.error) run.error = run.targets.filter(c => c.error).map(c => `${c.label}: ${c.error}`).join(' · ').slice(0, 300);
 run.seconds = Math.round((Date.now() - started) / 1000);
 console.log(`Morning finder (Overture ${run.release || '?'}, Foursquare ${fsqOk ? run.fsqRelease + (run.fsqCached ? ' cached' : '') : 'off: ' + run.fsqError}): ` +
-  `${run.cities.length} place(s), ${run.added + run.broken} added to the send queue in ${run.seconds}s.` + (failed ? ' Failed.' : ''));
+  `${run.targets.length} target(s), ${run.added + run.broken} added to the send queue in ${run.seconds}s.` + (failed ? ' Failed.' : ''));
 if (ref) {
   const history = [run, ...(Array.isArray(saved.history) ? saved.history : [])].slice(0, 20);
   await ref.set({ ...(saved.on === undefined ? { on: s.on } : {}), boxes, siteCursor, lastRun: run, history }, { merge: true });
 }
 if (failed) process.exit(1);
+
+/* Targets: [{ id, city, country, niche, kind, perDay, indian }]. Older settings (one city list + brokenPerDay) still work. */
+function normalizeTargets(x) {
+  let list = Array.isArray(x) ? x : Array.isArray(x.targets) && x.targets.length ? x.targets : [{ city: x.city || 'Ahmedabad', country: x.country || 'IN', perDay: x.perDay || 25 }];
+  if (!Array.isArray(x) && list.every(t => !t.kind)) {   // old format: add the broken-website part as its own target
+    const b = Number(x.brokenPerDay ?? 10);
+    list = list.flatMap(t => [{ ...t, kind: 'nosite' }, ...(b ? [{ ...t, kind: 'broken', perDay: b, id: (t.id || '') + 'b' }] : [])]);
+  }
+  return list.filter(t => t && String(t.city || '').trim()).slice(0, 20).map((t, i) => {
+    const city = String(t.city).trim().slice(0, 60), country = String(t.country || 'IN').toUpperCase().slice(0, 2);
+    const niche = NICHES[t.niche] ? t.niche : 'all', kind = KINDS[t.kind] ? t.kind : 'nosite';
+    const indian = !!t.indian && country !== 'IN';
+    const id = String(t.id || `${low(city)}-${country}-${niche}-${kind}${indian ? '-in' : ''}-${i}`).replace(/[^a-z0-9-]/gi, '-').slice(0, 60);
+    return { id, city, country, niche, kind, indian, perDay: Math.min(50, Math.max(1, Number(t.perDay) || 10)), bk: low(city) + '|' + country,
+      label: `${NICHES[niche].label} · ${city} · ${KINDS[kind]}${indian ? ' · Indian-run' : ''}` };
+  });
+}

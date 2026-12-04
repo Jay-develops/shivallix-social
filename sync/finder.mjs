@@ -137,7 +137,7 @@ if (con && hfToken) {
   try {
     const okBoxes = [...new Set(targets.map(t => t.bk))].map(k => boxes[k]).filter(b => b && !b.error);
     const f = await loadFsq(con, hfToken, okBoxes);
-    run.fsqRelease = f.release; run.fsqCached = f.cached; fsqOk = true;
+    run.fsqRelease = f.release; run.fsqCached = f.cached; run.fsqSkipped = f.skipped || 0; fsqOk = true;
   } catch (e) { run.fsqError = String(e.message || e).replace(/hf_[A-Za-z0-9]+/g, 'hf_…').slice(0, 200); }
 } else run.fsqError = hfToken ? '' : 'no Hugging Face token yet';
 

@@ -60,7 +60,7 @@ const hostOf = u => { try { return new URL(/^https?:\/\//i.test(u) ? u : 'https:
 const isSocial = u => SOCIAL.test(hostOf(u));
 const siteKey = u => hostOf(u);
 // Foursquare categories that aren't website clients (government, outdoors, transport, big institutions, worship).
-const FSQ_SKIP = /Community and Government|Landmarks and Outdoors|Travel and Transportation > (?!Lodging)|Hospital|School|College|University|Bank|ATM|Temple|Church|Mosque|Gurdwara|Place of Worship|Residential|Office Building|Parking|Fuel Station|Gas Station|Government/i;
+const FSQ_SKIP = /Community and Government|Landmarks and Outdoors|Travel and Transportation > (?!Lodging)|Hospital|School|College|University|Bank|ATM|Temple|Church|Mosque|Gurdwara|Place of Worship|Residential|Office Building|Parking|Fuel Station|Gas Station|Government|Shopping Mall|Shopping Plaza|Tennis Court|Stadium|Playground|Park$|Sports Club|Public Toilet/i;
 const sqlStr = s => "'" + String(s).replace(/'/g, "''") + "'";
 
 /* ── latest Overture release ── */
@@ -211,7 +211,8 @@ for (const t of con ? targets : []) {
 
     /* 1. no website (or only a Facebook/Instagram page): a few of each type in turn, new businesses first */
     const byType = new Map();
-    noSite.sort((a, b) => (b.isNew - a.isNew) || (b.conf - a.conf));
+    // recently listed on Foursquare counts a little (a new listing is not always a new business)
+    noSite.sort((a, b) => (b.conf + (b.isNew ? 0.2 : 0)) - (a.conf + (a.isNew ? 0.2 : 0)));
     for (const p of noSite) { if (!byType.has(p.cat)) byType.set(p.cat, []); byType.get(p.cat).push(p); }
     const queues = [...byType.values()], offset = Math.floor(Date.now() / 86400000) % Math.max(1, queues.length);
     const fresh = [];
@@ -242,7 +243,7 @@ for (const t of con ? targets : []) {
       const batch = db.batch(), now = admin.firestore.FieldValue.serverTimestamp();
       for (const p of [...fresh, ...broken]) {
         const where = [p.street, p.postcode].filter(Boolean).join(' ').slice(0, 160);
-        const what = p.issue ? `website not working: ${p.issue}` : p.isNew ? 'new business' : '';
+        const what = p.issue ? `website not working: ${p.issue}` : p.isNew ? 'listed recently' : '';
         batch.set(db.collection('prospects').doc(), {
           name: p.name.slice(0, 120), phone: p.phone.slice(0, 30), email: p.email.slice(0, 200), link: p.social.slice(0, 300),
           note: [p.cat, what, where].filter(Boolean).join(' · ').slice(0, 300), status: 'to-contact',

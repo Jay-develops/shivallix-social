@@ -32,10 +32,13 @@ NICHES.agencies = { label: 'Marketing & web agencies', ov: [], tax: ['marketing_
   fsq: /Advertising Agency|Marketing Agency|Web Design|Graphic Design|Digital Marketing|Creative Agency|Branding/i };
 // partners: people who meet new businesses every week (accountants, printers, insurance agents, local marketing
 // agencies...) for the referral offer (shivallix.in/partners), messaged on WhatsApp in India.
+// No lawyers (Jay's call, 5 Dec 2026): half of those found were immigration offices, which don't meet shop owners.
+// `first`: the types that matter most; they get the first picks every morning (see the pick loop in finder.mjs).
 NICHES.partners = { label: 'Referral partners (CAs, printers, insurance…)', ov: [], tax: ['accountant', 'printing_service', 't_shirt_printing_service',
-  'sign_making', 'insurance_agency', 'legal_service', 'marketing_agency', 'advertising_agency', 'social_media_agency', 'internet_marketing_service',
+  'sign_making', 'insurance_agency', 'marketing_agency', 'advertising_agency', 'social_media_agency', 'internet_marketing_service',
   'b2b_advertising_and_marketing_service'],
-  fsq: /Accountant|Tax Preparation|Print|Sign Shop|Insurance|Lawyer|Attorney|Advertising Agency|Marketing Agency/i };
+  fsq: /Accountant|Tax Preparation|Print|Sign Shop|Insurance|Advertising Agency|Marketing Agency/i,
+  first: /accountant|tax preparation|chartered/i };
 // Overture `tax` values the finder reads on top of the basic categories.
 export const EXTRA_TAX = [...new Set([...NICHES.agencies.tax, ...NICHES.partners.tax])];
 

@@ -307,11 +307,16 @@ for (const t of con ? targets : []) {
     if (wantNoSite) {
       const byType = new Map();
       for (const p of pool) { const k = offerKind(t.kind) ? p.tax || p.cat : p.cat; if (!byType.has(k)) byType.set(k, []); byType.get(k).push(p); }
-      const queues = [...byType.values()], offset = Math.floor(Date.now() / 86400000) % Math.max(1, queues.length);
+      // One round takes one of each type, starting with a different type each day. A niche can name the types that
+      // matter most (`first`, e.g. accountants for referral partners): those open every round and get two picks in it.
+      const keys = [...byType.keys()], queues = [...byType.values()];
+      const top = keys.map((k, i) => i).filter(i => n.first && n.first.test(keys[i])), rest = keys.map((k, i) => i).filter(i => !top.includes(i));
+      const offset = Math.floor(Date.now() / 86400000) % Math.max(1, rest.length);
+      const order = [...top, ...top, ...rest.slice(offset), ...rest.slice(0, offset)];
       const pos = queues.map(() => 0);
       while (fresh.length < wantNoSite && queues.some((q, i) => pos[i] < q.length)) {
-        for (let i = 0; i < queues.length && fresh.length < wantNoSite; i++) {
-          const qi = (i + offset) % queues.length, q = queues[qi];
+        for (let i = 0; i < order.length && fresh.length < wantNoSite; i++) {
+          const qi = order[i], q = queues[qi];
           while (pos[qi] < q.length) { const p = q[pos[qi]++]; if (seen(p)) { c.skippedSaved++; continue; } remember(p); fresh.push(p); break; }
         }
       }

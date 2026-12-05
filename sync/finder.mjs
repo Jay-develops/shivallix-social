@@ -130,7 +130,10 @@ if (allTargets.length && !targets.length) { console.log('The morning run already
 if (doneToday.size) console.log(`Second start today: only the ${targets.length} target(s) that did not finish this morning.`);
 
 const started = Date.now();
-const run = { at: new Date().toISOString(), source: 'overture', reason, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, targets: [], error: '' };
+// Every field is set on every run: lastRun is saved with merge, so a field left out would keep the previous run's
+// value (an old Foursquare error stayed on a run where Foursquare worked).
+const run = { at: new Date().toISOString(), source: 'overture', reason, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, targets: [], error: '',
+  release: '', seconds: 0, fsqRelease: '', fsqCached: false, fsqSkipped: 0, fsqError: '' };
 const boxes = { ...(saved.boxes || {}) };
 const siteCursor = { ...(saved.siteCursor || {}) };
 let failed = false;

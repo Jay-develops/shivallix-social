@@ -115,9 +115,19 @@ const hfToken = process.env.HF_TOKEN || s.hfToken || '';
 const reason = process.env.RUN_REASON || 'schedule';
 // ONLY_TARGETS (workflow input "only"): comma-separated target ids, to run just those (e.g. new targets, mid-day).
 const onlyIds = String(process.env.ONLY_TARGETS || '').split(',').map(x => x.trim()).filter(Boolean);
-const targets = normalizeTargets(arg('targets') ? JSON.parse(arg('targets')) : s).filter(t => !onlyIds.length || onlyIds.includes(t.id));
+// One scheduled run a day (India time). The clock (appscript/Code.gs) starts this job at 07:00 IST and once more
+// 20 minutes later, and GitHub's own timer, which can be hours late, is only a backup: a later start the same day
+// redoes just the targets that failed, and does nothing when the morning run was complete.
+const istDay = d => new Date(new Date(d).getTime() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const doneToday = new Set(reason === 'schedule' && !onlyIds.length && !DRY
+  ? (Array.isArray(saved.history) ? saved.history : []).filter(r => r && r.reason === 'schedule' && r.at && istDay(r.at) === istDay(Date.now()))
+    .flatMap(r => (r.targets || []).filter(c => c.id && !c.error).map(c => c.id)) : []);
+const allTargets = normalizeTargets(arg('targets') ? JSON.parse(arg('targets')) : s).filter(t => !onlyIds.length || onlyIds.includes(t.id));
+const targets = allTargets.filter(t => !doneToday.has(t.id));
 
 if (!s.on && reason === 'schedule') { console.log('Morning finder is switched off in the panel. Nothing to do.'); process.exit(0); }
+if (allTargets.length && !targets.length) { console.log('The morning run already finished today. Nothing to do.'); process.exit(0); }
+if (doneToday.size) console.log(`Second start today: only the ${targets.length} target(s) that did not finish this morning.`);
 
 const started = Date.now();
 const run = { at: new Date().toISOString(), source: 'overture', reason, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, targets: [], error: '' };
@@ -167,7 +177,8 @@ if (con && hfToken) {
     const okBoxes = [...new Set(targets.map(t => t.bk))].map(k => boxes[k]).filter(b => b && !b.error);
     const f = await loadFsq(con, hfToken, okBoxes);
     run.fsqRelease = f.release; run.fsqCached = f.cached; run.fsqSkipped = f.skipped || 0; fsqOk = true;
-  } catch (e) { run.fsqError = String(e.message || e).replace(/hf_[A-Za-z0-9]+/g, 'hf_…').slice(0, 200); }
+  } catch (e) { run.fsqError = String(e.message || e).replace(/hf_[A-Za-z0-9]+/g, 'hf_…').replace(/^Serialization Error: Failed to parse JSON string: /, '')
+      .split('https://huggingface.co/datasets/foursquare/fsq-os-places/resolve/main/release/').join('').slice(0, 200); }
 } else run.fsqError = hfToken ? '' : 'no Hugging Face token yet';
 
 /* Everything reachable in one city, read once and shared by that city's targets. */
@@ -260,7 +271,8 @@ async function cityData(t) {
   const hostUses = new Map(), mailUses = new Map(), bump = (m, k, p) => { if (!k) return; if (!m.has(k)) m.set(k, new Set()); m.get(k).add(low(p.name)); };
   for (const p of [...noSite, ...withSite]) { bump(hostUses, p.url ? siteKey(p.url) : '', p); const h = mailHost(p.email); if (h && !FREE_MAIL.test(h)) bump(mailUses, h, p); }
   const chain = p => (p.url && (hostUses.get(siteKey(p.url)) || { size: 0 }).size >= 3) || ((mailUses.get(mailHost(p.email)) || { size: 0 }).size >= 3);
-  for (const list of [noSite, withSite]) { const keep = list.filter(p => !chain(p)); list.length = 0; list.push(...keep); }
+  // (no push(...keep): on a state-sized area that many arguments overflow the call stack)
+  for (const list of [noSite, withSite]) { let n = 0; for (const p of list) if (!chain(p)) list[n++] = p; list.length = n; }
   // recently listed on Foursquare counts a little (a new listing is not always a new business)
   noSite.sort((a, b) => (b.conf + (b.isNew ? 0.2 : 0)) - (a.conf + (a.isNew ? 0.2 : 0)));
   return (cityCache[t.bk] = { noSite, withSite, found, fsq });

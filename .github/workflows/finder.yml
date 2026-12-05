@@ -3,6 +3,9 @@ name: Morning lead finder
 on:
   # Every morning at 01:30 UTC = 07:00 IST. Settings (on/off, city, types, how many) are in the panel:
   # tools.shivallix.in → Find leads → Every morning. Data: Overture Maps open places data (free, no key).
+  # The on-time start comes from the clock in appscript/Code.gs ("Run workflow" with reason "schedule").
+  # GitHub's own timer below can be hours late, so it is only the backup: the job runs once a day, and a
+  # later start on the same day only redoes targets that failed (see sync/finder.mjs).
   schedule:
     - cron: '30 1 * * *'
   # "Run now" from the Actions tab (runs even when switched off in the panel).

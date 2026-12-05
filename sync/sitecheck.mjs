@@ -1,11 +1,17 @@
 // Is a business's website broken? Opens the homepage once, like a visitor would (no crawling).
 // Returns null when the site works, or { kind, issue } where `issue` reads well inside
 // "it isn't working (…)" in the outreach message.
+// The message tells an owner their website is broken, so every rule here must be sure. When in doubt (a timeout,
+// a dropped connection, a firewall page, a long page that merely mentions a parking company) the answer is "fine".
 const UA = 'Mozilla/5.0 (compatible; ShivallixSiteCheck/1.0; +https://shivallix.in)';
-const PARKED = /(domain|this site) (is|may be) for sale|buy this domain|domain for sale|hugedomains\.com|sedo\.com|dan\.com|afternic|parkingcrew|bodis\.com|this domain has expired|domain has expired|renew (this|your) domain/i;
+// \b in front of the company names: "sheridan.com" and "tuxedo.com" used to match dan.com and sedo.com.
+const PARKED = /(domain|this site) (is|may be) for sale|buy this domain|domain for sale|\b(?:www\.)?(?:hugedomains|sedo|dan|afternic|bodis)\.com\b|\bparkingcrew\b|this domain has expired|domain has expired|renew (this|your) domain/i;
 const SUSPENDED = /account (has been )?suspended|website (is )?suspended|this account has been suspended|site (is )?(temporarily )?(unavailable|disabled) due to/i;
 const BUILDING = /under construction|coming soon|site is being built|website is on the way|launching soon/i;
-const DEFAULT_HOST = /index of \/|apache2 (ubuntu|debian) default page|welcome to nginx!|default web site page|it works!|hostinger.*(default|placeholder)|cpanel.*default/i;
+// Server default pages are short and say it up front: "See how it works!" on a real page is not Apache's "It works!".
+const DEFAULT_HOST = /^\s*index of \/|apache2 (ubuntu|debian) default page|welcome to nginx!|default web site page|^\s*it works!|hostinger.{0,80}(default|placeholder)|cpanel.{0,80}default/i;
+// A firewall or "checking your browser" page answers robots with 403/503: the site works for people.
+const BOT_WALL = /just a moment|checking your browser|attention required|verify you are (a )?human|captcha|cloudflare|access denied|request blocked|sucuri|incapsula|akamai/i;
 const PARK_HOSTS = /(^|\.)(sedoparking\.com|parkingcrew\.net|bodis\.com|hugedomains\.com|dan\.com|afternic\.com|ww\d+\.)/i;
 
 export const ISSUE = {
@@ -37,10 +43,13 @@ async function open(url, ms = 12000) {
   } finally { clearTimeout(t); }
 }
 
+// down: the server itself refuses or can't be reached. A timeout or a dropped connection is "unsure": many hosts
+// drop visitors from data-centre addresses (where this job runs) while the site works fine for everyone else.
 const kindOfError = code =>
-  /ENOTFOUND|EAI_AGAIN|ENODATA/i.test(code) ? 'dns'
+  /ENOTFOUND|ENODATA/i.test(code) ? 'dns'
     : /CERT|SSL|TLS|SELF_SIGNED|UNABLE_TO_VERIFY|ALTNAME/i.test(code) ? 'tls'
-      : 'down';
+      : /ECONNREFUSED|EHOSTUNREACH|ENETUNREACH/i.test(code) ? 'down'
+        : 'unsure';
 
 /** null = fine, or { kind, issue }. `url` as listed by the business. */
 export async function checkSite(raw) {
@@ -56,15 +65,17 @@ export async function checkSite(raw) {
     if (!h.error && h.status < 400 && k === 'tls') return { kind: 'tls', issue: ISSUE.tls };
     if (!h.error) r = h;
   }
-  if (r.error) { const k = kindOfError(r.error); return { kind: k, issue: ISSUE[k] }; }
+  if (r.error) { const k = kindOfError(r.error); return k === 'unsure' ? null : { kind: k, issue: ISSUE[k] }; }
   if (PARK_HOSTS.test(new URL(r.url).hostname)) return { kind: 'parked', issue: ISSUE.parked };
+  if (r.status >= 500 && BOT_WALL.test(r.body.slice(0, 20000))) return null;
   if (r.status >= 500) return { kind: 'server', issue: ISSUE.server };
   if (r.status === 404 || r.status === 410) return { kind: 'notfound', issue: ISSUE.notfound };
   if (r.status >= 400) return null;              // 401/403/429: a firewall or bot block, not proof it's broken
   const text = r.body.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 20000);
-  if (PARKED.test(text)) return { kind: 'parked', issue: ISSUE.parked };
-  if (SUSPENDED.test(text)) return { kind: 'suspended', issue: ISSUE.suspended };
-  if (DEFAULT_HOST.test(text)) return { kind: 'blank', issue: ISSUE.blank };
+  // Parked, suspended and default pages are short. A full page that only mentions one of these phrases is a working site.
+  if (text.length < 6000 && PARKED.test(text)) return { kind: 'parked', issue: ISSUE.parked };
+  if (text.length < 6000 && SUSPENDED.test(text)) return { kind: 'suspended', issue: ISSUE.suspended };
+  if (text.length < 3000 && DEFAULT_HOST.test(text)) return { kind: 'blank', issue: ISSUE.blank };
   if (text.length < 1500 && BUILDING.test(text)) return { kind: 'building', issue: ISSUE.building };
   return null;
 }

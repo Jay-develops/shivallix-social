@@ -37,7 +37,13 @@ const DEFAULTS = { on: true, minConfidence: 0.5, targets: [
 // Indian STD codes that look like mobile numbers (start 6–9). "+91 79 2xxx xxxx" in Ahmedabad is a landline.
 const STD = { ahmedabad: '79', gandhinagar: '79', bengaluru: '80', bangalore: '80', patna: '612', nagpur: '712', indore: '731', bhopal: '755',
   ranchi: '651', bhubaneswar: '674', cuttack: '671', jamshedpur: '657', gaya: '631', mysuru: '821', mysore: '821', mangaluru: '824',
-  mangalore: '824', hubli: '836', belagavi: '831', visakhapatnam: '891', vijayawada: '866', guntur: '863', warangal: '870' };
+  mangalore: '824', hubli: '836', belagavi: '831', visakhapatnam: '891', vijayawada: '866', guntur: '863', warangal: '870',
+  raipur: '771', bhilai: '788', durg: '788', bilaspur: '7752', gwalior: '751', jabalpur: '761', ujjain: '734', sagar: '7582', satna: '7672', rewa: '7662',
+  ratlam: '7412', dewas: '7272', amravati: '721', akola: '724', chandrapur: '7172', muzaffarpur: '621', bhagalpur: '641', darbhanga: '6272',
+  bokaro: '6542', rourkela: '661', sambalpur: '663', tirupati: '877', nellore: '861', rajahmundry: '883', kakinada: '884', kurnool: '8518',
+  anantapur: '8554', kadapa: '8562', karimnagar: '878', nizamabad: '8462', khammam: '8742', tumakuru: '816', tumkur: '816', udupi: '820',
+  dharwad: '836', davanagere: '8192', ballari: '8392', bellary: '8392', kalaburagi: '8472', gulbarga: '8472', shivamogga: '8182', shimoga: '8182',
+  vijayapura: '8352', bijapur: '8352' };
 
 const low = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 const phoneKey = p => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
@@ -54,7 +60,10 @@ function indianMobile(raw, city) {
 }
 const goodEmail = e => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(e || '').trim()) && !/example\.|noreply|no-reply/i.test(e);
 // Links that are a social or listing page rather than the business's own website.
-const SOCIAL = /(^|\.)(instagram\.com|facebook\.com|fb\.com|fb\.me|wa\.me|whatsapp\.com|linktr\.ee|linkin\.bio|justdial\.com|indiamart\.com|sulekha\.com|tradeindia\.com|business\.site|sites\.google\.com|youtube\.com|x\.com|twitter\.com|linkedin\.com|zomato\.com|swiggy\.com|magicpin\.in|practo\.com|g\.page|goo\.gl|maps\.app\.goo\.gl|bit\.ly|dotpe\.in|mydukaan\.io|wixsite\.com|blogspot\.com)$/i;
+const SOCIAL = /(^|\.)(instagram\.com|facebook\.com|fb\.com|fb\.me|wa\.me|whatsapp\.com|linktr\.ee|linkin\.bio|justdial\.com|indiamart\.com|sulekha\.com|tradeindia\.com|business\.site|sites\.google\.com|youtube\.com|x\.com|twitter\.com|linkedin\.com|zomato\.com|swiggy\.com|magicpin\.in|practo\.com|g\.page|goo\.gl|maps\.app\.goo\.gl|bit\.ly|dotpe\.in|mydukaan\.io|wixsite\.com|blogspot\.com|yelp\.com|booksy\.com|vagaro\.com|styleseat\.com|square\.site|squareup\.com|opentable\.com|doordash\.com|ubereats\.com|grubhub\.com|tripadvisor\.com|tripadvisor\.in|zocdoc\.com|healthgrades\.com|thumbtack\.com|nextdoor\.com|google\.com|tiktok\.com|pinterest\.com)$/i;
+// Addresses anyone can have: sharing one of these says nothing about two businesses being the same company.
+const FREE_MAIL = /^(gmail|googlemail|yahoo|ymail|rocketmail|hotmail|outlook|live|msn|aol|icloud|me|mac|protonmail|proton|rediffmail|zoho|mail|gmx|comcast|att|sbcglobal|verizon|bellsouth|cox|charter|earthlink)\.[a-z.]+$/i;
+const mailHost = e => String(e || '').split('@')[1]?.trim().toLowerCase() || '';
 const hostOf = u => { try { return new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
 const isSocial = u => SOCIAL.test(hostOf(u));
 // The Instagram username / Facebook page (username or number) in a social link, for the DM sender.
@@ -84,6 +93,8 @@ async function latestRelease() {
 async function cityBox(city, country) {
   const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=' + country.toLowerCase() + '&q=' + encodeURIComponent(city);
   const r = await fetch(u, { headers: { 'User-Agent': 'shivallix-lead-finder/1.0 (github.com/Jay-develops/shivallix-social)' } });
+  // Busy or rate-limited is not "no such city": say so, and tomorrow's run looks the city up again.
+  if (!r.ok) throw Object.assign(new Error(`The map lookup for "${city}" did not answer (${r.status}). It is tried again on the next run.`), { soft: true });
   const j = await r.json().catch(() => []);
   if (!j[0]) throw Object.assign(new Error(`Could not find the city "${city}" on the map. Check the spelling in the panel.`), { soft: true });
   const [s, n, w, e] = j[0].boundingbox.map(Number);
@@ -115,30 +126,37 @@ const siteCursor = { ...(saved.siteCursor || {}) };
 let failed = false;
 
 // skip anything already in prospects (same place id, phone, email, website, or same name in the same city)
-const phones = new Set(), names = new Set(), mails = new Set(), ids = new Set(), sites = new Set();
+const phones = new Set(), names = new Set(), mails = new Set(), ids = new Set(), sites = new Set(), igs = new Set();
 if (db) {
-  const snap = await db.collection('prospects').select('phone', 'name', 'city', 'email', 'overtureId', 'placeId', 'website').get();
+  const snap = await db.collection('prospects').select('phone', 'name', 'city', 'email', 'overtureId', 'placeId', 'website', 'instagram').get();
   snap.forEach(d => {
     const x = d.data(), k = phoneKey(x.phone);
     if (k) phones.add(k);
     if (x.email) mails.add(low(x.email));
     if (x.overtureId) ids.add(x.overtureId);
     if (x.placeId) ids.add(x.placeId);
-    if (x.website) sites.add(siteKey(x.website));
+    if (x.website && !isSocial(x.website)) sites.add(siteKey(x.website));   // a listing page (Yelp…) is not "their" website
+    if (x.instagram) igs.add(low(x.instagram));
     names.add(low(x.name) + '|' + low(x.city));
   });
 }
+// Same Instagram account = same business, also when its map ID or the spelling of its name changed between releases.
 const seen = p => ids.has(p.id) || (p.phone && phones.has(phoneKey(p.phone))) || (p.email && mails.has(low(p.email))) ||
-  (p.url && sites.has(siteKey(p.url))) || names.has(low(p.name) + '|' + low(p.city));
-const remember = p => { ids.add(p.id); if (p.phone) phones.add(phoneKey(p.phone)); if (p.email) mails.add(low(p.email)); if (p.url) sites.add(siteKey(p.url)); names.add(low(p.name) + '|' + low(p.city)); };
+  (p.url && sites.has(siteKey(p.url))) || (p.ig && igs.has(low(p.ig))) || names.has(low(p.name) + '|' + low(p.city));
+const remember = p => { ids.add(p.id); if (p.phone) phones.add(phoneKey(p.phone)); if (p.email) mails.add(low(p.email)); if (p.url) sites.add(siteKey(p.url)); if (p.ig) igs.add(low(p.ig)); names.add(low(p.name) + '|' + low(p.city)); };
 
 let con = null;
+const lookedUp = new Set();
 try {
   run.release = await latestRelease();
   con = await (await DuckDBInstance.create(':memory:')).connect();
   await con.run("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';");
   for (const t of targets) {
-    if (!boxes[t.bk]) { boxes[t.bk] = await cityBox(t.city, t.country).catch(e => ({ error: e.message })); await new Promise(r => setTimeout(r, 1100)); }
+    // A failed lookup is tried again every run (once per run): one busy answer used to switch the city off for good.
+    if ((!boxes[t.bk] || boxes[t.bk].error) && !lookedUp.has(t.bk)) {
+      lookedUp.add(t.bk);
+      boxes[t.bk] = await cityBox(t.city, t.country).catch(e => ({ error: e.message })); await new Promise(r => setTimeout(r, 1100));
+    }
   }
 } catch (e) { run.error = String(e.message || e).slice(0, 300); failed = true; }
 
@@ -158,11 +176,13 @@ const cityCache = {};
 const PAGE_USES = new WeakMap();
 function pageUses(d) {
   if (PAGE_USES.has(d)) return PAGE_USES.get(d);
-  const m = new Map();
+  // Counted by business name: the same business listed by both Overture and Foursquare is one user of its page, not two.
+  const who = new Map(), add = (k, p) => { if (!who.has(k)) who.set(k, new Set()); who.get(k).add(low(p.name)); };
   for (const p of [...d.noSite, ...d.withSite]) {
-    if (p.ig) m.set('i:' + p.ig.toLowerCase(), (m.get('i:' + p.ig.toLowerCase()) || 0) + 1);
-    if (p.fb) m.set('f:' + p.fb.toLowerCase(), (m.get('f:' + p.fb.toLowerCase()) || 0) + 1);
+    if (p.ig) add('i:' + p.ig.toLowerCase(), p);
+    if (p.fb) add('f:' + p.fb.toLowerCase(), p);
   }
+  const m = new Map([...who].map(([k, v]) => [k, v.size]));
   PAGE_USES.set(d, m);
   return m;
 }
@@ -190,10 +210,12 @@ async function cityData(t) {
       addresses[1].freeform AS street, addresses[1].postcode AS postcode, list_distinct(list_transform(sources, lambda x: x.dataset)) AS ds
     FROM read_parquet('s3://overturemaps-us-west-2/release/${run.release}/theme=places/type=place/*')
     WHERE bbox.xmin BETWEEN ${box.w} AND ${box.e} AND bbox.ymin BETWEEN ${box.s} AND ${box.n}
+      AND (addresses[1].country IS NULL OR addresses[1].country = ${sqlStr(t.country)})
       AND (operating_status IS NULL OR operating_status = 'open') AND (len(phones) > 0 OR len(emails) > 0 OR len(socials) > 0)`);
-  // chains: a brand, or the same name 3+ times in the city
-  await con.run(`DELETE FROM p WHERE brand IS NOT NULL OR wikidata IS NOT NULL
-    OR lower(trim(name)) IN (SELECT lower(trim(name)) FROM p GROUP BY 1 HAVING count(*) >= 3)`);
+  // chains: a brand, or the same name 3+ times in the city. Their names are kept, so Foursquare's copy of the same outlet is dropped too.
+  const chainWhere = `brand IS NOT NULL OR wikidata IS NOT NULL OR lower(trim(name)) IN (SELECT lower(trim(name)) FROM p GROUP BY 1 HAVING count(*) >= 3)`;
+  const chainNames = new Set((await con.runAndReadAll(`SELECT DISTINCT lower(trim(name)) AS n FROM p WHERE name IS NOT NULL AND (${chainWhere})`)).getRowObjectsJson().map(r => r.n));
+  await con.run(`DELETE FROM p WHERE ${chainWhere}`);
   const rows = (await con.runAndReadAll(`SELECT * FROM p WHERE name IS NOT NULL AND (cat IN (${NICHES.all.ov.map(sqlStr).join(',')}) OR tax IN (${EXTRA_TAX.map(sqlStr).join(',')}))
     AND confidence >= ${Number(s.minConfidence) || 0} ORDER BY id`)).getRowObjectsJson();
   found += rows.length;
@@ -211,11 +233,16 @@ async function cityData(t) {
   }
   if (fsqOk) {
     const frows = (await con.runAndReadAll(`SELECT * FROM fsq WHERE latitude BETWEEN ${box.s} AND ${box.n} AND longitude BETWEEN ${box.w} AND ${box.e}
-      AND name IS NOT NULL AND (date_refreshed IS NULL OR date_refreshed >= '2023-01-01') ORDER BY fsq_place_id`)).getRowObjectsJson();
+      AND name IS NOT NULL AND (date_refreshed IS NULL OR date_refreshed >= '2023-01-01') AND (country IS NULL OR country = ${sqlStr(t.country)})
+      ORDER BY fsq_place_id`)).getRowObjectsJson();
     const recent = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10);
+    // chains on the Foursquare side: the same name 3+ times there, or a name Overture already marked as a chain
+    const fsqCount = new Map();
+    for (const r of frows) { const n = low(r.name); fsqCount.set(n, (fsqCount.get(n) || 0) + 1); }
     for (const r of frows) {
       const label = String((r.fsq_category_labels || [])[0] || '');
       if (!label || FSQ_SKIP.test(label)) continue;
+      if (fsqCount.get(low(r.name)) >= 3 || chainNames.has(low(r.name))) continue;
       const ig = /^[A-Za-z0-9._]{1,30}$/.test(String(r.instagram || '').replace(/^@/, '')) ? String(r.instagram).replace(/^@/, '') : '';
       const fb = /^\d{5,25}$/.test(String(r.facebook_id || '')) ? String(r.facebook_id) : '';
       const k = contact([r.tel], [r.email]) || (ig || fb ? { phone: '', email: '', dmOnly: true } : null); if (!k) continue;
@@ -228,6 +255,12 @@ async function cityData(t) {
     }
     found += fsq;
   }
+  // Chains whose outlets carry different names (an optician listed under each doctor's name): 3+ places in the city
+  // on the same company website or the same company email domain. Gmail and other free mail never count.
+  const hostUses = new Map(), mailUses = new Map(), bump = (m, k, p) => { if (!k) return; if (!m.has(k)) m.set(k, new Set()); m.get(k).add(low(p.name)); };
+  for (const p of [...noSite, ...withSite]) { bump(hostUses, p.url ? siteKey(p.url) : '', p); const h = mailHost(p.email); if (h && !FREE_MAIL.test(h)) bump(mailUses, h, p); }
+  const chain = p => (p.url && (hostUses.get(siteKey(p.url)) || { size: 0 }).size >= 3) || ((mailUses.get(mailHost(p.email)) || { size: 0 }).size >= 3);
+  for (const list of [noSite, withSite]) { const keep = list.filter(p => !chain(p)); list.length = 0; list.push(...keep); }
   // recently listed on Foursquare counts a little (a new listing is not always a new business)
   noSite.sort((a, b) => (b.conf + (b.isNew ? 0.2 : 0)) - (a.conf + (a.isNew ? 0.2 : 0)));
   return (cityCache[t.bk] = { noSite, withSite, found, fsq });
@@ -326,7 +359,9 @@ console.log(`Morning finder (Overture ${run.release || '?'}, Foursquare ${fsqOk 
   `${run.targets.length} target(s), ${run.added + run.broken} added to the send queue in ${run.seconds}s.` + (failed ? ' Failed.' : ''));
 if (ref) {
   const history = [run, ...(Array.isArray(saved.history) ? saved.history : [])].slice(0, 20);
-  await ref.set({ ...(saved.on === undefined ? { on: s.on } : {}), boxes, siteCursor, lastRun: run, history }, { merge: true });
+  // Failed city lookups are not saved (an error saved once was read as "city not found" on every later morning).
+  const okBoxes = Object.fromEntries(Object.entries(boxes).filter(([, b]) => b && !b.error));
+  await ref.set({ ...(saved.on === undefined ? { on: s.on } : {}), boxes: okBoxes, siteCursor, lastRun: run, history }, { merge: true });
 }
 if (failed) process.exit(1);
 
@@ -339,7 +374,12 @@ function normalizeTargets(x) {
   }
   return list.filter(t => t && String(t.city || '').trim()).slice(0, 20).map((t, i) => {
     const city = String(t.city).trim().slice(0, 60), country = String(t.country || 'IN').toUpperCase().slice(0, 2);
-    const niche = NICHES[t.niche] ? t.niche : 'all', kind = KINDS[t.kind] ? t.kind : 'nosite';
+    let niche = NICHES[t.niche] ? t.niche : 'all', kind = KINDS[t.kind] ? t.kind : 'nosite';
+    // "Who" and "Lead kind" go together for the two offers (the panel keeps them in step too): agencies only ever get
+    // the agency offer and referral partners the partner offer, so an ordinary business never gets `offer` and an
+    // agency never lands in the normal send queue.
+    const OFFER_KIND = { agencies: 'agency', partners: 'partner' }, OFFER_NICHE = { agency: 'agencies', partner: 'partners' };
+    if (OFFER_KIND[niche]) kind = OFFER_KIND[niche]; else if (OFFER_NICHE[kind]) niche = OFFER_NICHE[kind];
     const indian = !!t.indian && country !== 'IN';
     const id = String(t.id || `${low(city)}-${country}-${niche}-${kind}${indian ? '-in' : ''}-${i}`).replace(/[^a-z0-9-]/gi, '-').slice(0, 60);
     return { id, city, country, niche, kind, indian, perDay: Math.min(50, Math.max(1, Number(t.perDay) || 10)), bk: low(city) + '|' + country,

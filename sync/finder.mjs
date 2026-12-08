@@ -281,6 +281,16 @@ async function cityData(t) {
   return (cityCache[t.bk] = { noSite, withSite, found, fsq });
 }
 const inNiche = (p, n) => (p.ovCat ? (n.tax ? n.tax.includes(p.tax) : n.ov.includes(p.ovCat)) : n.fsq.test(p.fsqLabel || ''));
+// Jay's rule (8 Dec 2026): never contact hotels or motels in Texas. Other states are fine.
+// A US postcode decides; without one, a city whose centre is inside Texas's outline counts as Texas.
+const LODGING = /hotel|motel|lodg|hostel|resort|bed.and.breakfast|guest.?house|inns?|suites/i;
+function texasHotel(p, t) {
+  if (t.country !== 'US' || ![p.name, p.ovCat, p.tax, p.fsqLabel].some(x => LODGING.test(x || ''))) return false;
+  const zip = (String(p.postcode || '').match(/^s*(d{5})/) || [])[1];
+  if (zip) return /^(7[5-9]|885|733)/.test(zip);
+  const b = boxes[t.bk], y = (b.s + b.n) / 2, x = (b.w + b.e) / 2;
+  return y > 25.8 && y < 36.6 && x > -106.7 && x < -93.5;
+}
 // The agency / partner offers: anyone in the niche we can reach (website or not), never a DM-only page.
 const offerKind = k => !!OFFER[k];
 
@@ -289,7 +299,7 @@ for (const t of con ? targets : []) {
   run.targets.push(c);
   try {
     const d = await cityData(t), n = NICHES[t.niche] || NICHES.all;
-    const fit = p => inNiche(p, n) && (!t.indian || p.indian);
+    const fit = p => inNiche(p, n) && (!t.indian || p.indian) && !texasHotel(p, t);
     const wantNoSite = t.kind === 'broken' ? 0 : t.kind === 'both' ? Math.ceil(t.perDay / 2) : t.perDay;
     const wantBroken = offerKind(t.kind) ? 0 : t.kind === 'broken' ? t.perDay : t.kind === 'both' ? Math.floor(t.perDay / 2) : 0;
     // A page shared by several places is a chain or brand (castrol_cars...), not a local owner: never DM it.
@@ -360,6 +370,7 @@ for (const t of con ? targets : []) {
     }
     c.added = DRY ? 0 : fresh.length;
     c.broken = DRY ? 0 : broken.length;
+    if (DRY && process.env.SHOW_TX) console.error(`Texas hotels blocked: ${[...d.noSite, ...d.withSite].filter(p => texasHotel(p, t)).length}`);   // local checks only
     if (DRY && process.env.SHOW_SITES) console.error(broken.map(b => b.issueKind + ' ' + b.url).join('\n'));   // local checks only
     if (DRY && process.env.SHOW_OFFER) console.error(fresh.map(p => `${p.tax || p.fsqLabel} | ${p.url ? 'site' : 'no site'} | ${p.email ? 'email' : ''} ${p.phone ? 'phone' : ''}`).join('\n'));   // local checks only
     if (DRY && process.env.SHOW_DM) console.error(fresh.filter(p => p.dmOnly).map(p => `${p.cat} | ig:${p.ig} fb:${p.fb}`).join('\n'));   // local checks only

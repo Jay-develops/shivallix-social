@@ -83,17 +83,44 @@
   "at": "2026-12-09T00:30:00.000Z",
   "slides": [
    "content/media/msg-g-review/01.jpg"
-  ]
+  ],
+  "ok": "37e8ada7af2bbcbda7b65fd0"
  },
  {
-  "id": "msg-review",
+  "id": "info-05",
+  "market": "IN",
+  "format": "image",
+  "title": "Why visitors leave your website",
+  "caption": "Visitors leave fast, and usually for one of these 6 reasons.\nEach one has a simple fix.\n\nSave this for later 📌\n👉 DM \"DEMO\" + your business name for a free demo website\n\n#websitetips #webdesign #smallbusiness #websitedesign #smallbusinesstips",
+  "at": "2026-12-09T07:30:00.000Z",
+  "slides": [
+   "content/media/info-05/01.jpg"
+  ],
+  "ok": "6e07e228ce7a77e9bdd92abe"
+ },
+ {
+  "id": "ekthabharat-01-santaji",
+  "brand": "ekthabharat",
+  "market": "ekthabharat",
+  "format": "reel",
+  "title": "सबको लगा मराठे ख़त्म। फिर आई वो रात | Santaji Ghorpade 1689 #Shorts",
+  "caption": "औरंगज़ेब को लगा मराठे ख़त्म। फिर एक रात संताजी घोरपड़े उसकी छावनी में घुस गए।\n\nजब सब कहें कि तुम ख़त्म हो, तब ये कहानी याद रखना। और उस दोस्त को भेजना जिसे आज इसकी ज़रूरत है।\n\nऐसा कौन सा वीर है जिसकी कहानी सबको पता होनी चाहिए?\n\nदृश्य AI से बनाए गए हैं।\n\n#santajighorpade #maratha #indianhistory #itihas",
+  "at": "2026-12-09T14:00:00.000Z",
+  "video": "content/media/ekthabharat-01-santaji/reel.mp4",
+  "cover": "content/media/ekthabharat-01-santaji/cover.jpg",
+  "ok": "06e5ac2f2d2105d21cee4ccd"
+ },
+ {
+  "id": "shivallix-01-photo-20kb",
+  "brand": "shivallix",
   "market": "IN",
   "format": "reel",
-  "title": "msg-review",
-  "caption": "How to ask customers for a Google review without feeling awkward.\nAsk every customer, the same day. Never offer a gift or discount for a review: Google does not allow it.\nGet 10 ready messages free: shivallix.in/messages\nSave this for later.\n#smallbusiness #whatsappbusiness #localbusiness #businesstips #smallbusinessowner",
+  "title": "Photo too big for an online form?",
+  "caption": "Form says your photo must be under 20 KB? This takes a few seconds.\n\nOpen shivallix.in/free-tools and choose \"Compress image to KB\". It is free, with no sign-up, and the photo stays on your phone.\n\nSave this for your next form, and send it to someone filling one in.\n\n#onlineform #govtjobs #studentsindia #phototips #freetools",
   "at": "2026-12-09T14:00:00.000Z",
-  "video": "content/media/msg-review/reel.mp4",
-  "cover": "content/media/msg-review/cover.jpg"
+  "video": "content/media/shivallix-01-photo-20kb/reel.mp4",
+  "cover": "content/media/shivallix-01-photo-20kb/cover.jpg",
+  "ok": "6719d2d83fb246c46f197395"
  },
  {
   "id": "us-r2",
@@ -103,7 +130,32 @@
   "caption": "Why customers leave your website in 3 seconds:\n1. Slow to load  2. No call or booking button  3. Breaks on phones\nWe fix all 3. DM \"DEMO\" + your business name for a free demo website.\n#smallbusiness #smallbusinessowner #websitedesign #webdesign #localbusiness",
   "at": "2026-12-10T00:30:00.000Z",
   "video": "content/media/us-r2/reel.mp4",
-  "cover": "content/media/us-r2/cover.jpg"
+  "cover": "content/media/us-r2/cover.jpg",
+  "ok": "0d40abcfff76360087fd5e16"
+ },
+ {
+  "id": "msg-g-payment",
+  "market": "IN",
+  "format": "image",
+  "title": "Polite payment reminder messages, from friendly to firm",
+  "caption": "Three payment reminders: friendly, clear, firm.\nAlways write the bill number and the date, and message only the person who owes you.\nGet 10 ready messages free: shivallix.in/messages\nSave this for later.\n#smallbusiness #whatsappbusiness #localbusiness #businesstips #smallbusinessowner",
+  "at": "2026-12-10T07:30:00.000Z",
+  "slides": [
+   "content/media/msg-g-payment/01.jpg"
+  ],
+  "ok": "c6e5ae129c0ae279d0e8e4d0"
+ },
+ {
+  "id": "curiositypop-01-geyser",
+  "brand": "curiositypop",
+  "market": "curiositypop",
+  "format": "reel",
+  "title": "गीज़र क्यों फटता है? ये छोटा वाल्व चेक करें 😱 3D #Shorts",
+  "caption": "गीज़र क्यों फटता है? अंदर से देखिए।\n\nनीचे लगा छोटा सा सेफ्टी वाल्व जाम हो, तो प्रेशर बाहर नहीं निकल पाता। इस सर्दी इलेक्ट्रीशियन या कंपनी के मैकेनिक से इसे चेक करवाएं। ख़ुद न खोलें।\n\nघर वालों को भेज दीजिए। आपने आख़िरी बार गीज़र की सर्विस कब करवाई थी?\n\n#geyser #homesafety #3danimation #hindi #safetytips",
+  "at": "2026-12-10T14:00:00.000Z",
+  "video": "content/media/curiositypop-01-geyser/reel.mp4",
+  "cover": "content/media/curiositypop-01-geyser/cover.jpg",
+  "ok": "790db0ec6b25b1e7f748c392"
  },
  {
   "id": "in-r3",
@@ -113,28 +165,8 @@
   "caption": "What you get with a Shivallix website:\nUp to 5 pages, mobile-first design, WhatsApp button, Google Maps, your own domain and 30 days support.\nNo monthly fee. You own it. DM \"DEMO\" + your shop name for a free demo.\n#ahmedabad #websitedesign #smallbusinessindia #webdesignerahmedabad #ahmedabadbusiness",
   "at": "2026-12-10T14:00:00.000Z",
   "video": "content/media/in-r3/reel.mp4",
-  "cover": "content/media/in-r3/cover.jpg"
- },
- {
-  "id": "msg-payment",
-  "market": "US",
-  "format": "reel",
-  "title": "msg-payment",
-  "caption": "Polite payment reminders that are still clear.\nAlways write the bill number, the amount and the date. Message only the person who owes you, never a group.\nGet 10 ready messages free: shivallix.in/messages\nSave this for later.\n#smallbusiness #whatsappbusiness #localbusiness #businesstips #smallbusinessowner",
-  "at": "2026-12-11T00:30:00.000Z",
-  "video": "content/media/msg-payment/reel.mp4",
-  "cover": "content/media/msg-payment/cover.jpg"
- },
- {
-  "id": "msg-g-payment",
-  "market": "IN",
-  "format": "image",
-  "title": "Polite payment reminder messages, from friendly to firm",
-  "caption": "Three payment reminders: friendly, clear, firm.\nAlways write the bill number and the date, and message only the person who owes you.\nGet 10 ready messages free: shivallix.in/messages\nSave this for later.\n#smallbusiness #whatsappbusiness #localbusiness #businesstips #smallbusinessowner",
-  "at": "2026-12-11T14:00:00.000Z",
-  "slides": [
-   "content/media/msg-g-payment/01.jpg"
-  ]
+  "cover": "content/media/in-r3/cover.jpg",
+  "ok": "3d8bcbd5dc78c828a17b6493"
  },
  {
   "id": "info-04",
@@ -142,21 +174,67 @@
   "format": "image",
   "title": "Google Business Profile checklist",
   "caption": "Your Google profile is often the first thing a new customer sees.\n10 checks you can do yourself today.\n\nSave this for later 📌\n👉 DM \"DEMO\" + your business name for a free demo website\n\n#googlebusinessprofile #localseo #smallbusiness #localbusiness #smallbusinesstips",
-  "at": "2026-12-12T00:30:00.000Z",
+  "at": "2026-12-11T00:30:00.000Z",
   "slides": [
    "content/media/info-04/01.jpg"
-  ]
+  ],
+  "ok": "06c071be95f04d20489b717b"
  },
  {
-  "id": "info-05",
+  "id": "in-r7",
+  "market": "IN",
+  "format": "reel",
+  "title": "in-r7",
+  "caption": "Your Instagram page is not enough.\nThe algorithm hides your posts, people searching Google can't find it, and you don't own it.\nA website fixes all 3, with a WhatsApp button. DM \"DEMO\" + your shop name for a free demo.\n#ahmedabad #websitedesign #smallbusinessindia #webdesignerahmedabad #ahmedabadbusiness",
+  "at": "2026-12-11T07:30:00.000Z",
+  "video": "content/media/in-r7/reel.mp4",
+  "cover": "content/media/in-r7/cover.jpg",
+  "ok": "4956a93e7ce2fd3d22e6228f"
+ },
+ {
+  "id": "all-r4",
+  "market": "IN",
+  "format": "reel",
+  "title": "all-r4",
+  "caption": "Domain vs hosting vs website, in 15 seconds:\nDomain = your address. Hosting = the land. Website = the house.\nWe set up all 3, with the domain in your name. DM \"DEMO\" + your business name for a free demo website.\n#smallbusiness #websitedesign #webdesign #localbusiness #smallbusinessowner",
+  "at": "2026-12-11T14:00:00.000Z",
+  "video": "content/media/all-r4/reel.mp4",
+  "cover": "content/media/all-r4/cover.jpg",
+  "ok": "af05a2ae7d9a1c7a4ecad767"
+ },
+ {
+  "id": "msg-payment",
+  "market": "US",
+  "format": "reel",
+  "title": "msg-payment",
+  "caption": "Polite payment reminders that are still clear.\nAlways write the bill number, the amount and the date. Message only the person who owes you, never a group.\nGet 10 ready messages free: shivallix.in/messages\nSave this for later.\n#smallbusiness #whatsappbusiness #localbusiness #businesstips #smallbusinessowner",
+  "at": "2026-12-12T00:30:00.000Z",
+  "video": "content/media/msg-payment/reel.mp4",
+  "cover": "content/media/msg-payment/cover.jpg",
+  "ok": "25b73cdc05c326651b488e29"
+ },
+ {
+  "id": "info-09",
   "market": "IN",
   "format": "image",
-  "title": "Why visitors leave your website",
-  "caption": "Visitors leave fast, and usually for one of these 6 reasons.\nEach one has a simple fix.\n\nSave this for later 📌\n👉 DM \"DEMO\" + your business name for a free demo website\n\n#websitetips #webdesign #smallbusiness #websitedesign #smallbusinesstips",
-  "at": "2026-12-12T14:00:00.000Z",
+  "title": "Salon website must-haves",
+  "caption": "New clients want to see your work and book in seconds.\nThese 8 things make that easy.\n\nSave this for later 📌\n👉 DM \"DEMO\" + your business name for a free demo website\n\n#salonowner #salonbusiness #salonmarketing #websitedesign #smallbusiness",
+  "at": "2026-12-12T07:30:00.000Z",
   "slides": [
-   "content/media/info-05/01.jpg"
-  ]
+   "content/media/info-09/01.jpg"
+  ],
+  "ok": "dde7b10c6bc03f6c4bbce551"
+ },
+ {
+  "id": "all-r6",
+  "market": "IN",
+  "format": "reel",
+  "title": "all-r6",
+  "caption": "3 buttons every business website needs:\n1. Call  2. WhatsApp or Book  3. Directions\nMissing one? You're losing customers. DM \"DEMO\" + your business name for a free demo website.\n#smallbusiness #websitedesign #webdesign #localbusiness #smallbusinessowner",
+  "at": "2026-12-12T14:00:00.000Z",
+  "video": "content/media/all-r6/reel.mp4",
+  "cover": "content/media/all-r6/cover.jpg",
+  "ok": "6b001f77696338f1599d0ae8"
  },
  {
   "id": "msg-g-salon",
@@ -167,17 +245,31 @@
   "at": "2026-12-13T00:30:00.000Z",
   "slides": [
    "content/media/msg-g-salon/01.jpg"
-  ]
+  ],
+  "ok": "65cc001d08e0880c7056fd62"
  },
  {
-  "id": "msg-salon",
+  "id": "info-08",
+  "market": "IN",
+  "format": "image",
+  "title": "Restaurant website must-haves",
+  "caption": "Hungry people decide fast.\nThese 8 things answer their questions before they even call.\n\nSave this for later 📌\n👉 DM \"DEMO\" + your business name for a free demo website\n\n#restaurantmarketing #restaurantbusiness #restaurantowner #websitedesign #smallbusiness",
+  "at": "2026-12-13T07:30:00.000Z",
+  "slides": [
+   "content/media/info-08/01.jpg"
+  ],
+  "ok": "806930d346878a7ce68f39f9"
+ },
+ {
+  "id": "all-r5",
   "market": "IN",
   "format": "reel",
-  "title": "msg-salon",
-  "caption": "Three WhatsApp messages every salon should send.\nThe reminder, the check-in and the rebooking. Two minutes each evening.\nGet 10 ready messages free: shivallix.in/messages\nSave this for later.\n#smallbusiness #whatsappbusiness #localbusiness #businesstips #smallbusinessowner",
+  "title": "all-r5",
+  "caption": "POV: your customer searches for you on Google…\nNo website means they find nothing, or they find your competitor.\nDon't be invisible. Get a website live in 3 days. DM \"DEMO\" + your business name for a free demo.\n#smallbusiness #websitedesign #webdesign #localbusiness #smallbusinessowner",
   "at": "2026-12-13T14:00:00.000Z",
-  "video": "content/media/msg-salon/reel.mp4",
-  "cover": "content/media/msg-salon/cover.jpg"
+  "video": "content/media/all-r5/reel.mp4",
+  "cover": "content/media/all-r5/cover.jpg",
+  "ok": "c1dd080b31fa56d3c7f43a3a"
  },
  {
   "id": "us-r3",
@@ -187,17 +279,31 @@
   "caption": "What your small business website should have:\nUp to 5 pages, mobile-first design, click-to-call button, Google Maps, your own domain and 30 days support.\nNo monthly fee. You own it. DM \"DEMO\" + your business name for a free demo.\n#smallbusiness #smallbusinessowner #websitedesign #webdesign #localbusiness",
   "at": "2026-12-14T00:30:00.000Z",
   "video": "content/media/us-r3/reel.mp4",
-  "cover": "content/media/us-r3/cover.jpg"
+  "cover": "content/media/us-r3/cover.jpg",
+  "ok": "216ad26bf6db582929bdf185"
  },
  {
-  "id": "in-r7",
+  "id": "info-07",
+  "market": "IN",
+  "format": "image",
+  "title": "Instagram vs Google profile vs website",
+  "caption": "Instagram, your Google profile and your website do different jobs.\nThe best setup uses all three, linked to each other.\n\nSave this for later 📌\n👉 DM \"DEMO\" + your business name for a free demo website\n\n#instagramforbusiness #googlebusinessprofile #smallbusiness #websitedesign #localbusiness",
+  "at": "2026-12-14T07:30:00.000Z",
+  "slides": [
+   "content/media/info-07/01.jpg"
+  ],
+  "ok": "ce7d3702323cbaeef71161a9"
+ },
+ {
+  "id": "all-r8",
   "market": "IN",
   "format": "reel",
-  "title": "in-r7",
-  "caption": "Your Instagram page is not enough.\nThe algorithm hides your posts, people searching Google can't find it, and you don't own it.\nA website fixes all 3, with a WhatsApp button. DM \"DEMO\" + your shop name for a free demo.\n#ahmedabad #websitedesign #smallbusinessindia #webdesignerahmedabad #ahmedabadbusiness",
+  "title": "all-r8",
+  "caption": "Before vs after: the same small business, two websites.\nOld: hard to read, no buttons. New: built to get customers, one tap to order.\nYour turn? DM \"DEMO\" + your business name for a free demo website.\n#smallbusiness #websitedesign #webdesign #localbusiness #smallbusinessowner",
   "at": "2026-12-14T14:00:00.000Z",
-  "video": "content/media/in-r7/reel.mp4",
-  "cover": "content/media/in-r7/cover.jpg"
+  "video": "content/media/all-r8/reel.mp4",
+  "cover": "content/media/all-r8/cover.jpg",
+  "ok": "2ed557f44dc422a7bd165bf0"
  },
  {
   "id": "info-06",
@@ -208,18 +314,30 @@
   "at": "2026-12-15T00:30:00.000Z",
   "slides": [
    "content/media/info-06/01.jpg"
-  ]
+  ],
+  "ok": "02811f288a640d548e0a8e79"
  },
  {
-  "id": "info-07",
+  "id": "msg-review",
   "market": "IN",
-  "format": "image",
-  "title": "Instagram vs Google profile vs website",
-  "caption": "Instagram, your Google profile and your website do different jobs.\nThe best setup uses all three, linked to each other.\n\nSave this for later 📌\n👉 DM \"DEMO\" + your business name for a free demo website\n\n#instagramforbusiness #googlebusinessprofile #smallbusiness #websitedesign #localbusiness",
+  "format": "reel",
+  "title": "msg-review",
+  "caption": "How to ask customers for a Google review without feeling awkward.\nAsk every customer, the same day. Never offer a gift or discount for a review: Google does not allow it.\nGet 10 ready messages free: shivallix.in/messages\nSave this for later.\n#smallbusiness #whatsappbusiness #localbusiness #businesstips #smallbusinessowner",
+  "at": "2026-12-15T07:30:00.000Z",
+  "video": "content/media/msg-review/reel.mp4",
+  "cover": "content/media/msg-review/cover.jpg",
+  "ok": "5e457917efaff51d3afccb66"
+ },
+ {
+  "id": "msg-salon",
+  "market": "IN",
+  "format": "reel",
+  "title": "msg-salon",
+  "caption": "Three WhatsApp messages every salon should send.\nThe reminder, the check-in and the rebooking. Two minutes each evening.\nGet 10 ready messages free: shivallix.in/messages\nSave this for later.\n#smallbusiness #whatsappbusiness #localbusiness #businesstips #smallbusinessowner",
   "at": "2026-12-15T14:00:00.000Z",
-  "slides": [
-   "content/media/info-07/01.jpg"
-  ]
+  "video": "content/media/msg-salon/reel.mp4",
+  "cover": "content/media/msg-salon/cover.jpg",
+  "ok": "d6b9c290da4a2871267d5554"
  },
  {
   "id": "us-r7",
@@ -229,79 +347,19 @@
   "caption": "Your Instagram page is not enough.\nThe algorithm hides your posts, people searching Google can't find it, and you don't own it.\nA website fixes all 3, with a click-to-call button. DM \"DEMO\" + your business name for a free demo.\n#smallbusiness #smallbusinessowner #websitedesign #webdesign #localbusiness",
   "at": "2026-12-16T00:30:00.000Z",
   "video": "content/media/us-r7/reel.mp4",
-  "cover": "content/media/us-r7/cover.jpg"
- },
- {
-  "id": "all-r4",
-  "market": "IN",
-  "format": "reel",
-  "title": "all-r4",
-  "caption": "Domain vs hosting vs website, in 15 seconds:\nDomain = your address. Hosting = the land. Website = the house.\nWe set up all 3, with the domain in your name. DM \"DEMO\" + your business name for a free demo website.\n#smallbusiness #websitedesign #webdesign #localbusiness #smallbusinessowner",
-  "at": "2026-12-16T14:00:00.000Z",
-  "video": "content/media/all-r4/reel.mp4",
-  "cover": "content/media/all-r4/cover.jpg"
- },
- {
-  "id": "info-09",
-  "market": "IN",
-  "format": "image",
-  "title": "Salon website must-haves",
-  "caption": "New clients want to see your work and book in seconds.\nThese 8 things make that easy.\n\nSave this for later 📌\n👉 DM \"DEMO\" + your business name for a free demo website\n\n#salonowner #salonbusiness #salonmarketing #websitedesign #smallbusiness",
-  "at": "2026-12-17T14:00:00.000Z",
-  "slides": [
-   "content/media/info-09/01.jpg"
-  ]
- },
- {
-  "id": "info-08",
-  "market": "US",
-  "format": "image",
-  "title": "Restaurant website must-haves",
-  "caption": "Hungry people decide fast.\nThese 8 things answer their questions before they even call.\n\nSave this for later 📌\n👉 DM \"DEMO\" + your business name for a free demo website\n\n#restaurantmarketing #restaurantbusiness #restaurantowner #websitedesign #smallbusiness",
-  "at": "2026-12-18T00:30:00.000Z",
-  "slides": [
-   "content/media/info-08/01.jpg"
-  ]
- },
- {
-  "id": "all-r6",
-  "market": "IN",
-  "format": "reel",
-  "title": "all-r6",
-  "caption": "3 buttons every business website needs:\n1. Call  2. WhatsApp or Book  3. Directions\nMissing one? You're losing customers. DM \"DEMO\" + your business name for a free demo website.\n#smallbusiness #websitedesign #webdesign #localbusiness #smallbusinessowner",
-  "at": "2026-12-18T14:00:00.000Z",
-  "video": "content/media/all-r6/reel.mp4",
-  "cover": "content/media/all-r6/cover.jpg"
- },
- {
-  "id": "all-r5",
-  "market": "US",
-  "format": "reel",
-  "title": "all-r5",
-  "caption": "POV: your customer searches for you on Google…\nNo website means they find nothing, or they find your competitor.\nDon't be invisible. Get a website live in 3 days. DM \"DEMO\" + your business name for a free demo.\n#smallbusiness #websitedesign #webdesign #localbusiness #smallbusinessowner",
-  "at": "2026-12-19T00:30:00.000Z",
-  "video": "content/media/all-r5/reel.mp4",
-  "cover": "content/media/all-r5/cover.jpg"
- },
- {
-  "id": "all-r8",
-  "market": "IN",
-  "format": "reel",
-  "title": "all-r8",
-  "caption": "Before vs after: the same small business, two websites.\nOld: hard to read, no buttons. New: built to get customers, one tap to order.\nYour turn? DM \"DEMO\" + your business name for a free demo website.\n#smallbusiness #websitedesign #webdesign #localbusiness #smallbusinessowner",
-  "at": "2026-12-19T14:00:00.000Z",
-  "video": "content/media/all-r8/reel.mp4",
-  "cover": "content/media/all-r8/cover.jpg"
+  "cover": "content/media/us-r7/cover.jpg",
+  "ok": "8f5803198727748782a1bd0f"
  },
  {
   "id": "info-10",
-  "market": "US",
+  "market": "IN",
   "format": "image",
   "title": "Clinic / dentist website must-haves",
   "caption": "Patients look you up before they book.\nThese 8 things help them trust you and book in one tap.\n\nSave this for later 📌\n👉 DM \"DEMO\" + your business name for a free demo website\n\n#dentalpractice #clinicmarketing #dentistmarketing #websitedesign #healthcaremarketing",
-  "at": "2026-12-20T00:30:00.000Z",
+  "at": "2026-12-16T07:30:00.000Z",
   "slides": [
    "content/media/info-10/01.jpg"
-  ]
+  ],
+  "ok": "60f2c1d3193d237bbff8ac0f"
  }
 ]

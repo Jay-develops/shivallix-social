@@ -3,7 +3,7 @@
  *
  * GitHub's own schedule can start hours late, so this script is the clock: a trigger runs tick() every
  * minute, and at each slot it starts a GitHub job (workflow_dispatch starts within about a minute):
- *   - "Auto-post Shivallix content" at the two posting times,
+ *   - "Auto-post Shivallix content" at the three posting times,
  *   - "Morning lead finder" at 7:00 am India time.
  * Each job decides itself what is due and never does the same work twice in a day, so the second start
  * 20 minutes later is a safe retry: it only picks up what the first start missed.
@@ -17,8 +17,9 @@ const PROJECT = 'shivallix-agency-web';
 const OWNER = 'Jay-develops', REPO = 'shivallix-social';
 // Start times in UTC. Each job is started at its time and again 20 minutes later.
 const JOBS = [
-  // Posts (the times match content/queue.json): India 14:00 UTC = 7:30 pm IST, US 00:30 UTC = 6:00 am IST.
-  { name: 'auto-post', workflow: 'autopost.yml', tag: '', slots: [{ h: 14, m: 1 }, { h: 14, m: 21 }, { h: 0, m: 31 }, { h: 0, m: 51 }] },
+  // Posts (the times match content/queue.json): India 14:00 UTC = 7:30 pm IST, US 00:30 UTC = 6:00 am IST,
+  // midday 07:30 UTC = 1:00 pm IST.
+  { name: 'auto-post', workflow: 'autopost.yml', tag: '', slots: [{ h: 14, m: 1 }, { h: 14, m: 21 }, { h: 0, m: 31 }, { h: 0, m: 51 }, { h: 7, m: 31 }, { h: 7, m: 51 }] },
   // Lead finder: 01:30 UTC = 7:00 am IST. "schedule" makes it respect the on/off switch in the tools panel.
   { name: 'lead finder', workflow: 'finder.yml', tag: '_finder', inputs: { reason: 'schedule' }, slots: [{ h: 1, m: 30 }, { h: 1, m: 50 }] },
 ];

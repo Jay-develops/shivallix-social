@@ -14,7 +14,7 @@
 // - Shivallix items go ONLY to the two accounts in Firestore settings/autopost (igId, fbPageId). With autopost.enabled not true, it only says what it would post.
 // - Each post is recorded in social_autopost/{postId} per platform BEFORE the publish call, so a crash or a
 //   re-run can never post the same thing twice (a failed publish is not retried; it is shown in the panel).
-// - At most one post per market per run, and nothing older than 36 hours (a stopped schedule doesn't flood).
+// - At most one post per brand per run (a late one goes first, the next run 20 minutes later takes the other), and nothing older than 36 hours (a stopped schedule doesn't flood).
 // - Logs show post ids and counts only (the repo is public). Tokens never leave Firestore / the request body.
 //
 // Local check without Firestore or Meta: node autopost.mjs --dry  (lists what is due now)
@@ -197,10 +197,10 @@ const run = { at: new Date().toISOString(), due: due.length, posted: 0, failed: 
 if (!targets.some(t => t.token)) run.notes.push('Shivallix is not connected yet (social.shivallix.in → Connect Facebook & Instagram).');
 if (cfg.enabled !== true) run.notes.push('Auto-posting is off (settings/autopost.enabled), nothing was posted.');
 
-const doneMarket = new Set();
+const doneBrand = new Set();
 for (const p of due) {
   if (!approved(p, ROOT)) { run.skipped++; run.notes.push(`${p.id} held: waiting for approval.`); continue; }
-  if (doneMarket.has(p.market) && !ONLY) { run.skipped++; continue; }
+  if (doneBrand.has(brandOf(p)) && !ONLY) { run.skipped++; continue; }
   if (PRICE.test(p.caption || '')) { run.skipped++; run.notes.push(`${p.id} skipped: caption shows a price.`); continue; }
   const ref = db.doc(`social_autopost/${p.id}`);
   const st = (await ref.get()).data() || {};
@@ -226,7 +226,7 @@ for (const p of due) {
       console.log(`  ${p.id} → ${t.k} FAILED: ${String(e.message).slice(0, 160)}`);
     }
   }
-  if (any) doneMarket.add(p.market);
+  if (any) doneBrand.add(brandOf(p));
 }
 
 await db.doc('social_autopost/_status').set({ ...run, left: queue.filter(p => Date.parse(p.at) > now).length, updatedAt: FieldValue.serverTimestamp() });

@@ -5,9 +5,13 @@
 //   [{ id, market: 'IN'|'US', format: 'carousel'|'reel', at: ISO time, caption, slides: [path...] | video, cover }]
 // Image URLs are this repo's public raw.githubusercontent.com files; reel videos are uploaded as bytes.
 //
+// Other brands: an item with brand 'curiositypop' or 'ekthabharat' goes only to that brand's own Instagram account
+// and the Facebook Page linked to it (BRANDS below). No brand = Shivallix. Those items come from D:/shivallix/studio,
+// which queues a video only after Jay has approved it. Switch one off with settings/autopost.brands.<brand>.enabled = false.
+//
 // Safety:
-// - Posts ONLY to the two accounts in Firestore settings/autopost (igId, fbPageId), never to the other Pages
-//   connected to the dashboard. With autopost.enabled not true, it only says what it would post.
+// - Jay sees everything first (his rule, 8 Dec 2026): a post without a valid `ok` stamp (ok.mjs) is never posted, not even with ONLY_ID.
+// - Shivallix items go ONLY to the two accounts in Firestore settings/autopost (igId, fbPageId). With autopost.enabled not true, it only says what it would post.
 // - Each post is recorded in social_autopost/{postId} per platform BEFORE the publish call, so a crash or a
 //   re-run can never post the same thing twice (a failed publish is not retried; it is shown in the panel).
 // - At most one post per market per run, and nothing older than 36 hours (a stopped schedule doesn't flood).
@@ -18,6 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { approved } from './ok.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -29,6 +34,8 @@ const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7) ||
 const MAX_AGE_H = 36;
 // Jay's rule: posts never show prices. A caption with an amount is refused (the slides are checked by hand).
 const PRICE = /[₹$]\s?\d|\b(?:rs\.?|inr|usd)\s?\d|\d\s?(?:rs|inr|usd|rupees|dollars)\b/i;
+const BRANDS = { curiositypop: '@curiositypoptv', ekthabharat: '@ekthabharat' };
+const brandOf = p => p.brand || 'shivallix';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const queue = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/queue.json'), 'utf8'));
@@ -135,11 +142,13 @@ async function fbReel(p, page, token, mark) {
 
 if (DRY) {
   console.log(`Queue: ${queue.length} posts; due now: ${due.map(p => `${p.id} (${p.market} ${p.format})`).join(', ') || 'none'}`);
+  console.log(`Jay said yes to: ${queue.filter(p => approved(p, ROOT)).map(p => p.id).join(', ') || 'none'}`);
   for (const p of queue) {
     const files = p.format === 'reel' ? [p.video, p.cover].filter(Boolean) : p.slides;
     const missing = files.filter(f => !fs.existsSync(path.join(ROOT, f)));
     if (missing.length) console.log(`  ${p.id}: MISSING ${missing.join(', ')}`);
     if ((p.caption || '').length > 2200) console.log(`  ${p.id}: caption too long`);
+    if (brandOf(p) !== 'shivallix' && !BRANDS[brandOf(p)]) console.log(`  ${p.id}: UNKNOWN BRAND ${p.brand}`);
     if (PRICE.test(p.caption || '') || PRICE.test(p.title || '')) console.log(`  ${p.id}: HAS A PRICE (not allowed)`);
     if (p.format === 'carousel' && (p.slides.length < 2 || p.slides.length > 10)) console.log(`  ${p.id}: needs 2-10 slides`);
   }
@@ -170,18 +179,33 @@ const targets = [];
 if (cfg.igId) targets.push({ k: 'ig', token: await tokenOf(`ig_${cfg.igId}`), id: cfg.igId });
 if (cfg.fbPageId) targets.push({ k: 'fb', token: await tokenOf(`fb_${cfg.fbPageId}`), id: cfg.fbPageId });
 
-const run = { at: new Date().toISOString(), due: due.length, posted: 0, failed: 0, skipped: 0, notes: [] };
+const targetsOf = { shivallix: targets };
+const brandNotes = [];
+for (const b of new Set(due.map(brandOf))) {
+  if (b === 'shivallix') continue;
+  targetsOf[b] = [];
+  if (!BRANDS[b]) { brandNotes.push(`${b}: unknown brand.`); continue; }
+  if (cfg.brands?.[b]?.enabled === false) { brandNotes.push(`${b}: switched off.`); continue; }
+  const hit = (await db.collection('social_accounts').where('platform', '==', 'instagram').get()).docs.map(d => d.data())
+    .find(x => String(x.handle).toLowerCase() === BRANDS[b]);
+  if (!hit) { brandNotes.push(`${b}: Instagram account is not connected.`); continue; }
+  targetsOf[b].push({ k: 'ig', token: await tokenOf(`ig_${hit.externalId}`), id: hit.externalId });
+  if (hit.pageId) targetsOf[b].push({ k: 'fb', token: await tokenOf(`fb_${hit.pageId}`), id: hit.pageId });
+}
+
+const run = { at: new Date().toISOString(), due: due.length, posted: 0, failed: 0, skipped: 0, notes: brandNotes };
 if (!targets.some(t => t.token)) run.notes.push('Shivallix is not connected yet (social.shivallix.in → Connect Facebook & Instagram).');
 if (cfg.enabled !== true) run.notes.push('Auto-posting is off (settings/autopost.enabled), nothing was posted.');
 
 const doneMarket = new Set();
 for (const p of due) {
+  if (!approved(p, ROOT)) { run.skipped++; run.notes.push(`${p.id} held: waiting for approval.`); continue; }
   if (doneMarket.has(p.market) && !ONLY) { run.skipped++; continue; }
   if (PRICE.test(p.caption || '')) { run.skipped++; run.notes.push(`${p.id} skipped: caption shows a price.`); continue; }
   const ref = db.doc(`social_autopost/${p.id}`);
   const st = (await ref.get()).data() || {};
   let any = false;
-  for (const t of targets) {
+  for (const t of targetsOf[brandOf(p)]) {
     if (!t.token || cfg.enabled !== true) continue;
     const prev = st[t.k] || {};
     if (prev.publishing || prev.postId) continue;          // started or done before: never post twice

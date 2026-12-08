@@ -1,0 +1,12 @@
+// Jay's yes, tied to the exact post. The stamp covers the accounts, caption and every media file, so any change after
+// his yes makes it invalid and the post stays unposted. Written by D:/shivallix/studio (approve), checked by autopost.mjs.
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+
+export function stamp(p, root) {
+  const h = createHash('sha256').update(JSON.stringify([p.id, p.brand || 'shivallix', p.format, p.caption || '']));
+  for (const f of [p.video, p.cover, ...(p.slides || [])].filter(Boolean)) h.update(fs.readFileSync(path.join(root, f)));
+  return h.digest('hex').slice(0, 24);
+}
+export const approved = (p, root) => { try { return !!p.ok && p.ok === stamp(p, root); } catch { return false; } };

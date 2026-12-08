@@ -283,10 +283,10 @@ async function cityData(t) {
 const inNiche = (p, n) => (p.ovCat ? (n.tax ? n.tax.includes(p.tax) : n.ov.includes(p.ovCat)) : n.fsq.test(p.fsqLabel || ''));
 // Jay's rule (8 Dec 2026): never contact hotels or motels in Texas. Other states are fine.
 // A US postcode decides; without one, a city whose centre is inside Texas's outline counts as Texas.
-const LODGING = /hotel|motel|lodg|hostel|resort|bed.and.breakfast|guest.?house|inns?|suites/i;
+const LODGING = /hotel|motel|lodg|hostel|resort|bed.and.breakfast|guest.?house|\binns?\b|\bsuites\b/i;
 function texasHotel(p, t) {
   if (t.country !== 'US' || ![p.name, p.ovCat, p.tax, p.fsqLabel].some(x => LODGING.test(x || ''))) return false;
-  const zip = (String(p.postcode || '').match(/^s*(d{5})/) || [])[1];
+  const zip = (String(p.postcode || '').match(/^\s*(\d{5})/) || [])[1];
   if (zip) return /^(7[5-9]|885|733)/.test(zip);
   const b = boxes[t.bk], y = (b.s + b.n) / 2, x = (b.w + b.e) / 2;
   return y > 25.8 && y < 36.6 && x > -106.7 && x < -93.5;

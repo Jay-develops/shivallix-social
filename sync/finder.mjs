@@ -216,6 +216,10 @@ async function cityData(t) {
   let found = 0, fsq = 0;
   const sort = (p, webs) => {
     const real = (webs || []).filter(w => w && !isSocial(w));
+    // A company email (info@theirname.com) means a website at that domain even when the map lists none. Such a place
+    // goes to the website check like any listed site, never to the "no website" list (they got demos they didn't need).
+    const mh = mailHost(p.email);
+    if (!real.length && mh && !FREE_MAIL.test(mh)) real.push('https://' + mh);
     if (!p.social) p.social = (webs || []).find(isSocial) || '';
     if (real.length) withSite.push({ ...p, url: real[0] }); else noSite.push(p);
   };

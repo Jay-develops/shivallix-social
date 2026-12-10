@@ -64,7 +64,9 @@ async function call(method, url, params = {}, token, headers = {}, body) {
   let j; try { j = text ? JSON.parse(text) : {}; } catch { j = { raw: text.slice(0, 200) }; }
   if (!res.ok || j.error) {
     const e = j.error || {};
-    throw new Error(`${res.status} ${e.error_user_msg || e.message || j.raw || res.statusText}`.slice(0, 300));
+    const d = j.debug_info || {};
+    const where = new URL(String(url)).host;                // host only: no ids or tokens in logs
+    throw new Error(`${res.status} ${e.error_user_msg || e.message || d.message || j.raw || res.statusText}${e.code ? ` (code ${e.code}/${e.error_subcode || ''})` : ''}${d.type ? ` (${d.type})` : ''} at ${where}`.slice(0, 300));
   }
   return j;
 }
@@ -209,7 +211,7 @@ for (const p of due) {
     if (!t.token || cfg.enabled !== true) continue;
     const prev = st[t.k] || {};
     if (prev.publishing || prev.postId) continue;          // started or done before: never post twice
-    if ((prev.tries || 0) >= 3) continue;
+    if ((prev.tries || 0) >= 3 && !ONLY) continue;          // a hand-started run (ONLY_ID) may try again
     const mark = () => ref.set({ [t.k]: { publishing: true, at: new Date().toISOString() } }, { merge: true });
     try {
       const fn = t.k === 'ig' ? (p.format === 'reel' ? igReel : p.slides.length > 1 ? igCarousel : igSingle) : (p.format === 'reel' ? fbReel : fbPhotos);

@@ -1,0 +1,43 @@
+name: Morning lead research
+
+on:
+  # Right after every morning finder run (sync/research.mjs): new leads get a design and go to the send buttons.
+  # No AI, no laptop: rules on the map data plus a check for an own website the map doesn't list.
+  workflow_run:
+    workflows: ['Morning lead finder']
+    types: [completed]
+  # "Run now" from the Actions tab. dry = look and report (settings/autoresearch) without saving anything.
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: Dry run (save nothing)
+        type: boolean
+        default: false
+
+concurrency:
+  group: lead-research
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sync/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # Public repo: the log shows counts only. Names and results are in Firestore settings/autoresearch.
+      - run: node research.mjs
+        env:
+          DRY: ${{ inputs.dry && '1' || '' }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

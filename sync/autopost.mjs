@@ -112,11 +112,27 @@ async function igReel(p, ig, token, mark) {
     media_type: 'REELS', upload_type: 'resumable', caption: p.caption, share_to_feed: true,
     ...(p.cover ? { cover_url: url(p.cover) } : {}),
   }, token);
-  await call('POST', box.uri || `https://rupload.facebook.com/ig-api-upload/${VER}/${box.id}`, {}, null,
-    { Authorization: `OAuth ${token}`, offset: '0', file_size: String(bytes.length) }, bytes);
-  await igReady(box.id, token, 600);
+  const up = box.uri || `https://rupload.facebook.com/ig-api-upload/${VER}/${box.id}`;
+  let id = box.id;
+  try {
+    await call('POST', up, {}, null, { Authorization: `OAuth ${token}`, offset: '0', file_size: String(bytes.length) }, bytes);
+  } catch (e1) {
+    // 9 Dec 2026: Ek Tha Bharat's reel got "ProcessingFailedError" on the byte upload (Shivallix's went fine).
+    // Then let Instagram fetch the same public file itself: first on this container, else on a new video_url one.
+    console.log(`  ${p.id} → ig byte upload refused (${String(e1.message).slice(0, 120)}), trying the file link`);
+    try {
+      await call('POST', up, {}, null, { Authorization: `OAuth ${token}`, file_url: url(p.video) });
+    } catch (e2) {
+      console.log(`  ${p.id} → ig file link refused (${String(e2.message).slice(0, 120)}), trying video_url`);
+      id = (await gpost(`/${ig}/media`, {
+        media_type: 'REELS', video_url: url(p.video), caption: p.caption, share_to_feed: true,
+        ...(p.cover ? { cover_url: url(p.cover) } : {}),
+      }, token)).id;
+    }
+  }
+  await igReady(id, token, 600);
   await mark();
-  return (await gpost(`/${ig}/media_publish`, { creation_id: box.id }, token)).id;
+  return (await gpost(`/${ig}/media_publish`, { creation_id: id }, token)).id;
 }
 
 /* ---------------- Facebook Page ---------------- */

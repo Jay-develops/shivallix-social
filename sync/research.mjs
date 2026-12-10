@@ -91,7 +91,7 @@ try {
     } catch (e) { run.errors++; item.result = 'error'; item.why = String(e.message || e).slice(0, 160); return item; }
   }
   // A few at a time: each lead tries a handful of web addresses.
-  for (let i = 0; i < todo.length; i += 8) run.items.push(...await Promise.all(todo.slice(i, i + 8).map(one)));
+  for (let i = 0; i < todo.length; i += 12) run.items.push(...await Promise.all(todo.slice(i, i + 12).map(one)));
 } catch (e) { run.error = String(e.message || e).slice(0, 300); failed = true; }
 
 run.seconds = Math.round((Date.now() - started) / 1000);

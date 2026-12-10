@@ -29,10 +29,13 @@ function settle(n, c) {
   if (n === 'optical' && c === 'clinic') return n;
   return '';
 }
+const SAFE_CAT = new Set(['restaurant', 'cafe', 'bakery', 'bar', 'caterer', 'dentist', 'pharmacy', 'salon', 'gym', 'optical', 'florist', 'grocery',
+  'clinic', 'hotel', 'jeweller', 'spa', 'car', 'tattoo', 'photo', 'coaching', 'preschool', 'pets', 'lawyer', 'ca', 'boutique', 'shoes', 'cosmetics', 'menswear']);
 const EXTRA = [
   ['sports', 'Turf & box cricket', /\bturf\b|box cricket|cricket (ground|arena|box)|futsal/],
   ['sports', 'Bicycle shop', /\bbi?cycles?\b|cycle (world|store|shop|point|house|mart)|\bbike shop/],
-  ['clinic', 'Homeopathy & Ayurveda', /homeo|ayurved|alternative medicine|naturopath|panchakarma/],
+  ['clinic', 'Physiotherapy', /chiropract|physio|physical therap/],
+  ['clinic', 'Homeopathy & Ayurveda', /homeo|ayurved|naturopath|panchakarma|\bcharak\b/],
   ['realestate', 'Housing developer', /\bdevelopers?\b|\bbuilders?\b|infra(structure)?\b/],
   ['electronics', 'Electronic parts', /electronic (component|part)|\bcomponents?\b|spares? parts? electronic/],
 ];
@@ -42,6 +45,8 @@ export function decide(p, lib) {
   const name = clean(p.name), cat = clean(p.category || String(p.note || '').split('·')[0]);
   const us = String(p.country || '').toUpperCase() !== 'IN';
   let byName = lib.pick(name), byCat = cat && !VAGUE.test(cat) ? lib.pick(cat) : null;
+  // Clear words the demo rules don't know ("Cycle World", "XYZ Turf") still say what the business is.
+  if (!byName) { const x = EXTRA.find(([, , re]) => re.test(name.toLowerCase())); if (x) byName = lib.typeById(x[0]); }
   // "Shop", "maker" say little: "Omitrashop" is a kurti boutique, a "Warehouse or Wholesale Store" sells electronic parts.
   if (byName && byCat && WEAK.has(byName.id) && !WEAK.has(byCat.id)) byName = null;
   if (byName && byCat && WEAK.has(byCat.id) && !WEAK.has(byName.id)) byCat = null;
@@ -52,6 +57,9 @@ export function decide(p, lib) {
     type = win === byName.id ? byName : byCat;
   } else type = byName || byCat;    // agree, or only one of them says anything (the other is missing, vague or unknown)
   if (!type) return { unsure: 'no design rule matches the name or the category' };
+  // The name says nothing: trust the map category only where map categories are dependable. A "game zone" listed as a
+  // shop or a coworking space listed as "real estate service" is how a turf got a wedding site (9 Dec 2026).
+  if (!byName && !SAFE_CAT.has(type.id)) return { unsure: `only the map category ("${cat}") says ${type.id}, which is often wrong` };
   // The closer look (pizza place, barber, ice cream…), chosen by the same words the demo page would use.
   // The category's words first: "Grilled!" is a vegan restaurant, not a grill.
   const text = cat + ' ' + name, byCatLook = cat ? lib.contentFor(type.id, cat, us).own || {} : {};
@@ -108,7 +116,7 @@ export function siteGuesses(p) {
 }
 
 const PARKED = /(domain|this site) (is|may be) for sale|buy this domain|domain for sale|hugedomains|sedoparking|parkingcrew|bodis\.com|afternic|dan\.com|this domain has expired|domain has expired|godaddy|namecheap parking|future home of|coming soon|under construction|account suspended|index of \/|welcome to nginx|apache2 .{0,20}default page/i;
-async function opens(host, nameWords, ms = 8000) {
+async function opens(host, nameWords, places, ms = 6000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch('https://' + host, { signal: ctl.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ShivallixSiteCheck/1.0; +https://shivallix.in)' } });
@@ -118,7 +126,8 @@ async function opens(host, nameWords, ms = 8000) {
     // It must be theirs: their name on the page, not a different business that owns a similar address.
     const flat = text.replace(/[^a-z0-9]+/g, '');
     const hits = nameWords.filter(x => flat.includes(x)).length;
-    return hits >= Math.min(2, nameWords.length);
+    // ...and their city or postcode: "grilled.com" and a Swastik Emporium in another town are someone else.
+    return hits >= Math.min(2, nameWords.length) && places.some(x => flat.includes(x));
   } catch { return false; } finally { clearTimeout(t); }
 }
 
@@ -126,6 +135,10 @@ async function opens(host, nameWords, ms = 8000) {
 export async function findOwnSite(p) {
   const hosts = siteGuesses(p), nameWords = words(p.name).filter(x => x.length >= 3 && !STOP.has(x));
   if (!nameWords.length) return { tries: 0 };
-  for (const h of hosts) if (await opens(h, nameWords)) return { url: 'https://' + h, tries: hosts.length };
-  return { tries: hosts.length };
+  const places = [words(p.city).join(''), ...(String(p.address || '').match(/\b\d{5,6}\b/g) || [])].filter(x => x.length >= 4);
+  if (!places.length) return { tries: 0 };
+  // All at once: most guesses don't exist and fail fast, the slow ones would otherwise add up.
+  const ok = await Promise.all(hosts.map(h => opens(h, nameWords, places)));
+  const i = ok.indexOf(true);
+  return i >= 0 ? { url: 'https://' + hosts[i], tries: hosts.length } : { tries: hosts.length };
 }

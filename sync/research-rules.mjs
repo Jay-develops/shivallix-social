@@ -60,6 +60,8 @@ export function decide(p, lib) {
   // The name says nothing: trust the map category only where map categories are dependable. A "game zone" listed as a
   // shop or a coworking space listed as "real estate service" is how a turf got a wedding site (9 Dec 2026).
   if (!byName && !SAFE_CAT.has(type.id)) return { unsure: `only the map category ("${cat}") says ${type.id}, which is often wrong` };
+  // An eye surgeon's clinic is not a glasses shop ("My Vision Eye Care", "Jyot Eye Hospital").
+  if (type.id === 'optical' && /clinic|hospital|surgeon|ophthalm|lasik|cataract|retina/i.test(cat + ' ' + name)) type = lib.typeById('clinic');
   // The closer look (pizza place, barber, ice cream…), chosen by the same words the demo page would use.
   // The category's words first: "Grilled!" is a vegan restaurant, not a grill.
   const text = cat + ' ' + name, byCatLook = cat ? lib.contentFor(type.id, cat, us).own || {} : {};

@@ -104,7 +104,7 @@ def build_local(data, outdir):
             p = pop.get(c, {}).get(y)
             if p and p >= 5e6 and y in years:
                 pc.setdefault(c, {})[y] = v / p
-    cfg = base(kicker="Richest per person · 1970 to 2025", title="Richest countries per person",
+    cfg = base(kicker="Richest per person · 1970 to 2025", title="Richest per person",
                subtitle="GDP per person, US$", unit_prefix="$",
                source="Source: World Bank GDP (current US$) divided by World Bank population. Countries with 5M+ people.",
                hook="In 1970 the US was the richest big country per person. Now 4 countries beat it.",
@@ -124,7 +124,7 @@ def build_local(data, outdir):
     years = list(range(2005, 2026))
     s, sn = owid(energy, "solar_electricity", 2005, 2025)
     s = {c: {y: v * 1e9 for y, v in d.items()} for c, d in s.items()}   # TWh -> kWh
-    cfg = base(kicker="Solar power · 2005 to 2025", title="Who makes the most solar power?",
+    cfg = base(kicker="Solar power · 2005 to 2025", title="Top solar power makers",
                subtitle="Solar electricity per year", unit_suffix="Wh",
                source="Source: Ember and Energy Institute via Our World in Data, solar electricity generation.",
                hook="In 2010 China wasn't even in the top 5 for solar.",
@@ -143,7 +143,7 @@ def build_local(data, outdir):
     years = list(range(1965, 2025))
     o, on = owid(energy, "oil_production", 1965, 2024)
     o = {c: {y: v * 1e12 for y, v in d.items()} for c, d in o.items()}   # TWh -> Wh
-    cfg = base(kicker="Oil · 1965 to 2024", title="Who pumps the most oil?",
+    cfg = base(kicker="Oil · 1965 to 2024", title="Biggest oil producers",
                subtitle="Oil production, energy per year", unit_suffix="Wh",
                source="Source: Energy Institute Statistical Review via Our World in Data. Russia before 1992 uses Russia's own figures.",
                hook="In 1965 the US pumped more oil than the next 3 countries combined.",
@@ -159,7 +159,7 @@ def build_local(data, outdir):
     years = list(range(1985, 2026))
     el, en = owid(energy, "electricity_generation", 1985, 2025)
     el = {c: {y: v * 1e12 for y, v in d.items()} for c, d in el.items()}
-    cfg = base(kicker="Electricity · 1985 to 2025", title="Who makes the most electricity?",
+    cfg = base(kicker="Electricity · 1985 to 2025", title="Biggest electricity makers",
                subtitle="Electricity generated per year", unit_suffix="Wh",
                source="Source: Ember and Energy Institute via Our World in Data, electricity generation.",
                hook="In 1985 the US made 6 times more electricity than China.",
@@ -189,7 +189,7 @@ def build_extra(data, wbdir):
     # 6. military spending (SIPRI via World Bank). Starts 1993: the Soviet Union is not in this data.
     m, mn = wb_saved(os.path.join(wbdir, "MS.MIL.XPND.CD.json"))
     years = list(range(1993, 2026))
-    cfg = base(kicker="Military budgets · 1993 to 2025", title="Who spends most on military?",
+    cfg = base(kicker="Military budgets · 1993 to 2025", title="Biggest military budgets",
                subtitle="Military spending, current US$", unit_prefix="$",
                source="Source: SIPRI Military Expenditure Database via World Bank (MS.MIL.XPND.CD).",
                hook="In 2000 China spent less than half of what Japan did on its military.",
@@ -204,7 +204,7 @@ def build_extra(data, wbdir):
     years = list(range(1985, 2026))
     nu, nn = owid(os.path.join(data, "owid-energy-data.csv"), "nuclear_electricity", 1985, 2025)
     nu = {c: {y: v * 1e12 for y, v in d.items()} for c, d in nu.items()}
-    cfg = base(kicker="Nuclear power · 1985 to 2025", title="Who makes the most nuclear power?",
+    cfg = base(kicker="Nuclear power · 1985 to 2025", title="Top nuclear power makers",
                subtitle="Nuclear electricity per year", unit_suffix="Wh",
                source="Source: Ember and Energy Institute via Our World in Data, nuclear electricity generation.",
                hook="Japan was #3 in nuclear power. Then 2011 happened.",

@@ -1,4 +1,4 @@
-# Topics to render on the next push (one per line)
+# Topics to render on the next push (one per line). Titles shortened to one line.
 most-populated
 richest-per-person
 solar-power

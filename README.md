@@ -113,7 +113,9 @@ dashboard are included.
 
 Setup (once): switch on "Google Apps Script API" at https://script.google.com/home/usersettings, paste
 the new `Code.gs` and `appsscript.json` into the Apps Script project, run `setup()`, and allow the
-permissions (Drive: the script only sees files it creates; Apps Script projects: so it can update itself).
+permissions (Drive: the built-in DriveApp needs the full Drive permission; it only ever writes in the
+**YouTube stats** folder. Apps Script projects: so it can update itself). `setup()` runs every check
+and logs OK or FAILED with Google's own reason for each.
 Run `statsNow()` to make today's files straight away.
 
 ## Apps Script updates itself

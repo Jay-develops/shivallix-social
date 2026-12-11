@@ -1,9 +1,9 @@
 {
  "kicker": "Carbon emissions",
  "title": "Who emits the most CO₂?",
- "subtitle": "Yearly CO₂ from fossil fuels and industry",
+ "subtitle": "Tonnes per year",
  "unit_suffix": " t",
- "source": "Global Carbon Budget (2025) via Our World in Data · excludes land use",
+ "source": "Source: Global Carbon Budget 2025 via Our World in Data. Fossil fuels and industry, excludes land use.",
  "note": "Bars rescale to the #1 country each year",
  "hook": "In 1990 the US emitted twice as much as China. Then this happened.",
  "closing": "Today China emits more than the US, India and Russia combined.",

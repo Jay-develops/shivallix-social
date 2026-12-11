@@ -170,6 +170,49 @@ def wrap(d, s, f, maxw):
     return lines
 
 
+PALETTE = [(46, 196, 182), (86, 140, 255), (255, 138, 92), (178, 112, 255), (255, 196, 64),
+           (64, 190, 120), (240, 90, 130), (80, 200, 235), (200, 150, 90), (150, 160, 200),
+           (230, 110, 70), (110, 120, 240)]
+
+
+def shade(c, k):
+    return tuple(max(0, min(255, int(v * k))) for v in c)
+
+
+def bar_image(w, h, col, lead):
+    """Rounded bar with a vertical sheen, soft drop shadow and (leader) glow."""
+    w = max(int(w), 30)
+    r = min(18, w // 2)
+    pad = 26
+    im = Image.new("RGBA", (w + pad * 2, h + pad * 2), (0, 0, 0, 0))
+    # shadow / glow
+    sh = Image.new("L", im.size, 0)
+    ImageDraw.Draw(sh).rounded_rectangle((pad, pad + 6, pad + w, pad + h + 6), r, fill=170 if not lead else 230)
+    sh = sh.filter(ImageFilter.GaussianBlur(12 if lead else 8))
+    shadow_col = shade(col, 0.9) if lead else (0, 0, 0)
+    im.paste(Image.new("RGBA", im.size, shadow_col + (255,)), (0, 0), sh)
+    # body: top lighter, bottom darker
+    y = np.linspace(0, 1, h)[:, None, None]
+    top = np.array(shade(col, 1.18))[None, None, :]
+    bot = np.array(shade(col, 0.78))[None, None, :]
+    body = (top * (1 - y) + bot * y).repeat(w, axis=1)
+    body_im = Image.fromarray(np.clip(body, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+    m = rounded_mask(w, h, r)
+    im.paste(body_im, (pad, pad), m)
+    # thin highlight line along the top
+    ImageDraw.Draw(im).rounded_rectangle((pad + 6, pad + 4, pad + w - 6, pad + 7), 2, fill=(255, 255, 255, 60))
+    return im, pad
+
+
+def shadow_text(img, xy, s, f, fill, blur=4, alpha=200):
+    x, y = xy
+    l = Image.new("L", img.size, 0)
+    ImageDraw.Draw(l).text((x + 2, y + 3), s, font=f, fill=alpha)
+    l = l.filter(ImageFilter.GaussianBlur(blur))
+    img.paste(Image.new("RGBA", img.size, (0, 0, 0, 255)) if img.mode == "RGBA" else (0, 0, 0), (0, 0), l)
+    ImageDraw.Draw(img).text((x, y), s, font=f, fill=fill)
+
+
 def render(cfg, out_path, flag_dir=None, preview=False):
     years = cfg["years"]
     y0, y1 = years[0], years[-1]
@@ -181,7 +224,6 @@ def render(cfg, out_path, flag_dir=None, preview=False):
     entries = cfg["entries"]
     names = [e["name"] for e in entries]
     vals = np.array([[e["values"].get(str(y), np.nan) for y in years] for e in entries], float)
-    # fill gaps by interpolation, leading/trailing gaps as 0
     for i in range(len(entries)):
         row = vals[i]
         ok = ~np.isnan(row)
@@ -189,7 +231,14 @@ def render(cfg, out_path, flag_dir=None, preview=False):
             row[:] = 0
         else:
             row[:] = np.interp(np.arange(len(row)), np.where(ok)[0], row[ok], left=0, right=row[ok][-1])
-    flags = load_flags(entries, flag_dir)
+    flags = load_flags(entries, flag_dir, size=(60, 40))
+    colors = {}
+    for e in entries:
+        colors[e["name"]] = tuple(e["color"]) if e.get("color") else None
+    order0 = np.argsort(-vals.max(axis=1))
+    for j, i in enumerate(order0):
+        if colors[names[i]] is None:
+            colors[names[i]] = PALETTE[j % len(PALETTE)]
 
     run = per_year * (len(years) - 1)
     total = intro + run + outro
@@ -197,68 +246,76 @@ def render(cfg, out_path, flag_dir=None, preview=False):
     if preview:
         frames = min(frames, FPS * 4)
 
-    # events (leader changes, plus any from the topic file)
     events = {}
     lead_prev = None
     for k, y in enumerate(years):
         lead = names[int(np.argmax(vals[:, k]))]
         if lead_prev and lead != lead_prev:
-            events[y] = cfg.get("leader_change_text", "{year}: {new} passes {old}").format(
+            events[y] = cfg.get("leader_change_text", "{year}: {new} takes #1").format(
                 year=y, new=lead, old=lead_prev)
         lead_prev = lead
     for y, txt in cfg.get("events", {}).items():
         events[int(y)] = txt
     event_times = [intro + (y - y0) * per_year for y in events]
 
-    bg = gradient_bg()
+    # ---- fonts for this layout ----
+    f_brand = font("Inter-Bold.otf", 30)
+    f_kick = font("Inter-Bold.otf", 32)
+    f_title = font("InterDisplay-Black.otf", 74)
+    f_year = font("InterDisplay-Black.otf", 120)
+    f_tick = font("Inter-SemiBold.otf", 30)
+    f_sub = font("Inter-SemiBold.otf", 36)
+    f_rank = font("InterDisplay-Black.otf", 42)
+    f_name = font("Inter-ExtraBold.otf", 42)
+    f_val = font("InterDisplay-Black.otf", 50)
+    f_event = font("InterDisplay-Bold.otf", 46)
+    f_src = font("Inter-Medium.otf", 30)
+    f_hook = font("InterDisplay-Black.otf", 72)
+
+    bg = gradient_bg().convert("RGBA")
     d0 = ImageDraw.Draw(bg)
-    # ---- static header -------------------------------------------------------
-    # brand: small scale-ruler mark + wordmark
-    bx, by = 60, 120
+    # brand
+    bx, by = 60, 110
     d0.rounded_rectangle((bx, by + 6, bx + 44, by + 30), 5, outline=ACCENT, width=3)
     for i in range(1, 4):
         d0.line((bx + i * 11, by + 6, bx + i * 11, by + 16), fill=ACCENT, width=3)
-    d0.text((bx + 60, by), "THE WORLD TO SCALE", font=F_BRAND, fill=INK)
-    kick = cfg["kicker"].upper()
+    d0.text((bx + 60, by), "THE WORLD TO SCALE", font=f_brand, fill=(210, 218, 236))
     x = 60
-    for ch in kick:  # letter-spaced kicker
-        d0.text((x, 196), ch, font=F_KICK, fill=ACCENT)
-        x += text_w(d0, ch, F_KICK) + 6
-    ty = 238
-    for line in wrap(d0, cfg["title"], F_TITLE, W - 120):
-        d0.text((60, ty), line, font=F_TITLE, fill=INK)
-        ty += 84
-    title_bottom = ty
-
-    # layout below the title
-    year_y = title_bottom + 6
-    tl_y = year_y + 158
-    sub_y = tl_y + 58
-    rows_top = sub_y + 64
-    row_h = 94
-    rows_bottom = rows_top + N * row_h
-    note_y = rows_bottom + 18
-
-    # timeline base
-    tl_x0, tl_x1 = 80, W - 80
-    d0.line((tl_x0, tl_y, tl_x1, tl_y), fill=DIM, width=4)
+    for ch in cfg["kicker"].upper():
+        d0.text((x, 178), ch, font=f_kick, fill=ACCENT)
+        x += text_w(d0, ch, f_kick) + 6
+    ty = 218
+    for line in wrap(d0, cfg["title"], f_title, W - 120):
+        d0.text((60, ty), line, font=f_title, fill=INK)
+        ty += 82
+    year_y = ty + 6                       # big year, left
+    tl_y = year_y + 150                   # timeline under it
+    rows_top = tl_y + 70
+    rows_bottom = 1560
+    row_h = (rows_bottom - rows_top) / N
+    bar_h = int(min(84, row_h - 18))
+    tl_x0, tl_x1 = 60, W - 60
     span = y1 - y0
+    d0.rounded_rectangle((tl_x0, tl_y - 3, tl_x1, tl_y + 3), 3, fill=(40, 50, 78))
     step = 5 if span <= 40 else 10
     for y in range(y0, y1 + 1):
         if (y - y0) % step == 0 or y == y1:
             xx = tl_x0 + (tl_x1 - tl_x0) * (y - y0) / span
-            d0.line((xx, tl_y - 10, xx, tl_y + 10), fill=DIM, width=3)
-    d0.text((tl_x0, tl_y + 18), str(y0), font=F_TICK, fill=MUTED)
-    d0.text((tl_x1 - text_w(d0, str(y1), F_TICK), tl_y + 18), str(y1), font=F_TICK, fill=MUTED)
-    d0.text((60, sub_y), cfg["subtitle"], font=F_SUB, fill=MUTED)
-    d0.text((60, note_y + 54), cfg["source"], font=F_SRC, fill=DIM)
+            d0.ellipse((xx - 4, tl_y - 4, xx + 4, tl_y + 4), fill=(70, 84, 120))
+    d0.text((tl_x0, tl_y + 16), str(y0), font=f_tick, fill=MUTED)
+    d0.text((tl_x1 - text_w(d0, str(y1), f_tick), tl_y + 16), str(y1), font=f_tick, fill=MUTED)
+    sub = cfg["subtitle"]
+    d0.text((W - 60 - text_w(d0, sub, f_sub), year_y + 72), sub, font=f_sub, fill=(170, 182, 210)) if text_w(d0, sub, f_sub) < 560 else None
+    src_y = 1690
+    for i, ln in enumerate(wrap(d0, cfg["source"], f_src, W - 120)):
+        d0.text((60, src_y + i * 38), ln, font=f_src, fill=(150, 162, 192))
 
-    name_x = 150
-    bar_x0 = 150
-    bar_maxw = W - bar_x0 - 370
-    bar_h = 36
+    rank_x = 60
+    bar_x0 = 130
+    bar_maxw = W - bar_x0 - 350     # room for the value at the bar end
 
-    disp_pos = {n: None for n in names}
+    # rank of every entry at every whole year; positions ease between them
+    R = np.argsort(np.argsort(-vals, axis=0, kind="stable"), axis=0).astype(float)
     lead_scale = None
 
     tmpdir = os.path.dirname(os.path.abspath(out_path))
@@ -268,7 +325,7 @@ def render(cfg, out_path, flag_dir=None, preview=False):
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", wav,
-           "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
+           "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out_path]
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
@@ -277,112 +334,117 @@ def render(cfg, out_path, flag_dir=None, preview=False):
         p = (tsec - intro) / per_year
         p = max(0.0, min(len(years) - 1.0, p))
         k = int(math.floor(p))
-        fr = ease(p - k) if k < len(years) - 1 else 0.0
         k2 = min(k + 1, len(years) - 1)
-        cur = vals[:, k] * (1 - fr) + vals[:, k2] * fr
+        fr = (p - k) if k < len(years) - 1 else 0.0
+        cur = vals[:, k] * (1 - fr) + vals[:, k2] * fr       # linear: continuous motion
         year_f = y0 + p
-        year_show = years[k2] if fr > 0.5 else years[k]
+        year_show = int(round(year_f))
 
         order = np.argsort(-cur)
         rank = {names[i]: r for r, i in enumerate(order)}
         lead_v = cur[order[0]]
-        lead_scale = lead_v if lead_scale is None else lead_scale + (lead_v - lead_scale) * 0.25
+        lead_scale = lead_v if lead_scale is None else lead_scale + (lead_v - lead_scale) * 0.18
 
         img = bg.copy()
         d = ImageDraw.Draw(img)
 
-        # year + timeline dot
+        # year + timeline progress
         ys = str(year_show)
-        yw = text_w(d, ys, F_YEAR)
+        d.text((56, year_y), ys, font=f_year, fill=INK)
         xx = tl_x0 + (tl_x1 - tl_x0) * (year_f - y0) / span
-        d.line((tl_x0, tl_y, xx, tl_y), fill=ACCENT, width=4)
-        yx = min(max(xx - yw / 2, 60), W - 60 - yw)
-        d.text((yx, year_y), ys, font=F_YEAR, fill=INK)
-        d.ellipse((xx - 13, tl_y - 13, xx + 13, tl_y + 13), fill=INK, outline=ACCENT, width=4)
+        d.rounded_rectangle((tl_x0, tl_y - 3, xx, tl_y + 3), 3, fill=ACCENT)
+        glow = Image.new("L", (80, 80), 0)
+        ImageDraw.Draw(glow).ellipse((20, 20, 60, 60), fill=200)
+        glow = glow.filter(ImageFilter.GaussianBlur(10))
+        img.paste(Image.new("RGBA", (80, 80), ACCENT + (255,)), (int(xx) - 40, tl_y - 40), glow)
+        d.ellipse((xx - 11, tl_y - 11, xx + 11, tl_y + 11), fill=INK)
 
-        # rows: draw lower ranks first so climbers pass over them
-        for i in sorted(range(len(names)), key=lambda i: -rank[names[i]]):
+        e = ease((fr - 0.3) / 0.4)
+        posv = R[:, k] * (1 - e) + R[:, k2] * e
+        for i in sorted(range(len(names)), key=lambda i: -posv[i]):
             n = names[i]
-            r = rank[n]
-            target = float(r)
-            if disp_pos[n] is None:
-                disp_pos[n] = target
-            disp_pos[n] += (target - disp_pos[n]) * 0.22
-            pos = disp_pos[n]
-            if pos > N - 0.02 + 0.98:
+            pos = posv[i]
+            r = int(round(pos))
+            if pos >= N - 0.4:
                 continue
-            alpha = 1.0 if pos <= N - 1 else max(0.0, 1 - (pos - (N - 1)))
-            if alpha <= 0.02:
-                continue
-            ry = rows_top + pos * row_h
+            alpha = 1.0 if pos <= N - 1 else max(0.0, 1 - (pos - (N - 1)) / 0.6)
             v = cur[i]
-            bw = max(8, bar_maxw * v / lead_scale) if lead_scale > 0 else 8
-            bw = min(bw, bar_maxw * 1.02)
+            bw = bar_maxw * v / lead_scale if lead_scale > 0 else 0
+            bw = max(30, min(bw, bar_maxw * 1.03))
             is_lead = r == 0
+            ry = rows_top + pos * row_h + (row_h - bar_h) / 2
 
-            layer = Image.new("RGBA", (W, row_h + 10), (0, 0, 0, 0))
+            layer = Image.new("RGBA", (W, int(row_h) + 60), (0, 0, 0, 0))
+            oy = 30
             ld = ImageDraw.Draw(layer)
-            # rank number
-            rk = f"{r + 1:02d}"
-            ld.text((60, 30), rk, font=F_RANK, fill=ACCENT if is_lead else MUTED)
-            # flag + name above the bar
-            layer.alpha_composite(flags[n], (name_x, 4))
-            ld.text((name_x + 68, 0), n, font=F_NAME, fill=INK)
-            # bar
-            bt = 48
-            if is_lead:
-                g = bar_gradient(bw, bar_h).convert("RGBA")
-                layer.paste(g, (bar_x0, bt), rounded_mask(bw, bar_h, 10))
-            else:
-                ld.rounded_rectangle((bar_x0, bt, bar_x0 + bw, bt + bar_h - 1), 10, fill=BAR, outline=BAR_EDGE, width=2)
-            ld.text((bar_x0 + bw + 18, bt - 1), fmt(v, unit), font=F_VAL, fill=INK if is_lead else (205, 214, 232))
+            rk = str(r + 1)
+            rw = text_w(ld, rk, f_rank)
+            ld.text((rank_x + (50 - rw) / 2, oy + (bar_h - 50) / 2), rk, font=f_rank,
+                    fill=ACCENT if is_lead else (150, 162, 192))
+            bim, pad = bar_image(bw, bar_h, colors[n], is_lead)
+            layer.alpha_composite(bim, (bar_x0 - pad, oy - pad))
+            fl = flags[n]
+            val = fmt(v, unit)
+            name_w = text_w(ld, n, f_name)
+            label_w = fl.width + 14 + name_w + 18
+            val_w = text_w(ld, val, f_val)
+            limit = W - 70
+            ty_ = oy + (bar_h - 52) / 2
+            outside_end = bar_x0 + bw + 18 + label_w + val_w
+            if bw >= label_w + 22 or outside_end > limit:   # name inside the bar
+                lx = bar_x0 + 22
+                layer.alpha_composite(fl, (int(lx), int(oy + (bar_h - fl.height) / 2)))
+                shadow_text(layer, (lx + fl.width + 14, ty_), n, f_name, (255, 255, 255, 255), 3, 170)
+                vx = max(bar_x0 + bw + 20, lx + label_w + 6)
+            else:                              # name after the bar
+                lx = bar_x0 + bw + 18
+                layer.alpha_composite(fl, (int(lx), int(oy + (bar_h - fl.height) / 2)))
+                ld.text((lx + fl.width + 14, ty_), n, font=f_name, fill=INK)
+                vx = lx + label_w
+            ld.text((vx, oy + (bar_h - 60) / 2), val, font=f_val, fill=INK if is_lead else (226, 232, 246))
             if alpha < 1:
                 a = layer.getchannel("A").point(lambda q: int(q * alpha))
                 layer.putalpha(a)
-            img.paste(layer, (0, int(ry)), layer)
+            img.alpha_composite(layer, (0, int(ry) - oy))
 
         d = ImageDraw.Draw(img)
-        # footer note or current event
-        ev_txt, ev_a = None, 0
+        # event line (gold) between chart and source
         for ey, txt in events.items():
             et = intro + (ey - y0) * per_year
-            if et - 0.1 <= tsec <= et + 3.2:
-                ev_txt = txt
-                ev_a = min(1, (tsec - et + 0.1) / 0.3) * min(1, (et + 3.2 - tsec) / 0.4)
-        if ev_txt and ev_a > 0:
-            col = tuple(int(c * ev_a + b * (1 - ev_a)) for c, b in zip(EVENT, BG_BOT))
-            d.text((60, note_y), ev_txt, font=F_EVENT, fill=col)
-        else:
-            d.text((60, note_y + 6), cfg.get("note", "Bars rescale to the #1 country each year"), font=F_NOTE, fill=(150, 160, 120))
+            if et - 0.1 <= tsec <= et + 3.4:
+                a = min(1, (tsec - et + 0.1) / 0.3) * min(1, (et + 3.4 - tsec) / 0.4)
+                tw = text_w(d, txt, f_event)
+                pill = Image.new("RGBA", (int(tw) + 56, 76), (0, 0, 0, 0))
+                ImageDraw.Draw(pill).rounded_rectangle((0, 0, pill.width - 1, 75), 38, fill=(60, 46, 10, int(230 * a)), outline=EVENT + (int(255 * a),), width=3)
+                ImageDraw.Draw(pill).text((28, 10), txt, font=f_event, fill=EVENT + (int(255 * a),))
+                img.alpha_composite(pill, (60, 1590))
 
-        # hook over the first seconds and closing line at the end
         overlay = None
         if tsec < intro + 0.4 and cfg.get("hook"):
-            a = min(1, tsec / 0.25) * min(1, (intro + 0.4 - tsec) / 0.4)
-            overlay = (cfg["hook"], a)
+            overlay = (cfg["hook"], min(1, tsec / 0.2) * min(1, (intro + 0.4 - tsec) / 0.4))
         end_start = intro + run + 0.6
         if tsec >= end_start and cfg.get("closing"):
             overlay = (cfg["closing"], min(1, (tsec - end_start) / 0.4))
         if overlay:
             txt, a = overlay
+            dim = Image.new("RGBA", (W, H), (2, 4, 10, int(150 * a)))
+            img.alpha_composite(dim)
             panel = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             pd = ImageDraw.Draw(panel)
-            lines = wrap(pd, txt, F_HOOK, W - 180)
-            lh = 76
-            bh = lh * len(lines) + 70
-            top = rows_top + (N * row_h - bh) // 2
-            pd.rounded_rectangle((60, top, W - 60, top + bh), 28, fill=(6, 10, 22, 235), outline=ACCENT + (255,), width=3)
-            yy = top + 35
+            lines = wrap(pd, txt, f_hook, W - 200)
+            lh = 86
+            bh = lh * len(lines) + 90
+            top = int(rows_top + (rows_bottom - rows_top - bh) / 2)
+            pd.rounded_rectangle((60, top, W - 60, top + bh), 36, fill=(10, 18, 36, 245), outline=ACCENT + (255,), width=4)
+            yy = top + 45
             for ln in lines:
-                pd.text(((W - text_w(pd, ln, F_HOOK)) / 2, yy), ln, font=F_HOOK, fill=INK)
+                pd.text(((W - text_w(pd, ln, f_hook)) / 2, yy), ln, font=f_hook, fill=INK)
                 yy += lh
             pa = panel.getchannel("A").point(lambda q: int(q * a))
             panel.putalpha(pa)
-            img.paste(panel, (0, 0), panel)
+            img.alpha_composite(panel)
 
-        ff.stdin.write(img.tobytes())
-        if preview and f in (int(FPS * 0.8),):
-            img.save(out_path.replace(".mp4", "_hook.png"))
+        ff.stdin.write(img.convert("RGB").tobytes())
 
     ff.stdin.close()
     ff.wait()

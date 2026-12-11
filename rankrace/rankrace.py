@@ -56,17 +56,19 @@ def ease(t):
     return t * t * (3 - 2 * t)
 
 
-def fmt(v, unit):
+def fmt(v, unit, prefix=""):
     a = abs(v)
-    if a >= 1e9:
-        s = f"{v/1e9:.1f}B"
+    if a >= 1e12:
+        s = f"{v/1e12:.1f}T"
+    elif a >= 1e9:
+        s = f"{v/1e9:.0f}B" if a >= 1e11 else f"{v/1e9:.1f}B"
     elif a >= 1e6:
         s = f"{v/1e6:.0f}M" if a >= 1e7 else f"{v/1e6:.1f}M"
     elif a >= 1e3:
         s = f"{v/1e3:.0f}K" if a >= 1e4 else f"{v/1e3:.1f}K"
     else:
         s = f"{v:.0f}"
-    return s + unit
+    return prefix + s + unit
 
 
 def gradient_bg():
@@ -254,6 +256,15 @@ def render(cfg, out_path, flag_dir=None, preview=False):
             events[y] = cfg.get("leader_change_text", "{year}: {new} takes #1").format(
                 year=y, new=lead, old=lead_prev)
         lead_prev = lead
+    # optional: callouts when a lower podium spot changes hands for good
+    for rk in cfg.get("auto_event_ranks", []):
+        hold = cfg.get("auto_event_hold_years", 3)
+        holder = [names[int(np.argsort(-vals[:, k])[rk - 1])] for k in range(len(years))]
+        for k in range(1, len(years)):
+            if holder[k] != holder[k - 1] and all(h == holder[k] for h in holder[k:k + hold]) \
+                    and years[k] not in events:
+                events[years[k]] = cfg.get("auto_event_text", "{year}: {new} takes #{rank}").format(
+                    year=years[k], new=holder[k], old=holder[k - 1], rank=rk)
     for y, txt in cfg.get("events", {}).items():
         events[int(y)] = txt
     event_times = [intro + (y - y0) * per_year for y in events]
@@ -384,7 +395,7 @@ def render(cfg, out_path, flag_dir=None, preview=False):
             bim, pad = bar_image(bw, bar_h, colors[n], is_lead)
             layer.alpha_composite(bim, (bar_x0 - pad, oy - pad))
             fl = flags[n]
-            val = fmt(v, unit)
+            val = fmt(v, unit, cfg.get("unit_prefix", ""))
             name_w = text_w(ld, n, f_name)
             label_w = fl.width + 14 + name_w + 18
             val_w = text_w(ld, val, f_val)
@@ -409,10 +420,14 @@ def render(cfg, out_path, flag_dir=None, preview=False):
 
         d = ImageDraw.Draw(img)
         # event line (gold) between chart and source
-        for ey, txt in events.items():
+        live = [(ey, txt) for ey, txt in sorted(events.items())
+                if intro + (ey - y0) * per_year - 0.1 <= tsec]
+        for ey, txt in live[-1:]:
             et = intro + (ey - y0) * per_year
-            if et - 0.1 <= tsec <= et + 3.4:
-                a = min(1, (tsec - et + 0.1) / 0.3) * min(1, (et + 3.4 - tsec) / 0.4)
+            nxt = [intro + (e2 - y0) * per_year for e2 in events if e2 > ey]
+            end = min([et + 3.4] + [n2 - 0.1 for n2 in nxt])
+            if et - 0.1 <= tsec <= end:
+                a = min(1, (tsec - et + 0.1) / 0.3) * min(1, (end - tsec) / 0.3)
                 tw = text_w(d, txt, f_event)
                 pill = Image.new("RGBA", (int(tw) + 56, 76), (0, 0, 0, 0))
                 ImageDraw.Draw(pill).rounded_rectangle((0, 0, pill.width - 1, 75), 38, fill=(60, 46, 10, int(230 * a)), outline=EVENT + (int(255 * a),), width=3)

@@ -88,21 +88,30 @@ function cleanup_(props) {
   for (const k of props.getKeys()) if (k.startsWith('done_') && Date.parse(k.slice(5, 21) + ':00Z') < old) props.deleteProperty(k);
 }
 
-/** Run once: replaces any old trigger with one that runs tick() every minute. */
+/** Run once: replaces any old trigger with one that runs tick() every minute, then checks each part.
+ * Every check runs even if an earlier one fails, and the log lists exactly what failed and why. */
 function setup() {
   for (const t of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(t);
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(1).create();
-  githubToken_();   // checks Firestore access now, so a problem shows up during setup
-  statsFolder_();   // asks for the Drive permission now and creates the "YouTube stats" folder
-  scriptContent_(); // checks the Apps Script API is switched on, so self-update works
   console.log('Clock set: tick() every minute. Start times (UTC): ' + JOBS.map(j => j.name + ' ' + j.slots.map(s => s.h + ':' + String(s.m).padStart(2, '0')).join(', ')).join(' · '));
+  const checks = [
+    ['Firestore and GitHub token', () => githubToken_()],
+    ['Drive folder "YouTube stats"', () => statsFolder_()],
+    ['Apps Script API (self-update)', () => scriptContent_()],
+  ];
+  const failed = [];
+  for (const [name, fn] of checks) {
+    try { fn(); console.log('OK: ' + name); }
+    catch (e) { failed.push(name + ': ' + e.message); console.log('FAILED: ' + name + ': ' + e.message); }
+  }
+  if (failed.length) throw new Error(failed.length + ' check(s) failed. ' + failed.join(' | '));
 }
 
 /* ───────────── Daily YouTube stats → Google Drive ─────────────
  * Copies what the 4-hourly dashboard sync already saved in Firestore (social_metrics) into one dated
  * JSON file per YouTube channel, in the Drive folder "YouTube stats" of this Google account, so Claude
  * can read the numbers there. Uses no GitHub minutes and no new YouTube permission.
- * Drive access is "drive.file": this script can only see the files and folder it made itself.
+ * Drive access goes through DriveApp (full Drive permission); it only writes in the "YouTube stats" folder.
  */
 function exportYouTubeStats() {
   const folder = statsFolder_();
@@ -138,33 +147,25 @@ function exportYouTubeStats() {
 // Handy to run by hand from the editor.
 function statsNow() { exportYouTubeStats(); }
 
+// Drive through Apps Script's built-in DriveApp: unlike the Drive REST API it needs no API switched on in the
+// script's Google Cloud project (the REST call got 403 there).
 function statsFolder_() {
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty('stats_folder_id');
   if (id) {
-    const r = driveFetch_('https://www.googleapis.com/drive/v3/files/' + id + '?fields=id,trashed');
-    if (r.getResponseCode() === 200 && !JSON.parse(r.getContentText()).trashed) return id;
+    try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f.getId(); } catch (e) { /* gone: make a new one */ }
   }
-  const r = driveFetch_('https://www.googleapis.com/drive/v3/files?fields=id', {
-    method: 'post', contentType: 'application/json',
-    payload: JSON.stringify({ name: 'YouTube stats', mimeType: 'application/vnd.google-apps.folder' }),
-  });
-  if (r.getResponseCode() !== 200) throw new Error('Could not create the Drive folder: ' + r.getResponseCode());
-  const newId = JSON.parse(r.getContentText()).id;
-  props.setProperty('stats_folder_id', newId);
-  return newId;
+  let folder;
+  try { folder = DriveApp.createFolder('YouTube stats'); }
+  catch (e) { throw new Error('Could not create the Drive folder: ' + e.message); }
+  props.setProperty('stats_folder_id', folder.getId());
+  return folder.getId();
 }
 
 function driveCreateJson_(folderId, name, obj) {
-  const boundary = 'ytstats' + Date.now();
-  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
-    JSON.stringify({ name, parents: [folderId], mimeType: 'application/json' }) +
-    `\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
-    JSON.stringify(obj, null, 1) + `\r\n--${boundary}--`;
-  const r = driveFetch_('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
-    method: 'post', contentType: 'multipart/related; boundary=' + boundary, payload: body,
-  });
-  if (r.getResponseCode() !== 200) throw new Error('Drive upload failed for ' + name + ': ' + r.getResponseCode());
+  try {
+    DriveApp.getFolderById(folderId).createFile(Utilities.newBlob(JSON.stringify(obj, null, 1), 'application/json', name));
+  } catch (e) { throw new Error('Drive upload failed for ' + name + ': ' + e.message); }
 }
 
 function driveFetch_(url, opts) {
@@ -251,7 +252,7 @@ function selfUpdate_(props, force) {
       method: 'put', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, payload: JSON.stringify({ files }),
     });
-    if (res.getResponseCode() !== 200) throw new Error('Apps Script API update ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+    if (res.getResponseCode() !== 200) throw new Error('Apps Script API update ' + res.getResponseCode() + ': ' + apiError_(res));
     console.log('Self-update: installed appscript/ from GitHub commit ' + sha.slice(0, 7));
   }
   props.setProperty('selfUpdateSha', sha);
@@ -260,10 +261,16 @@ function selfUpdate_(props, force) {
 function scriptContent_() {
   const res = UrlFetchApp.fetch(`https://script.googleapis.com/v1/projects/${ScriptApp.getScriptId()}/content`,
     { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
-  if (res.getResponseCode() !== 200) throw new Error('Apps Script API not reachable (' + res.getResponseCode() +
-    '). Switch on "Google Apps Script API" at https://script.google.com/home/usersettings, then run setup() again.');
+  if (res.getResponseCode() !== 200) throw new Error('Apps Script API not reachable (' + res.getResponseCode() + ': ' +
+    apiError_(res) + '). Check "Google Apps Script API" is on at https://script.google.com/home/usersettings.');
   return JSON.parse(res.getContentText());
 }
 
 /** Run by hand to pull the latest appscript/ from GitHub right now. */
 function updateNow() { selfUpdate_(PropertiesService.getScriptProperties(), true); }
+
+/** Google's own error text from a REST reply, so the log says what to fix (e.g. an API not enabled). */
+function apiError_(res) {
+  try { return JSON.parse(res.getContentText()).error.message.slice(0, 300); }
+  catch (e) { return res.getContentText().slice(0, 300); }
+}

@@ -2,6 +2,8 @@ name: World to Scale ranking race
 
 # Renders a vertical ranking-race video from rankrace/topics/<topic>.json.
 # Runs on any change under rankrace/, or by hand with a topic name.
+# rankrace/render.txt, when changed, lists the topics to render (one per line).
+# Each topic renders in its own job, side by side.
 # The video is attached to a GitHub Release and kept as a run artifact.
 on:
   push:
@@ -23,13 +25,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  render:
+  pick:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    outputs:
+      topics: ${{ steps.pick.outputs.topics }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+      - name: Pick topics
+        id: pick
+        run: |
+          if [ -n "${{ github.event.inputs.topic }}" ]; then
+            T="${{ github.event.inputs.topic }}"
+          elif git diff --name-only HEAD~1 HEAD | grep -qx rankrace/render.txt; then
+            T=$(grep -v '^#' rankrace/render.txt | tr '\n' ' ')
+          else
+            T=$(git diff --name-only HEAD~1 HEAD -- rankrace/topics/ | sed -n 's#rankrace/topics/\(.*\)\.json#\1#p' | tr '\n' ' ')
+            [ -z "$T" ] && T=$(ls rankrace/topics/*.json | xargs -n1 basename | sed 's/\.json$//' | tr '\n' ' ')
+          fi
+          echo "Topics: $T"
+          echo "topics=$(echo $T | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: pick
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        topic: ${{ fromJSON(needs.pick.outputs.topics) }}
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Install tools
         run: |
@@ -37,47 +64,51 @@ jobs:
           sudo apt-get install -y -qq ffmpeg fonts-inter > /dev/null
           pip install --quiet pillow numpy
 
-      - name: Pick topics
-        id: pick
-        run: |
-          if [ -n "${{ github.event.inputs.topic }}" ]; then
-            T="${{ github.event.inputs.topic }}"
-          else
-            T=$(git diff --name-only HEAD~1 HEAD -- rankrace/topics/ | sed -n 's#rankrace/topics/\(.*\)\.json#\1#p' | tr '\n' ' ')
-            [ -z "$T" ] && T=$(ls rankrace/topics/*.json | xargs -n1 basename | sed 's/\.json$//' | tr '\n' ' ')
-          fi
-          echo "topics=$T" >> "$GITHUB_OUTPUT"
-          echo "Topics: $T"
-
       - name: Fetch flags
         run: |
           mkdir -p flags
-          for T in ${{ steps.pick.outputs.topics }}; do
-            python3 -c "import json,sys; print('\n'.join(e['iso2'] for e in json.load(open('rankrace/topics/$T.json'))['entries'] if e.get('iso2')))"
-          done | sort -u | while read iso; do
-            [ -f "flags/$iso.png" ] || curl -sfL "https://flagcdn.com/w160/$iso.png" -o "flags/$iso.png" || echo "no flag for $iso"
+          python3 -c "import json; print('\n'.join(e['iso2'] for e in json.load(open('rankrace/topics/${{ matrix.topic }}.json'))['entries'] if e.get('iso2')))" \
+          | sort -u | while read iso; do
+            curl -sfL --retry 3 "https://flagcdn.com/w160/$iso.png" -o "flags/$iso.png" || echo "::warning::no flag for $iso"
           done
           ls flags | wc -l
 
       - name: Render
         run: |
           mkdir -p out
-          for T in ${{ steps.pick.outputs.topics }}; do
-            python3 rankrace/rankrace.py "rankrace/topics/$T.json" "out/$T.mp4" --flags flags
-            ffprobe -v error -show_entries format=duration -of csv=p=0 "out/$T.mp4"
-          done
+          python3 rankrace/rankrace.py "rankrace/topics/${{ matrix.topic }}.json" "out/${{ matrix.topic }}.mp4" --flags flags
+          echo "::notice::${{ matrix.topic }} $(ffprobe -v error -show_entries format=duration -of csv=p=0 out/${{ matrix.topic }}.mp4) s"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: rankrace-videos
+          name: rankrace-${{ matrix.topic }}
           path: out/*.mp4
           retention-days: 30
 
+  release:
+    needs: render
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rankrace-*
+          merge-multiple: true
+          path: out
       - name: Attach to a release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="rankrace-$(date -u +%Y%m%d)-${{ github.run_number }}"
-          gh release create "$TAG" out/*.mp4 --target "${{ github.sha }}" \
-            --title "World to Scale ranking race ${{ github.run_number }}" \
-            --notes "Rendered from rankrace/topics on ${{ github.ref_name }}. Not posted anywhere." --prerelease
+          ls -l out
+          TAG="rankrace-$(date -u +%Y%m%d)-${{ github.run_number }}-${{ github.run_attempt }}"
+          for i in 1 2 3; do
+            if OUT=$(gh release create "$TAG" out/*.mp4 -R "${{ github.repository }}" --target "${{ github.sha }}" \
+                 --title "World to Scale ranking race ${{ github.run_number }}" \
+                 --notes "Rendered from rankrace/topics on ${{ github.ref_name }}. Not posted anywhere." --prerelease 2>&1); then
+              echo "::notice::release $TAG"; exit 0
+            fi
+            echo "::warning::attempt $i: $(echo "$OUT" | tail -3 | tr '\n' ' ')"
+            gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1 && gh release upload "$TAG" out/*.mp4 --clobber -R "${{ github.repository }}" && exit 0
+            sleep 20
+          done
+          echo "::error::$(echo "$OUT" | tail -5 | tr '\n' ' ')"; exit 1

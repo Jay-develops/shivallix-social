@@ -1,0 +1,8 @@
+# Topics to render on the next push (one per line)
+most-populated
+richest-per-person
+solar-power
+oil-producers
+electricity
+military-spending
+nuclear-power

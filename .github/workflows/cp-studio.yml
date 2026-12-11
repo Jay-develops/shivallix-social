@@ -2,7 +2,8 @@ name: CuriosityPop studio
 
 # Makes CuriosityPop reels from cpstudio/scripts/<reel>.json: voice -> 3D render (Blender, split in chunks) ->
 # captions, music and checks. cpstudio/run.json says which reels, which stage and preview or final.
-# Nothing is posted or scheduled from here: the finished files are downloadable artifacts.
+# Nothing is posted or scheduled from here. The finished files are encrypted to cpstudio/delivery.pub (age) and
+# committed under cpstudio/delivery/, so only the holder of the private key can open them.
 on:
   push:
     branches: [claude/project-thread-bwxz2i]
@@ -181,3 +182,37 @@ jobs:
         with:
           name: reel-${{ matrix.reel }}-${{ needs.plan.outputs.mode }}
           path: cpstudio/out/${{ matrix.reel }}/final
+
+  deliver:
+    needs: [plan, compose]
+    if: ${{ always() && needs.plan.outputs.stage != 'voice' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: reel-*-${{ needs.plan.outputs.mode }}
+          path: /tmp/reels
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: voice-*
+          path: /tmp/voices
+      - name: Encrypt and commit
+        run: |
+          sudo apt-get install -y -qq age >/dev/null
+          mkdir -p cpstudio/delivery
+          for d in /tmp/reels/*/; do
+            n=$(basename "$d")
+            r=${n#reel-}; r=${r%-${{ needs.plan.outputs.mode }}}
+            [ -d "/tmp/voices/voice-$r" ] && cp /tmp/voices/voice-$r/timing.json /tmp/voices/voice-$r/ref.txt "$d" 2>/dev/null || true
+            tar -C "$d" -cf - . | age -R cpstudio/delivery.pub -o "cpstudio/delivery/$n.tar.age"
+            ls -la "cpstudio/delivery/$n.tar.age"
+          done
+          git config user.name "cp-studio" && git config user.email "actions@users.noreply.github.com"
+          git add cpstudio/delivery
+          git commit -m "CuriosityPop studio: ${{ needs.plan.outputs.mode }} output (encrypted)" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q origin ${{ github.ref_name }} && git push -q origin HEAD:${{ github.ref_name }} && break; sleep 5; done

@@ -130,8 +130,8 @@ def mat(name, color, rough=0.35, metal=0.0, coat=0.25, emit=0.0, alpha=1.0, tran
     p.inputs["Metallic"].default_value = metal
     p.inputs["Coat Weight"].default_value = coat
     p.inputs["Coat Roughness"].default_value = 0.15
+    p.inputs["Emission Color"].default_value = (*col, 1)
     if emit:
-        p.inputs["Emission Color"].default_value = (*col, 1)
         p.inputs["Emission Strength"].default_value = emit
     if trans:
         p.inputs["Transmission Weight"].default_value = trans
@@ -209,6 +209,11 @@ def _finish(o, m, smooth=True):
         for p in o.data.polygons:
             p.use_smooth = True
     return o
+
+
+def _upd():
+    """refresh world matrices (new objects keep an identity matrix_world until the depsgraph updates)"""
+    bpy.context.view_layer.update()
 
 
 def _new_mesh_obj(name, bm):
@@ -320,6 +325,7 @@ def tube(name, pts, radius, m=None, res=12):
 
 def to_mesh(o):
     """apply modifiers / convert curve -> a real mesh object (needed before splitting)"""
+    _upd()
     dg = bpy.context.evaluated_depsgraph_get()
     ev = o.evaluated_get(dg)
     me = bpy.data.meshes.new_from_object(ev)
@@ -331,8 +337,9 @@ def to_mesh(o):
     return n
 
 
-def join(name, objs):
-    """merge several mesh objects into one (keeps materials)"""
+def join(name, objs, pivot=None):
+    """merge several mesh objects into one (keeps materials); origin at the bbox centre or pivot"""
+    _upd()
     objs = [to_mesh(o) if (o.type != "MESH" or o.modifiers) else o for o in objs]
     bm = bmesh.new()
     mats = []
@@ -348,7 +355,12 @@ def join(name, objs):
         bpy.data.meshes.remove(me)
     for o in objs:
         bpy.data.objects.remove(o)
+    vs = [v.co for v in bm.verts]
+    c = Vector(pivot) if pivot is not None else (Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs))) +
+                                                Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))) / 2
+    bmesh.ops.translate(bm, verts=bm.verts[:], vec=-c)
     o = _new_mesh_obj(name, bm)
+    o.location = c
     for mm in mats:
         o.data.materials.append(mm)
     return o
@@ -357,6 +369,7 @@ def join(name, objs):
 def split(o, co, no, cap):
     """cut a mesh object with a plane; returns (behind, front) halves, each with a filled cut face.
     'front' is the side the normal points to."""
+    _upd()
     o = to_mesh(o) if (o.type != "MESH" or o.modifiers) else o
     mw = o.matrix_world.copy()
     inv = mw.inverted()
@@ -373,7 +386,8 @@ def split(o, co, no, cap):
         edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
         if edges:
             try:
-                f = bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=edges, normal=lno)
+                f = bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=edges,
+                                            normal=(-lno if keep_front else lno))
                 cap_i = len(o.data.materials)
                 for face in f["geom"]:
                     if isinstance(face, bmesh.types.BMFace):
@@ -406,6 +420,7 @@ def empty(name, loc=(0, 0, 0), parent=None):
 
 
 def parent(child, par, keep=True):
+    _upd()
     mw = child.matrix_world.copy()
     child.parent = par
     if keep:
@@ -458,7 +473,9 @@ def linear(o):
 def visible(o, on, off=None):
     """hide outside [on, off); keyed render + viewport visibility"""
     for ob in [o] + list(o.children_recursive):
-        if on > 1:
+        keyed = bool(ob.animation_data and ob.animation_data.action and
+                     any(fc.data_path == "hide_render" for fc in ob.animation_data.action.fcurves))
+        if on > 1 and not keyed:
             ob.hide_render = True
             ob.keyframe_insert("hide_render", frame=1)
         ob.hide_render = False
@@ -519,6 +536,10 @@ def cam(frame, at, look, lens=None, interp=None):
     if lens:
         _CAM["o"].data.lens = lens
         _CAM["o"].data.keyframe_insert("lens", frame=frame)
+        ad = _CAM["o"].data.animation_data
+        for fc in ad.action.fcurves:
+            for kp in fc.keyframe_points:
+                kp.interpolation = "CONSTANT"
 
 
 def cam_hold(f0, f1, at, look, drift=(0.0, 0.0, 0.0), lens=None):
@@ -767,3 +788,52 @@ def export_markers(frames):
             d[o.name[3:]] = [round(p.x * W, 1), round((1 - p.y) * H, 1), p.z > 0]
         out[f] = d
     return out
+
+
+def text3d(name, body, loc_=(0, 0, 0), size=0.5, m=None, extrude=0.06, rot_=(math.radians(90), 0, 0)):
+    cu = bpy.data.curves.new(name, "FONT")
+    cu.body = body
+    cu.size = size
+    cu.extrude = extrude
+    cu.bevel_depth = 0.012
+    cu.align_x = "CENTER"
+    cu.align_y = "CENTER"
+    o = bpy.data.objects.new(name, cu)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = loc_
+    o.rotation_euler = rot_
+    if m is not None:
+        o.data.materials.append(m)
+    return o
+
+
+def ico_points(r, subdiv=3):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=r)
+    pts = [v.co.copy() for v in bm.verts]
+    bm.free()
+    return pts
+
+
+def discs(name, center, pts, r_disc, m, lift=0.002, segs=12):
+    """small flat discs lying on a sphere surface (dimples, scuffs)"""
+    bm = bmesh.new()
+    c = Vector(center)
+    for p in pts:
+        n = p.normalized()
+        q = n.to_track_quat("Z", "Y")
+        ring = []
+        for i in range(segs):
+            a = 2 * math.pi * i / segs
+            v = q @ Vector((r_disc * math.cos(a), r_disc * math.sin(a), 0))
+            ring.append(bm.verts.new(c + p + n * lift + v))
+        bm.faces.new(ring)
+    o = _new_mesh_obj(name, bm)
+    o.data.materials.append(m)
+    return o
+
+
+def pedestal(name, at=(0, 0, 0), r=0.75, h=0.8, color="#2A6FDB", top="#FFFFFF"):
+    base = cyl(name, r, h, (at[0], at[1], at[2] + h / 2), mat(name + "_m", color, 0.35, coat=0.5), bevel=0.04)
+    ring = cyl(name + "_top", r * 1.02, 0.06, (at[0], at[1], at[2] + h - 0.02), mat(name + "_t", top, 0.3, coat=0.5), bevel=0.02)
+    return [base, ring]

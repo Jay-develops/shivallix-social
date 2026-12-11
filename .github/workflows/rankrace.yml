@@ -1,0 +1,83 @@
+name: World to Scale ranking race
+
+# Renders a vertical ranking-race video from rankrace/topics/<topic>.json.
+# Runs on any change under rankrace/, or by hand with a topic name.
+# The video is attached to a GitHub Release and kept as a run artifact.
+on:
+  push:
+    paths:
+      - "rankrace/**"
+      - ".github/workflows/rankrace.yml"
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic file name in rankrace/topics (without .json). Empty = all topics changed in the last commit."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rankrace-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-inter > /dev/null
+          pip install --quiet pillow numpy
+
+      - name: Pick topics
+        id: pick
+        run: |
+          if [ -n "${{ github.event.inputs.topic }}" ]; then
+            T="${{ github.event.inputs.topic }}"
+          else
+            T=$(git diff --name-only HEAD~1 HEAD -- rankrace/topics/ | sed -n 's#rankrace/topics/\(.*\)\.json#\1#p' | tr '\n' ' ')
+            [ -z "$T" ] && T=$(ls rankrace/topics/*.json | xargs -n1 basename | sed 's/\.json$//' | tr '\n' ' ')
+          fi
+          echo "topics=$T" >> "$GITHUB_OUTPUT"
+          echo "Topics: $T"
+
+      - name: Fetch flags
+        run: |
+          mkdir -p flags
+          for T in ${{ steps.pick.outputs.topics }}; do
+            python3 -c "import json,sys; print('\n'.join(e['iso2'] for e in json.load(open('rankrace/topics/$T.json'))['entries'] if e.get('iso2')))"
+          done | sort -u | while read iso; do
+            [ -f "flags/$iso.png" ] || curl -sfL "https://flagcdn.com/w160/$iso.png" -o "flags/$iso.png" || echo "no flag for $iso"
+          done
+          ls flags | wc -l
+
+      - name: Render
+        run: |
+          mkdir -p out
+          for T in ${{ steps.pick.outputs.topics }}; do
+            python3 rankrace/rankrace.py "rankrace/topics/$T.json" "out/$T.mp4" --flags flags
+            ffprobe -v error -show_entries format=duration -of csv=p=0 "out/$T.mp4"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rankrace-videos
+          path: out/*.mp4
+          retention-days: 30
+
+      - name: Attach to a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="rankrace-$(date -u +%Y%m%d)-${{ github.run_number }}"
+          gh release create "$TAG" out/*.mp4 --target "${{ github.sha }}" \
+            --title "World to Scale ranking race ${{ github.run_number }}" \
+            --notes "Rendered from rankrace/topics on ${{ github.ref_name }}. Not posted anywhere." --prerelease

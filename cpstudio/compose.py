@@ -45,11 +45,23 @@ FONT_CAP = str(HERE / "fonts" / "Nunito.ttf")
 @lru_cache(None)
 def font(path, size, weight=None):
     f = ImageFont.truetype(path, size)
-    if weight:
+    try:
+        axes = f.get_variation_axes()
+    except Exception:
+        axes = []
+    if axes:
+        vals = []
+        for ax in axes:
+            nm = ax.get("name", b"")
+            nm = nm.decode() if isinstance(nm, bytes) else str(nm)
+            if nm.lower().startswith("weight"):
+                vals.append(min(ax["maximum"], max(ax["minimum"], weight or ax["maximum"])))
+            else:
+                vals.append(ax["default"])
         try:
-            f.set_variation_by_axes([weight])
-        except Exception:
-            pass
+            f.set_variation_by_axes(vals)
+        except Exception as ex:
+            print("font axes", path, ex)
     return f
 
 

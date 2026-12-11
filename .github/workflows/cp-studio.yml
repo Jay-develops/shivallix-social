@@ -25,6 +25,7 @@ jobs:
       chunks: ${{ steps.p.outputs.chunks }}
       mode: ${{ steps.p.outputs.mode }}
       stage: ${{ steps.p.outputs.stage }}
+      frames_run: ${{ steps.p.outputs.frames_run }}
       nchunks: ${{ steps.p.outputs.nchunks }}
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +41,7 @@ jobs:
           print("mode=" + r.get("mode", "preview"))
           print("stage=" + r.get("stage", "all"))
           print("nchunks=" + str(int(r.get("chunks", 8))))
+          print("frames_run=" + str(r.get("frames_run", "")))
           EOF
           cat "$GITHUB_OUTPUT"
 
@@ -179,9 +181,12 @@ jobs:
 
   compose:
     needs: [plan, render]
-    if: ${{ always() && needs.plan.outputs.stage == 'all' }}
+    if: ${{ always() && (needs.plan.outputs.stage == 'all' || needs.plan.outputs.stage == 'compose') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -199,9 +204,10 @@ jobs:
           for i in 1 2 3; do which ffmpeg >/dev/null && break; timeout 420 sudo apt-get install -y -qq --no-install-recommends ffmpeg || sleep 20; done
           pip install -q numpy pillow
           mkdir -p cpstudio/fonts
-          curl -sSL --retry 4 -o cpstudio/fonts/FredokaOne.ttf https://github.com/google/fonts/raw/main/ofl/fredokaone/FredokaOne-Regular.ttf
+          curl -sSL --retry 4 -o cpstudio/fonts/FredokaOne.ttf "https://github.com/google/fonts/raw/main/ofl/fredoka/Fredoka%5Bwdth,wght%5D.ttf"
           curl -sSL --retry 4 -o cpstudio/fonts/Nunito.ttf "https://github.com/google/fonts/raw/main/ofl/nunito/Nunito%5Bwght%5D.ttf"
-          ls -la cpstudio/fonts
+          ls -la cpstudio/fonts && file cpstudio/fonts/*
+          python -c "from PIL import ImageFont as F;[F.truetype('cpstudio/fonts/'+n,40) for n in ('FredokaOne.ttf','Nunito.ttf')];print('fonts ok')"
       - uses: actions/download-artifact@v4
         with:
           name: voice-${{ matrix.reel }}
@@ -211,6 +217,8 @@ jobs:
           pattern: frames-${{ matrix.reel }}-*
           path: cpstudio/out/${{ matrix.reel }}
           merge-multiple: true
+          run-id: ${{ needs.plan.outputs.frames_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Compose and check
         run: python cpstudio/compose.py ${{ matrix.reel }} ${{ needs.plan.outputs.mode }}
       - uses: actions/upload-artifact@v4
@@ -220,7 +228,7 @@ jobs:
 
   deliver:
     needs: [plan, compose]
-    if: ${{ always() && needs.plan.outputs.stage == 'all' }}
+    if: ${{ always() && (needs.plan.outputs.stage == 'all' || needs.plan.outputs.stage == 'compose') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -240,6 +248,8 @@ jobs:
         run: |
           sudo apt-get install -y -qq age >/dev/null
           mkdir -p cpstudio/delivery
+          shopt -s nullglob
+          git rm -q --ignore-unmatch "cpstudio/delivery/*.tar.age" >/dev/null 2>&1 || true
           for d in /tmp/reels/*/; do
             n=$(basename "$d")
             r=${n#reel-}; r=${r%-${{ needs.plan.outputs.mode }}}

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Build ranking-race topic files from free public data.
 
-  python build_topics.py local <data_dir> <topics_dir>   # population, gdp per person, solar, oil, electricity
-  python build_topics.py wb <topics_dir>                 # military spending, tourism (World Bank API)
+  python build_topics.py <data_dir> <topics_dir>
+  <data_dir> holds population.csv, gdp.csv (datasets/*) and owid-energy-data.csv.
+  Military spending comes from data/wb/, saved by the "Ranking race - World Bank data" workflow.
 
 Data used:
   datasets/population + datasets/gdp (World Bank mirrors on GitHub)
   owid/energy-data (Energy Institute + Ember via Our World in Data)
-  api.worldbank.org indicators MS.MIL.XPND.CD (SIPRI) and ST.INT.ARVL (UN Tourism)
+  World Bank indicator MS.MIL.XPND.CD (SIPRI)
 Every hook and closing line is checked against the data by check() below;
 the build fails if a claim is no longer true.
 """
-import csv, json, os, sys, urllib.request
+import csv, json, os, sys
 import pycountry
 
 ISO3 = {c.alpha_3: c for c in pycountry.countries}
@@ -173,45 +174,55 @@ def build_local(data, outdir):
     return topics
 
 
-def wb_api(indicator):
-    url = f"https://api.worldbank.org/v2/country/all/indicator/{indicator}?format=json&per_page=20000&date=1960:2025"
-    data = json.load(urllib.request.urlopen(url, timeout=120))[1]
+def wb_saved(path):
+    """Indicator rows saved by the 'Ranking race - World Bank data' workflow."""
     out, names = {}, {}
-    for r in data:
-        c = r["countryiso3code"]
-        if r["value"] is not None and c in ISO3:
-            out.setdefault(c, {})[int(r["date"])] = float(r["value"])
-            names[c] = r["country"]["value"]
+    for r in json.load(open(path)):
+        if r["c"] in ISO3:
+            out.setdefault(r["c"], {})[r["y"]] = float(r["v"])
+            names[r["c"]] = r["n"]
     return out, names
 
 
-def build_wb(outdir):
+def build_extra(data, wbdir):
     topics = {}
-    m, mn = wb_api("MS.MIL.XPND.CD")
-    y_last = max(y for d in m.values() for y in d)
-    years = list(range(1990, y_last + 1))
-    cfg = base(kicker=f"Military budgets · 1990 to {y_last}", title="Who spends the most on military?",
+    # 6. military spending (SIPRI via World Bank). Starts 1993: the Soviet Union is not in this data.
+    m, mn = wb_saved(os.path.join(wbdir, "MS.MIL.XPND.CD.json"))
+    years = list(range(1993, 2026))
+    cfg = base(kicker="Military budgets · 1993 to 2025", title="Who spends most on military?",
                subtitle="Military spending, current US$", unit_prefix="$",
                source="Source: SIPRI Military Expenditure Database via World Bank (MS.MIL.XPND.CD).",
-               hook="HOOK", closing="CLOSING", years=years, seconds_per_year=1.4,
-               auto_event_ranks=[2, 3], entries=make(m, mn, years))
+               hook="In 2000 China spent less than half of what Japan did on its military.",
+               closing="The US still spends more than China, Russia and Germany combined.",
+               years=years, seconds_per_year=1.45, auto_event_ranks=[2, 3], entries=make(m, mn, years))
+    d00 = dict((n, v) for v, n in ranked(cfg, 2000)); d25 = dict((n, v) for v, n in ranked(cfg, 2025))
+    check(cfg, [("China < half Japan 2000", d00["China"] < d00["Japan"] / 2),
+                ("US > CN+RU+DE 2025", d25["United States"] > d25["China"] + d25["Russia"] + d25["Germany"])])
     topics["military-spending"] = cfg
-    t, tn = wb_api("ST.INT.ARVL")
-    y_last = max(y for d in t.values() for y in d)
-    years = list(range(1995, y_last + 1))
-    cfg = base(kicker=f"Tourism · 1995 to {y_last}", title="Most visited countries",
-               subtitle="International tourist arrivals", unit_suffix="",
-               source="Source: UN Tourism via World Bank (ST.INT.ARVL).",
-               hook="HOOK", closing="CLOSING", years=years, seconds_per_year=1.6,
-               auto_event_ranks=[2], entries=make(t, tn, years))
-    topics["most-visited"] = cfg
+
+    # 7. nuclear power
+    years = list(range(1985, 2026))
+    nu, nn = owid(os.path.join(data, "owid-energy-data.csv"), "nuclear_electricity", 1985, 2025)
+    nu = {c: {y: v * 1e12 for y, v in d.items()} for c, d in nu.items()}
+    cfg = base(kicker="Nuclear power · 1985 to 2025", title="Who makes the most nuclear power?",
+               subtitle="Nuclear electricity per year", unit_suffix="Wh",
+               source="Source: Ember and Energy Institute via Our World in Data, nuclear electricity generation.",
+               hook="Japan was #3 in nuclear power. Then 2011 happened.",
+               closing="China went from almost nothing to #2. Will it catch the US?",
+               years=years, seconds_per_year=1.1, auto_event_ranks=[2, 3],
+               events={"2011": "2011: Fukushima disaster"}, entries=make(nu, nn, years))
+    r10, r13, r25 = ranked(cfg, 2010), ranked(cfg, 2013), ranked(cfg, 2025)
+    d85 = dict((n, v) for v, n in ranked(cfg, 1985))
+    check(cfg, [("Japan #3 2010", r10[2][1] == "Japan"), ("Japan out of top 10 2013", "Japan" not in [n for _, n in r13[:10]]),
+                ("China #2 2025", r25[1][1] == "China"), ("China tiny 1985", d85.get("China", 0) < 0.02 * d85["United States"])])
+    topics["nuclear-power"] = cfg
     return topics
 
 
 if __name__ == "__main__":
-    mode = sys.argv[1]
-    topics = build_local(sys.argv[2], sys.argv[3]) if mode == "local" else build_wb(sys.argv[2])
-    outdir = sys.argv[3] if mode == "local" else sys.argv[2]
+    data, outdir = sys.argv[1], sys.argv[2]
+    topics = build_local(data, outdir)
+    topics.update(build_extra(data, os.path.join(os.path.dirname(__file__), "wb")))
     os.makedirs(outdir, exist_ok=True)
     for k, cfg in topics.items():
         json.dump(cfg, open(os.path.join(outdir, k + ".json"), "w"), indent=1, ensure_ascii=False)

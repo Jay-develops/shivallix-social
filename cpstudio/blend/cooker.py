@@ -12,8 +12,8 @@ R90 = math.radians(90)
 def build(tl):
     f = tl.f
     rnd = random.Random(21)
-    L.world(L.hexc("#FFE7B3"), 0.5)
-    L.room("#FFE7B3", "#D9D2C5", wall_mat=L.checker_mat("kitchentiles", "#FFF1CC", "#FFE2A6", 12.0, 0.3),
+    L.world(L.hexc("#FFD98A"), 0.35)
+    L.room("#FFE7B3", "#D9D2C5", wall_mat=L.checker_mat("kitchentiles", "#FFD98A", "#FFCB66", 12.0, 0.3),
            floor_mat=L.checker_mat("kfloor", "#E7E1D6", "#CFC6B6", 8.0, 0.4))
     L.studio((0, 0, 1.3), 1000, 400, 650)
     L.camera(40)
@@ -80,7 +80,7 @@ def build(tl):
     cut = f("p01", 1.6)
     L.laser("laser", cut, (0, 0, B + 0.25), 0.75, 0.95, axis="y")
     L.loc(front, cut + 11, front.location.copy())
-    L.loc(front, cut + 24, front.location + Vector((0.1, -1.0, 0.35)))
+    L.loc(front, cut + 24, front.location + Vector((0.9, -0.35, 0.6)))
     L.rot(front, cut + 11, (0, 0, 0))
     L.rot(front, cut + 24, (math.radians(-25), 0, math.radians(15)))
     L.pop_out(front, cut + 26, 6)
@@ -89,7 +89,7 @@ def build(tl):
         L.visible(o, cut + 11)
     L.arms(ch, f("p01"), 20, 20)
     L.arms(ch, f("p01", 0.6), 20, 100)
-    L.cam(1, (-0.45, -3.5, 1.75), (-0.3, 0, 1.3), 40)
+    L.cam(1, (-0.55, -3.5, 1.75), (-0.4, 0, 1.3), 40)
     L.cam(f("p01", 1.2), (-0.15, -2.6, 1.65), (0.0, 0, 1.3))
     L.cam(f("p02") - 1, (0.0, -2.2, 1.6), (0.05, 0, 1.3))
 
@@ -116,6 +116,7 @@ def build(tl):
 
     # ---------------- p03: the weight holds it in
     wb = weight.location.copy()
+    L.loc(weight, 1, wb)
     L.loc(weight, f("p03"), wb + Vector((0, 0, 0.35)))
     L.loc(weight, f("p03", 0.35), wb)
     L.loc(weight, f("p03", 0.45), wb + Vector((0, 0, 0.02)))
@@ -124,14 +125,14 @@ def build(tl):
     L.cam(f("p04") - 1, (0.02, -1.15, B + 0.6), (0.0, 0, B + 0.5))
 
     # ---------------- p04: boils at about 120 degrees
-    TX = 0.75
-    glass = L.mat("thermoglass", "#E6F4FF", 0.05, coat=0.9, alpha=0.5)
+    TX = 0.6
+    glass = L.mat("thermoglass", "#E6F4FF", 0.05, coat=0.9, alpha=0.22)
     tg = L.capsule("thermo", 0.05, 0.6, (TX, -0.25, B + 0.45), glass)
     tb = L.sphere("thermobulb", 0.07, (TX, -0.25, B + 0.08), L.mat("thermored", "#FF2D3D", 0.2, coat=0.6, emit=0.6))
-    liquid = L.cyl("thermoliquid", 0.028, 0.6, (TX, -0.25, B + 0.45), L.mat("thermored", "#FF2D3D", 0.2, coat=0.6, emit=0.6))
+    liquid = L.cyl("thermoliquid", 0.036, 0.6, (TX, -0.25, B + 0.45), L.mat("thermored", "#FF2D3D", 0.2, coat=0.6, emit=0.6))
     lbl = L.mat("thermolabel", "#333344", 0.4)
-    t100 = L.text3d("t100", "100", (TX + 0.2, -0.25, B + 0.42), 0.09, lbl, 0.01)
-    t120 = L.text3d("t120", "120", (TX + 0.22, -0.25, B + 0.62), 0.13, L.mat("t120", "#FF2D3D", 0.3, emit=1.5), 0.015)
+    t100 = L.text3d("t100", "100", (TX + 0.16, -0.25, B + 0.42), 0.09, lbl, 0.01)
+    t120 = L.text3d("t120", "120", (TX + 0.18, -0.25, B + 0.62), 0.12, L.mat("t120", "#FF2D3D", 0.3, emit=1.5), 0.015)
     thermo = [tg, tb, liquid, t100, t120]
     for o in thermo[:4]:
         L.visible(o, f("p04"), f("p05"))
@@ -150,8 +151,8 @@ def build(tl):
     L.cam(f("p05") - 1, (0.42, -2.0, 1.48), (0.42, 0, 1.35))
 
     # ---------------- p05: that's why dal cooks so fast
-    bowl = L.join("bowl", [L.cyl("bowlb", 0.2, 0.12, (TX, -0.3, Z0 + 0.1), L.mat("bowlsteel", "#D5DAE1", 0.2, metal=1.0), r2=0.13),
-                           L.cyl("bowldal", 0.185, 0.02, (TX, -0.3, Z0 + 0.15), L.mat("dalfood", "#F2B705", 0.45, coat=0.3))])
+    bowl = L.join("bowl", [L.cyl("bowlb", 0.13, 0.12, (TX, -0.3, Z0 + 0.1), L.mat("bowlsteel", "#D5DAE1", 0.2, metal=1.0), r2=0.2),
+                           L.cyl("bowldal", 0.19, 0.02, (TX, -0.3, Z0 + 0.165), L.mat("dalfood", "#F2B705", 0.45, coat=0.3))])
     L.pop_in(bowl, f("p05", 0.5), dur=8)
     L.visible(bowl, f("p05"), f("p06"))
     L.visible(bowl, f("p09"))

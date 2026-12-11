@@ -10,14 +10,14 @@ import lib as L
 def build(tl):
     f = tl.f
     rnd = random.Random(7)
-    L.world(L.hexc("#BFE6FF"), 0.5)
-    L.room("#BFE6FF", "#DADDE3", wall_mat=L.checker_mat("tiles", "#CDEBFF", "#B4DCF7", 14.0, 0.3),
-           floor_mat=L.checker_mat("floortiles", "#E9ECF1", "#C9CED8", 10.0, 0.35))
+    L.world(L.hexc("#9FD5F5"), 0.35)
+    L.room("#9FD5F5", "#B8BFCB", wall_mat=L.checker_mat("tiles", "#8FCDF3", "#7BBFEA", 14.0, 0.3),
+           floor_mat=L.checker_mat("floortiles", "#C9CED8", "#A9B0BD", 10.0, 0.35))
     L.studio((0.1, 0, 0.8), 900, 380, 600)
     L.camera(40)
 
     # ---------------- the toilet (side view: bowl to the left, tank to the right)
-    cer = L.mat("ceramic", "#FBFBFA", 0.18, coat=0.7)
+    cer = L.mat("ceramic", "#ECEBE6", 0.2, coat=0.6)
     capm = L.mat("ceramic_cut", "#DCD6CA", 0.6, coat=0)
     parts = [
         L.box("tbase", (0.34, 0.36, 0.34), (0.02, 0, 0.17), cer, bevel=0.05),
@@ -40,7 +40,7 @@ def build(tl):
     cut = f("t01", 2.0)
     L.laser("laser", cut, (0.12, 0, 0.66), 1.4, 1.1, axis="y")
     L.loc(front, cut + 11, front.location.copy())
-    L.loc(front, cut + 24, front.location + Vector((0, -0.9, 0.35)))
+    L.loc(front, cut + 24, front.location + Vector((-0.9, -0.35, 0.6)))
     L.rot(front, cut + 11, (0, 0, 0))
     L.rot(front, cut + 24, (math.radians(-25), 0, math.radians(12)))
     L.pop_out(front, cut + 26, 6)
@@ -50,7 +50,7 @@ def build(tl):
     L.jump(ch, cut + 8, 0.2, 12)
     L.mouth(ch, cut + 8, True)
     L.arms(ch, f("t02"), 20, 20)
-    L.cam(1, (-0.5, -3.6, 1.15), (-0.2, 0, 0.75), 40)
+    L.cam(1, (-0.55, -3.6, 1.15), (-0.35, 0, 0.75), 40)
     L.cam(cut, (-0.35, -3.2, 1.05), (-0.15, 0, 0.7))
     L.cam(f("t02") - 1, (-0.2, -2.9, 1.0), (0.0, 0, 0.7))
 

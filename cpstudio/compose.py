@@ -358,7 +358,7 @@ def build_video(path, crf, preset):
         else:
             im = Image.open(p).convert("RGB")
             if im.size != (W, H):
-                im = im.resize((W, H), Image.BILINEAR)
+                im = im.resize((W, H), Image.LANCZOS)
             last = im
         im = overlay(im.convert("RGBA"), f).convert("RGB")
         pr.stdin.write(im.tobytes())

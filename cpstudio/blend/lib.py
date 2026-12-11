@@ -79,7 +79,7 @@ def setup(scale=1.0, samples=24, step=1):
     sc.render.film_transparent = False
     sc.view_settings.view_transform = "Standard"
     sc.view_settings.look = "None"
-    sc.view_settings.exposure = 0.0
+    sc.view_settings.exposure = -0.45
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGB"
     sc.render.image_settings.compression = 15
@@ -579,6 +579,7 @@ def light_key(lo, frame, power):
 
 def studio(center=(0, 0, 1.2), key_power=900, fill=350, rim=500):
     cx, cy, cz = center
+    key_power, fill, rim = key_power * 0.65, fill * 0.65, rim * 0.65
     area("Key", (cx - 3.0, cy - 4.0, cz + 4.0), center, key_power, 4.0)
     area("Fill", (cx + 4.0, cy - 3.0, cz + 1.5), center, fill, 5.0, (0.9, 0.95, 1.0))
     area("Rim", (cx + 1.0, cy + 3.5, cz + 3.5), center, rim, 3.0, (1.0, 0.95, 0.9))
@@ -592,36 +593,35 @@ def room(wall, floor, wall_mat=None, floor_mat=None, y=4.0, width=30):
 
 # ---------------------------------------------------------------- narrator
 def character(name, at=(0, 0, 0), shirt="#F5B21B", pants="#2453C8", skin="#F2D3B3", hair="#2A1A14", scale=1.0):
-    """the round toy narrator. Returns dict with root, head, arm pivots, mouth."""
+    """the round toy narrator, built around its own root. Returns dict with root, head, arm pivots, mouth."""
     root = empty(name, at)
     ms, mp, mk, mh = mat("shirt_" + shirt, shirt, 0.3, coat=0.5), mat("pants_" + pants, pants, 0.35, coat=0.4), \
         mat("skin", skin, 0.45, coat=0.2), mat("hair", hair, 0.35, coat=0.6)
     black = mat("eye", "#111111", 0.2, coat=0.8)
     red = mat("nose", "#E02020", 0.25, coat=0.6)
-    parts = []
+
+    def put(o, par):
+        o.parent = par
+        return o
+
     for sx in (-0.11, 0.11):
-        parts.append(capsule(name + "_leg", 0.075, 0.42, (sx, 0, 0.29), mp))
-    body = capsule(name + "_body", 0.2, 0.36, (0, 0, 0.88), ms)
-    head = sphere(name + "_head", 0.2, (0, 0, 1.42), mk)
-    hairc = sphere(name + "_hair", 0.205, (0, 0.02, 1.47), mh, (1, 1, 0.75))
-    eyes = [sphere(name + "_eye", 0.028, (sx, -0.185, 1.45), black) for sx in (-0.07, 0.07)]
-    nose = sphere(name + "_nose", 0.035, (0, -0.2, 1.39), red)
-    mouth = sphere(name + "_mouth", 0.03, (0, -0.19, 1.31), black, (1.0, 0.5, 0.3))
-    arms = []
+        put(capsule(name + "_leg", 0.075, 0.42, (sx, 0, 0.29), mp), root)
+    put(capsule(name + "_body", 0.2, 0.36, (0, 0, 0.88), ms), root)
+    hp = put(empty(name + "_headpiv", (0, 0, 1.2)), root)
+    HZ = 1.2
+    put(sphere(name + "_head", 0.2, (0, 0, 1.42 - HZ), mk), hp)
+    put(sphere(name + "_hair", 0.205, (0, 0.02, 1.47 - HZ), mh, (1, 1, 0.75)), hp)
+    for sx in (-0.07, 0.07):
+        put(sphere(name + "_eye", 0.028, (sx, -0.185, 1.45 - HZ), black), hp)
+    put(sphere(name + "_nose", 0.035, (0, -0.2, 1.39 - HZ), red), hp)
+    mouth = put(sphere(name + "_mouth", 0.03, (0, -0.19, 1.31 - HZ), black, (1.0, 0.5, 0.3)), hp)
+    arms_ = []
     for side, sx in (("L", -0.24), ("R", 0.24)):
-        piv = empty(f"{name}_arm{side}", (sx, 0, 1.1))
-        a = capsule(f"{name}_arm{side}_m", 0.06, 0.38, (sx, 0, 0.84), ms)
-        parent(a, piv)
-        arms.append(piv)
-        parent(piv, root)
-    for p in parts + [body, head, hairc, nose, mouth] + eyes:
-        parent(p, root)
-    hp = empty(name + "_headpiv", (0, 0, 1.2))
-    parent(hp, root)
-    for p in [head, hairc, nose, mouth] + eyes:
-        parent(p, hp)
+        piv = put(empty(f"{name}_arm{side}", (sx, 0, 1.1)), root)
+        put(capsule(f"{name}_arm{side}_m", 0.06, 0.38, (0, 0, 0.84 - 1.1), ms), piv)
+        arms_.append(piv)
     root.scale = (scale, scale, scale)
-    return {"root": root, "armL": arms[0], "armR": arms[1], "mouth": mouth, "head": hp}
+    return {"root": root, "armL": arms_[0], "armR": arms_[1], "mouth": mouth, "head": hp}
 
 
 def arms(ch, frame, left, right):
@@ -674,10 +674,10 @@ def laser(name, frame, center, height, depth, axis="x", dur=10, color="#FF2E9A")
     scl(sheet, frame + dur + 12, (0.001, 1, 1.0))
     edge = point(name + "_glow", (cx, cy - 0.4, top), 0.0, hexc(color)[:3], 0.05)
     light_key(edge, frame - 1, 0.0)
-    light_key(edge, frame + 2, 120.0)
+    light_key(edge, frame + 2, 45.0)
     loc(edge, frame, (cx, cy - 0.4, top))
     loc(edge, frame + dur, (cx, cy - 0.4, cz - height / 2))
-    light_key(edge, frame + dur + 4, 120.0)
+    light_key(edge, frame + dur + 4, 45.0)
     light_key(edge, frame + dur + 12, 0.0)
     visible(sheet, frame, frame + dur + 13)
     return sheet

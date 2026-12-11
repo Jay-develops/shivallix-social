@@ -136,9 +136,9 @@ jobs:
 
   render:
     needs: [plan, voice]
-    if: ${{ needs.plan.outputs.stage == 'all' }}
+    if: ${{ needs.plan.outputs.stage == 'all' || needs.plan.outputs.stage == 'stills' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 340
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -178,6 +178,53 @@ jobs:
             cpstudio/out/${{ matrix.reel }}/frames
             cpstudio/out/${{ matrix.reel }}/markers_*.json
           retention-days: 3
+
+  stills:
+    needs: [plan, render]
+    if: ${{ always() && needs.plan.outputs.stage == 'stills' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: /tmp/frames
+      - name: Contact sheets, encrypt and commit
+        run: |
+          sudo apt-get install -y -qq age >/dev/null
+          pip install -q pillow
+          mkdir -p /tmp/sheets cpstudio/delivery
+          python3 - <<'PY'
+          import glob, os, re
+          from PIL import Image, ImageDraw
+          reels = {}
+          for p in glob.glob('/tmp/frames/frames-*/frames/f_*.png'):
+              r = re.match(r'/tmp/frames/frames-(.+)-\d+/', p).group(1)
+              reels.setdefault(r, []).append(p)
+          for r, ps in reels.items():
+              ps.sort(key=lambda p: int(re.search(r'f_(\d+)', p).group(1)))
+              tw, th, cols = 270, 480, 8
+              rows = -(-len(ps) // cols)
+              sheet = Image.new('RGB', (cols * tw, rows * (th + 24)), 'white')
+              d = ImageDraw.Draw(sheet)
+              for i, p in enumerate(ps):
+                  im = Image.open(p).convert('RGB').resize((tw, th))
+                  x, y = (i % cols) * tw, (i // cols) * (th + 24)
+                  sheet.paste(im, (x, y + 24))
+                  d.text((x + 4, y + 4), os.path.basename(p), fill='black')
+              sheet.save(f'/tmp/sheets/{r}-stills.jpg', quality=85)
+              print(r, len(ps))
+          PY
+          git rm -q --ignore-unmatch cpstudio/delivery/stills.tar.age >/dev/null 2>&1 || true
+          tar -C /tmp/sheets -cf - . | age -R cpstudio/delivery.pub -o cpstudio/delivery/stills.tar.age
+          git config user.name "cp-studio" && git config user.email "actions@users.noreply.github.com"
+          git add cpstudio/delivery
+          git commit -m "CuriosityPop studio: stills (encrypted)" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q origin ${{ github.ref_name }} && git push -q origin HEAD:${{ github.ref_name }} && break; sleep 5; done
 
   compose:
     needs: [plan, render]

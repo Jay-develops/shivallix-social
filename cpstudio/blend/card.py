@@ -33,8 +33,8 @@ def battery_x(name, at):
 
 def build(tl):
     f = tl.f
-    L.world(L.hexc("#D6F5E3"), 0.5)
-    L.room("#D6F5E3", "#BFD9CC", wall_mat=L.checker_mat("mint", "#DDF8E8", "#CBEFD9", 10.0, 0.35))
+    L.world(L.hexc("#BDEBD2"), 0.35)
+    L.room("#D6F5E3", "#BFD9CC", wall_mat=L.checker_mat("mint", "#B5E8CC", "#9FDDBC", 10.0, 0.35))
     L.studio((0, 0, 1.3), 1000, 400, 650)
     L.studio((1.6, 0, 1.1), 600, 250, 400)
     L.camera(40)
@@ -86,7 +86,7 @@ def build(tl):
     L.jump(ch, f("b01", 1.5), 0.2, 12)
     L.mouth(ch, f("b01", 1.5), True)
     L.arms(ch, f("b02"), 20, 20)
-    L.cam(1, (-0.3, -3.4, 1.5), (-0.2, 0, 1.3), 40)
+    L.cam(1, (-0.4, -3.4, 1.5), (-0.3, 0, 1.3), 40)
     L.cam(f("b02") - 1, (-0.15, -3.0, 1.45), (-0.1, 0, 1.3))
 
     # ---------------- b02: slice it open, here's the chip
@@ -95,7 +95,7 @@ def build(tl):
     for o in inside:
         L.visible(o, sl + 11)
     L.loc(front, sl + 11, front.location.copy())
-    L.loc(front, sl + 24, front.location + Vector((0.1, -0.9, 0.35)))
+    L.loc(front, sl + 24, front.location + Vector((0.9, -0.3, 0.7)))
     L.rot(front, sl + 11, (0, 0, 0))
     L.rot(front, sl + 24, (math.radians(-30), 0, math.radians(15)))
     L.pop_out(front, sl + 26, 6)

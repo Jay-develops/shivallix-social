@@ -32,7 +32,7 @@ def tag_body(name, T, r=0.16, depth=0.1):
 
 def build(tl):
     f = tl.f
-    L.world(L.hexc("#E9D8FF"), 0.5)
+    L.world(L.hexc("#E9D8FF"), 0.35)
     L.room("#E9D8FF", "#C99B6D", floor_mat=L.stripes_mat("wood", "#C99B6D", "#B9895B", 6.0))
     L.studio((0, 0, 1.1), 900, 380, 600)
     L.studio((8, 0, 1.0), 700, 300, 500)
@@ -93,7 +93,7 @@ def build(tl):
         for i in range(n):
             p = (T.x + rnd.uniform(-spread, spread) * 0.8, -0.03 - 0.002 * i, T.z + rnd.uniform(-spread, spread * 0.7))
             r = rnd.uniform(0.04, 0.1)
-            o = L.cyl(f"{tag}{i}", r, 0.004, p, splat_m, (R90, 0, rnd.uniform(0, 3)), 24)
+            o = L.cyl(f"{tag}{i}", r, 0.004, p, splat_m, (R90, rnd.uniform(0, 3), 0), 24)
             o.scale = (rnd.uniform(0.8, 1.4), 1, rnd.uniform(0.6, 1.0))
             L.pop_in(o, f0 + 2 * i, dur=6)
             L.visible(o, f0, f1)
@@ -115,7 +115,7 @@ def build(tl):
     L.visible(tb_front, f("i02"), sl + 30)
     L.laser("laser", sl, (T.x, T.y, T.z), 0.4, 0.4, axis="y")
     L.loc(tb_front, sl + 11, tb_front.location.copy())
-    L.loc(tb_front, sl + 24, tb_front.location + Vector((0.05, -0.45, 0.15)))
+    L.loc(tb_front, sl + 24, tb_front.location + Vector((0.45, -0.15, 0.4)))
     L.rot(tb_front, sl + 11, (0, 0, 0))
     L.rot(tb_front, sl + 24, (math.radians(-40), 0, math.radians(20)))
     L.pop_out(tb_front, sl + 24, 6)

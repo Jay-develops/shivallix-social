@@ -137,7 +137,7 @@ def build(tl):
     L.cam(f("g05"), (0.2, -3.0, 1.35), (C.x - 0.1, 0, C.z))
 
     # ---------------- g05: rubber core wrapped in rubber thread
-    shell_m = L.mat("shell", "#F7F7F4", 0.25, coat=0.6)
+    shell_m = L.mat("shell", "#E6E6E0", 0.3, coat=0.5)
     sh = L.sphere("haskell", 0.33, C, shell_m)
     sa, sb = L.split(sh, C, (1, 0, 0), L.mat("shellcut", "#E9E3D2", 0.6, coat=0))
     hl = f("g05", 0.35)
@@ -168,7 +168,7 @@ def build(tl):
     # ---------------- g06: nicked balls fly better
     nb = L.sphere("nicked", 0.33, C, shell_m)
     scuffs = L.discs("scuffs", (0, 0, 0), [p for p in L.ico_points(0.33, 2) if rnd.random() < 0.12], 0.035,
-                     L.mat("scuff", "#7C7C86", 0.8, coat=0))
+                     L.mat("scuff", "#5E5E68", 0.8, coat=0))
     scuffs.location = C
     nick = L.join("nickball", [nb])
     L.pop_in(nick, f("g06"), dur=6)
@@ -190,7 +190,7 @@ def build(tl):
     groups = [[], [], [], []]
     for p in pts:
         groups[min(3, int((p.z + 0.33) / 0.66 * 4))].append(p)
-    dm = L.mat("dimple", "#C9CCD6", 0.5, coat=0.2)
+    dm = L.mat("dimple", "#8D93A3", 0.55, coat=0.1)
     dobjs = []
     for g, ps in enumerate(groups):
         o = L.discs(f"dimples{g}", (0, 0, 0), ps, 0.022, dm)

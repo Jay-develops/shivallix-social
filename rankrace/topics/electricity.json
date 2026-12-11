@@ -59,6 +59,7 @@
   2025
  ],
  "seconds_per_year": 1.1,
+ "auto_event_hold_years": 3,
  "entries": [
   {
    "name": "Brazil",

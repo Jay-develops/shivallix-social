@@ -129,7 +129,7 @@ def build_local(data, outdir):
                source="Source: Ember and Energy Institute via Our World in Data, solar electricity generation.",
                hook="In 2010 China wasn't even in the top 5 for solar.",
                closing="Now China makes more solar power than the next 9 countries combined.",
-               years=years, seconds_per_year=2.2, intro_seconds=2.8, entries=make(s, sn, years))
+               years=years, seconds_per_year=2.2, intro_seconds=2.8, auto_event_hold_years=3, entries=make(s, sn, years))
     # fmt() shows kWh*1e9 as e.g. 1.2T -> use unit "Wh" with value in kWh*1000? keep simple: store Wh
     for e in cfg["entries"]:
         e["values"] = {y: v * 1000 for y, v in e["values"].items()}
@@ -164,7 +164,7 @@ def build_local(data, outdir):
                source="Source: Ember and Energy Institute via Our World in Data, electricity generation.",
                hook="In 1985 the US made 6 times more electricity than China.",
                closing="Today China makes more than the US, India and Russia combined.",
-               years=years, seconds_per_year=1.1, auto_event_ranks=[2, 3], entries=make(el, en, years))
+               years=years, seconds_per_year=1.1, auto_event_ranks=[2, 3], auto_event_hold_years=3, entries=make(el, en, years))
     d85 = dict((n, v) for v, n in ranked(cfg, 1985))
     r25 = ranked(cfg, 2025)
     d25 = dict((n, v) for v, n in r25)

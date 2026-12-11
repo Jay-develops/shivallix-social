@@ -58,7 +58,11 @@ def ease(t):
 
 def fmt(v, unit, prefix=""):
     a = abs(v)
-    if a >= 1e12:
+    if a >= 1e15:
+        s = f"{v/1e12:,.0f}T"
+    elif a >= 1e14:
+        s = f"{v/1e12:.0f}T"
+    elif a >= 1e12:
         s = f"{v/1e12:.1f}T"
     elif a >= 1e9:
         s = f"{v/1e9:.0f}B" if a >= 1e11 else f"{v/1e9:.1f}B"

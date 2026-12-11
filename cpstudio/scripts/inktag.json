@@ -1,0 +1,197 @@
+{
+ "title": "Why you can't rip off a shop's ink tag",
+ "music": {
+  "key": 64,
+  "bpm": 116
+ },
+ "lines": [
+  {
+   "id": "i01",
+   "say": "Rip this tag off, and it ruins the shirt you just stole.",
+   "head": "RUINED!",
+   "hc": "red",
+   "kw": [
+    "ruins"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "shatter",
+     1.0
+    ],
+    [
+     "splash",
+     1.2
+    ]
+   ],
+   "pause": 0.2,
+   "exaggeration": 0.8,
+   "cfg": 0.3
+  },
+  {
+   "id": "i02",
+   "say": "Slice it open. Tiny glass vials of ink, hiding under thick plastic.",
+   "head": "INK INSIDE",
+   "hc": "yellow",
+   "kw": [
+    "glass",
+    "ink"
+   ],
+   "ann": [
+    [
+     "circle",
+     "vial"
+    ]
+   ],
+   "sfx": [
+    [
+     "laser",
+     0.2
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "i03",
+   "say": "Next to them, a little antenna, called a resonator.",
+   "head": "ANTENNA",
+   "hc": "white",
+   "kw": [
+    "antenna"
+   ],
+   "ann": [
+    [
+     "arrow",
+     "coil",
+     "RESONATOR"
+    ]
+   ],
+   "sfx": [
+    [
+     "pop",
+     0.6
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "i04",
+   "say": "The gates at the door keep sending out radio pulses.",
+   "head": "RADIO PULSES",
+   "hc": "green",
+   "kw": [
+    "radio",
+    "pulses"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "pulse",
+     0.3
+    ],
+    [
+     "pulse",
+     1.1
+    ],
+    [
+     "pulse",
+     1.9
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "i05",
+   "say": "The tag echoes them back, and the alarm goes off.",
+   "head": "BEEP BEEP!",
+   "hc": "red",
+   "kw": [
+    "alarm"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "alarm",
+     1.4
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "i06",
+   "say": "Force it open, and the vials shatter.",
+   "head": "SHATTER!",
+   "hc": "yellow",
+   "kw": [
+    "shatter"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "shatter",
+     1.1
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "i07",
+   "say": "Permanent ink, all over the clothes.",
+   "head": "PERMANENT",
+   "hc": "red",
+   "kw": [
+    "permanent"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "splash",
+     0.2
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "i08",
+   "say": "Only the shop's own tool can open the lock inside.",
+   "head": "LOCKED",
+   "hc": "yellow",
+   "kw": [
+    "lock"
+   ],
+   "ann": [
+    [
+     "circle",
+     "pin"
+    ]
+   ],
+   "sfx": [
+    [
+     "click",
+     0.8
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "i09",
+   "say": "Has the alarm ever gone off on you by mistake?",
+   "head": "BY MISTAKE?",
+   "hc": "white",
+   "kw": [
+    "mistake"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "alarm",
+     0.1
+    ]
+   ],
+   "pause": 0.0,
+   "exaggeration": 0.8,
+   "cfg": 0.3
+  }
+ ],
+ "id": "inktag"
+}

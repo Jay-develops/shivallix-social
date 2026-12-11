@@ -1,0 +1,193 @@
+{
+ "title": "The part of your pressure cooker built to melt",
+ "music": {
+  "key": 65,
+  "bpm": 114
+ },
+ "lines": [
+  {
+   "id": "p01",
+   "say": "There's a part in your pressure cooker that's built to melt.",
+   "head": "BUILT TO MELT",
+   "hc": "yellow",
+   "kw": [
+    "melt"
+   ],
+   "ann": [
+    [
+     "circle",
+     "plug"
+    ]
+   ],
+   "sfx": [
+    [
+     "laser",
+     1.6
+    ]
+   ],
+   "pause": 0.2,
+   "exaggeration": 0.8,
+   "cfg": 0.3
+  },
+  {
+   "id": "p02",
+   "say": "Lock the lid, and the steam has nowhere to go.",
+   "head": "TRAPPED STEAM",
+   "hc": "white",
+   "kw": [
+    "steam"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "click",
+     0.3
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "p03",
+   "say": "The weight on top holds the pressure in.",
+   "head": "THE WEIGHT",
+   "hc": "yellow",
+   "kw": [
+    "weight"
+   ],
+   "ann": [
+    [
+     "arrow",
+     "weight",
+     "HOLDS IT IN"
+    ]
+   ],
+   "sfx": [
+    [
+     "pop",
+     0.4
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "p04",
+   "say": "So the water boils at about a hundred and twenty degrees, not one hundred.",
+   "head": "120\u00b0C",
+   "hc": "red",
+   "kw": [
+    "hundred",
+    "twenty"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "ding",
+     2.4
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "p05",
+   "say": "That's why your dal cooks so fast.",
+   "head": "SUPER FAST",
+   "hc": "green",
+   "kw": [
+    "dal",
+    "fast"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "pop",
+     0.6
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "p06",
+   "say": "Too much pressure lifts the weight. Whistle!",
+   "head": "WHISTLE!",
+   "hc": "yellow",
+   "kw": [
+    "whistle"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "whistle",
+     1.0
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "p07",
+   "say": "But if the vent gets blocked, or the cooker boils dry,",
+   "head": "BLOCKED...",
+   "hc": "red",
+   "kw": [
+    "blocked",
+    "dry"
+   ],
+   "ann": [
+    [
+     "circle",
+     "vent"
+    ]
+   ],
+   "sfx": [
+    [
+     "thud",
+     0.5
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "p08",
+   "say": "this little plug melts, and lets the steam out safely.",
+   "head": "IT MELTS!",
+   "hc": "yellow",
+   "kw": [
+    "melts",
+    "safely"
+   ],
+   "ann": [
+    [
+     "arrow",
+     "plug",
+     "SAFETY PLUG"
+    ]
+   ],
+   "sfx": [
+    [
+     "hiss",
+     0.6
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "p09",
+   "say": "How many whistles does your dal need?",
+   "head": "HOW MANY?",
+   "hc": "white",
+   "kw": [
+    "whistles"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "whistle",
+     0.2
+    ]
+   ],
+   "pause": 0.0,
+   "exaggeration": 0.8,
+   "cfg": 0.3
+  }
+ ],
+ "id": "cooker"
+}

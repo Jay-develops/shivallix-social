@@ -1,0 +1,42 @@
+"""Render one chunk of one reel.  blender -b -P cpstudio/blend/render.py -- <reel> <chunk> <nchunks> <mode>
+mode: final (1080x1920, every frame) or preview (half size, every 2nd frame, few samples)."""
+import importlib
+import json
+import sys
+from pathlib import Path
+
+import bpy
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import lib  # noqa: E402
+
+reel, chunk, nchunks, mode = sys.argv[sys.argv.index("--") + 1:][:4]
+chunk, nchunks = int(chunk), int(nchunks)
+OUT = HERE.parent / "out" / reel
+timing = json.loads((OUT / "timing.json").read_text())
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+preview = mode == "preview"
+lib.setup(scale=0.5 if preview else 1.0, samples=8 if preview else 28, step=2 if preview else 1)
+tl = lib.Timeline(timing)
+scene_mod = importlib.import_module(reel)
+scene_mod.build(tl)
+
+total = tl.frames
+sc = bpy.context.scene
+sc.frame_start, sc.frame_end = 1, total
+per = -(-total // nchunks)
+a = 1 + chunk * per
+b = min(total, a + per - 1)
+step = 2 if preview else 1
+frames = [f for f in range(a, b + 1) if (f - 1) % step == 0]
+fdir = OUT / "frames"
+fdir.mkdir(parents=True, exist_ok=True)
+(OUT / f"markers_{chunk:02d}.json").write_text(json.dumps(lib.export_markers(frames)))
+print(f"{reel} chunk {chunk}/{nchunks}: frames {a}-{b} of {total}", flush=True)
+for f in frames:
+    sc.frame_set(f)
+    sc.render.filepath = str(fdir / f"f_{f:05d}.png")
+    bpy.ops.render.render(write_still=True)
+    print("frame", f, flush=True)

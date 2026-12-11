@@ -1,0 +1,183 @@
+name: CuriosityPop studio
+
+# Makes CuriosityPop reels from cpstudio/scripts/<reel>.json: voice -> 3D render (Blender, split in chunks) ->
+# captions, music and checks. cpstudio/run.json says which reels, which stage and preview or final.
+# Nothing is posted or scheduled from here: the finished files are downloadable artifacts.
+on:
+  push:
+    branches: [claude/project-thread-bwxz2i]
+    paths: ["cpstudio/**", ".github/workflows/cp-studio.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cp-studio
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      reels: ${{ steps.p.outputs.reels }}
+      chunks: ${{ steps.p.outputs.chunks }}
+      mode: ${{ steps.p.outputs.mode }}
+      stage: ${{ steps.p.outputs.stage }}
+      nchunks: ${{ steps.p.outputs.nchunks }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: cpstudio/run.json
+      - id: p
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          r = json.load(open("cpstudio/run.json"))
+          print("reels=" + json.dumps(r["reels"]))
+          print("chunks=" + json.dumps(list(range(int(r.get("chunks", 8))))))
+          print("mode=" + r.get("mode", "preview"))
+          print("stage=" + r.get("stage", "all"))
+          print("nchunks=" + str(int(r.get("chunks", 8))))
+          EOF
+          cat "$GITHUB_OUTPUT"
+
+  voice:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        reel: ${{ fromJSON(needs.plan.outputs.reels) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: cpstudio/out/${{ matrix.reel }}/voice
+          key: voice-v3-${{ matrix.reel }}-${{ hashFiles(format('cpstudio/scripts/{0}.json', matrix.reel), 'cpstudio/voice.py') }}
+      - name: Tools
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          timeout 120 sudo apt-get update -qq || true
+          for i in 1 2 3; do which ffmpeg >/dev/null && break; timeout 420 sudo apt-get install -y -qq --no-install-recommends ffmpeg espeak-ng || sleep 20; done
+          python -m venv /tmp/v
+          /tmp/v/bin/pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          /tmp/v/bin/pip install -q chatterbox-tts faster-whisper soundfile numpy
+          /tmp/v/bin/pip install -q demucs || echo "demucs not installed"
+      - name: Channel voice reference
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/ref
+          ffmpeg -v error -y -ss 0.4 -t 14 -i content/media/curiositypop-02-elevator/reel.mp4 -vn -ac 2 -ar 44100 /tmp/ref/mix.wav
+          if /tmp/v/bin/python -m demucs --two-stems=vocals -n htdemucs -o /tmp/ref/sep /tmp/ref/mix.wav; then
+            ffmpeg -v error -y -i /tmp/ref/sep/htdemucs/mix/vocals.wav -ac 1 -ar 24000 /tmp/ref/ref.wav && echo "REF=vocals" >> $GITHUB_ENV
+          else
+            ffmpeg -v error -y -i /tmp/ref/mix.wav -ac 1 -ar 24000 /tmp/ref/ref.wav && echo "REF=mix" >> $GITHUB_ENV
+          fi
+      - name: Voice
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          if ! /tmp/v/bin/python cpstudio/voice.py ${{ matrix.reel }} chatterbox /tmp/ref/ref.wav; then
+            /tmp/v/bin/pip install -q "kokoro>=0.9.4"
+            /tmp/v/bin/python cpstudio/voice.py ${{ matrix.reel }} kokoro
+          fi
+          mkdir -p cpstudio/out/${{ matrix.reel }}/voice
+          mv cpstudio/out/${{ matrix.reel }}/voice.wav cpstudio/out/${{ matrix.reel }}/timing.json cpstudio/out/${{ matrix.reel }}/voice/
+          cp /tmp/ref/ref.wav cpstudio/out/${{ matrix.reel }}/voice/ref.wav
+          echo "${REF:-none}" > cpstudio/out/${{ matrix.reel }}/voice/ref.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-${{ matrix.reel }}
+          path: cpstudio/out/${{ matrix.reel }}/voice
+
+  render:
+    needs: [plan, voice]
+    if: ${{ needs.plan.outputs.stage != 'voice' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        reel: ${{ fromJSON(needs.plan.outputs.reels) }}
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: cpstudio
+      - id: bcache
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-4.2.3
+      - name: Blender
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 >/dev/null || true
+          if [ ! -x ~/blender/blender ]; then
+            curl -sSL --retry 4 -o /tmp/b.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+            mkdir -p ~/blender && tar -xf /tmp/b.tar.xz -C ~/blender --strip-components=1
+          fi
+          ~/blender/blender --version | head -1
+      - uses: actions/download-artifact@v4
+        with:
+          name: voice-${{ matrix.reel }}
+          path: cpstudio/out/${{ matrix.reel }}
+      - name: Render
+        run: |
+          ~/blender/blender -b --factory-startup -noaudio -P cpstudio/blend/render.py -- ${{ matrix.reel }} ${{ matrix.chunk }} ${{ needs.plan.outputs.nchunks }} ${{ needs.plan.outputs.mode }} 2>&1 | grep -v "^Fra:" | tail -n 200
+          ls cpstudio/out/${{ matrix.reel }}/frames | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.reel }}-${{ matrix.chunk }}
+          path: |
+            cpstudio/out/${{ matrix.reel }}/frames
+            cpstudio/out/${{ matrix.reel }}/markers_*.json
+          retention-days: 3
+
+  compose:
+    needs: [plan, render]
+    if: ${{ always() && needs.plan.outputs.stage != 'voice' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        reel: ${{ fromJSON(needs.plan.outputs.reels) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: cpstudio
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Tools
+        run: |
+          timeout 120 sudo apt-get update -qq || true
+          for i in 1 2 3; do which ffmpeg >/dev/null && break; timeout 420 sudo apt-get install -y -qq --no-install-recommends ffmpeg || sleep 20; done
+          pip install -q numpy pillow
+          mkdir -p cpstudio/fonts
+          curl -sSL --retry 4 -o cpstudio/fonts/FredokaOne.ttf https://github.com/google/fonts/raw/main/ofl/fredokaone/FredokaOne-Regular.ttf
+          curl -sSL --retry 4 -o cpstudio/fonts/Nunito.ttf "https://github.com/google/fonts/raw/main/ofl/nunito/Nunito%5Bwght%5D.ttf"
+          ls -la cpstudio/fonts
+      - uses: actions/download-artifact@v4
+        with:
+          name: voice-${{ matrix.reel }}
+          path: cpstudio/out/${{ matrix.reel }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-${{ matrix.reel }}-*
+          path: cpstudio/out/${{ matrix.reel }}
+          merge-multiple: true
+      - name: Compose and check
+        run: python cpstudio/compose.py ${{ matrix.reel }} ${{ needs.plan.outputs.mode }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ matrix.reel }}-${{ needs.plan.outputs.mode }}
+          path: cpstudio/out/${{ matrix.reel }}/final

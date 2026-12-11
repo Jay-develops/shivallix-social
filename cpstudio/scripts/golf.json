@@ -1,0 +1,217 @@
+{
+ "title": "Old golf balls were full of feathers",
+ "music": {
+  "key": 67,
+  "bpm": 112
+ },
+ "lines": [
+  {
+   "id": "g01",
+   "say": "Slice open an old golf ball, and feathers explode out.",
+   "head": "FEATHERS?!",
+   "hc": "yellow",
+   "kw": [
+    "feathers"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "laser",
+     0.9
+    ],
+    [
+     "poof",
+     1.5
+    ]
+   ],
+   "pause": 0.2,
+   "exaggeration": 0.8,
+   "cfg": 0.3
+  },
+  {
+   "id": "g02",
+   "say": "Golf balls used to be stuffed with feathers. More than a whole hat full.",
+   "head": "A HAT FULL!",
+   "hc": "white",
+   "kw": [
+    "feathers",
+    "hat"
+   ],
+   "ann": [
+    [
+     "arrow",
+     "hat",
+     "A WHOLE HAT"
+    ]
+   ],
+   "sfx": [
+    [
+     "pop",
+     2.2
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "g03",
+   "say": "Three pieces of leather, stitched together, then packed tight.",
+   "head": "STITCHED",
+   "hc": "yellow",
+   "kw": [
+    "leather",
+    "stitched"
+   ],
+   "ann": [
+    [
+     "circle",
+     "stitch"
+    ]
+   ],
+   "sfx": [
+    [
+     "pop",
+     0.3
+    ],
+    [
+     "pop",
+     0.9
+    ],
+    [
+     "pop",
+     1.5
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "g04",
+   "say": "Then came a solid ball, made from a kind of tree sap.",
+   "head": "TREE SAP",
+   "hc": "green",
+   "kw": [
+    "solid",
+    "sap"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "laser",
+     1.2
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "g05",
+   "say": "Later, a rubber core, wrapped in stretched rubber thread.",
+   "head": "RUBBER THREAD",
+   "hc": "yellow",
+   "kw": [
+    "rubber",
+    "thread"
+   ],
+   "ann": [
+    [
+     "circle",
+     "core"
+    ]
+   ],
+   "sfx": [
+    [
+     "laser",
+     0.4
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "g06",
+   "say": "But here's the twist. Golfers noticed beat up, nicked balls flew better.",
+   "head": "BEAT UP = BETTER?",
+   "hc": "red",
+   "kw": [
+    "twist",
+    "better"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "whoosh",
+     1.4
+    ]
+   ],
+   "pause": 0.2,
+   "exaggeration": 0.75,
+   "cfg": 0.3
+  },
+  {
+   "id": "g07",
+   "say": "So people started making bumps and dents on purpose. Today, we call them dimples.",
+   "head": "DIMPLES!",
+   "hc": "yellow",
+   "kw": [
+    "purpose",
+    "dimples"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "pop",
+     2.0
+    ],
+    [
+     "pop",
+     2.4
+    ],
+    [
+     "pop",
+     2.8
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "g08",
+   "say": "Dimples help a ball fly nearly twice as far as a smooth one.",
+   "head": "2X FARTHER",
+   "hc": "green",
+   "kw": [
+    "twice"
+   ],
+   "ann": [
+    [
+     "arrow",
+     "far",
+     "DIMPLED"
+    ]
+   ],
+   "sfx": [
+    [
+     "whoosh",
+     0.3
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "g09",
+   "say": "Most golf balls have three hundred to five hundred dimples. Guess the most common number!",
+   "head": "GUESS!",
+   "hc": "yellow",
+   "kw": [
+    "guess"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "ding",
+     0.2
+    ]
+   ],
+   "pause": 0.0,
+   "exaggeration": 0.8,
+   "cfg": 0.3
+  }
+ ],
+ "id": "golf"
+}

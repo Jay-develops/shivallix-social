@@ -1,0 +1,192 @@
+{
+ "title": "Your bank card has a hidden antenna",
+ "music": {
+  "key": 60,
+  "bpm": 120
+ },
+ "lines": [
+  {
+   "id": "b01",
+   "say": "Your bank card has a hidden antenna, and no battery.",
+   "head": "NO BATTERY?!",
+   "hc": "yellow",
+   "kw": [
+    "antenna",
+    "battery"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "pop",
+     1.6
+    ]
+   ],
+   "pause": 0.2,
+   "exaggeration": 0.8,
+   "cfg": 0.3
+  },
+  {
+   "id": "b02",
+   "say": "Slice it open. Here's the chip.",
+   "head": "THE CHIP",
+   "hc": "white",
+   "kw": [
+    "chip"
+   ],
+   "ann": [
+    [
+     "circle",
+     "chip"
+    ]
+   ],
+   "sfx": [
+    [
+     "laser",
+     0.2
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "b03",
+   "say": "And all around the edge, a coil of wire. That's the antenna.",
+   "head": "ANTENNA",
+   "hc": "yellow",
+   "kw": [
+    "coil",
+    "antenna"
+   ],
+   "ann": [
+    [
+     "arrow",
+     "coil",
+     "THE ANTENNA"
+    ]
+   ],
+   "sfx": [
+    [
+     "zap",
+     1.0
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "b04",
+   "say": "So how does it work with no battery?",
+   "head": "NO POWER?",
+   "hc": "red",
+   "kw": [
+    "battery"
+   ],
+   "ann": [],
+   "sfx": [],
+   "pause": 0.2
+  },
+  {
+   "id": "b05",
+   "say": "Tap it, and the reader's field powers the card for a split second.",
+   "head": "POWERED UP",
+   "hc": "green",
+   "kw": [
+    "powers"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "pulse",
+     0.4
+    ],
+    [
+     "zap",
+     1.6
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "b06",
+   "say": "The chip wakes up, and sends your payment details back.",
+   "head": "PAID!",
+   "hc": "green",
+   "kw": [
+    "payment"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "pulse",
+     0.5
+    ],
+    [
+     "ding",
+     1.6
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "b07",
+   "say": "It only works within about four centimeters.",
+   "head": "4 CM",
+   "hc": "yellow",
+   "kw": [
+    "four",
+    "centimeters"
+   ],
+   "ann": [
+    [
+     "gap",
+     "gap",
+     "4 CM"
+    ]
+   ],
+   "sfx": [
+    [
+     "pop",
+     0.5
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "b08",
+   "say": "That short range makes it hard to listen in from far away.",
+   "head": "SHORT RANGE",
+   "hc": "white",
+   "kw": [
+    "short",
+    "range"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "whoosh",
+     0.3
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "b09",
+   "say": "Tap or insert? Which do you use?",
+   "head": "TAP OR INSERT?",
+   "hc": "yellow",
+   "kw": [
+    "tap",
+    "insert"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "ding",
+     0.1
+    ]
+   ],
+   "pause": 0.0,
+   "exaggeration": 0.8,
+   "cfg": 0.3
+  }
+ ],
+ "id": "card"
+}

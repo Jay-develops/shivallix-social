@@ -1,0 +1,176 @@
+{
+ "title": "Your toilet sucks the water out",
+ "music": {
+  "key": 62,
+  "bpm": 118
+ },
+ "lines": [
+  {
+   "id": "t01",
+   "say": "Your toilet doesn't push the water away. It sucks it out.",
+   "head": "IT SUCKS!",
+   "hc": "yellow",
+   "kw": [
+    "sucks"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "flush",
+     0.2
+    ],
+    [
+     "laser",
+     2.2
+    ]
+   ],
+   "pause": 0.2,
+   "exaggeration": 0.8,
+   "cfg": 0.3
+  },
+  {
+   "id": "t02",
+   "say": "Press the handle, and a flap at the bottom of the tank lifts up.",
+   "head": "FLAP UP",
+   "hc": "white",
+   "kw": [
+    "flap"
+   ],
+   "ann": [
+    [
+     "circle",
+     "flap"
+    ]
+   ],
+   "sfx": [
+    [
+     "click",
+     0.3
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "t03",
+   "say": "A whole tank of water rushes into the bowl at once.",
+   "head": "WHOOSH!",
+   "hc": "yellow",
+   "kw": [
+    "rushes"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "whoosh",
+     0.2
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "t04",
+   "say": "But look inside. There's a hidden curved tube.",
+   "head": "HIDDEN TUBE",
+   "hc": "green",
+   "kw": [
+    "hidden",
+    "tube"
+   ],
+   "ann": [
+    [
+     "arrow",
+     "tube",
+     "THE TUBE"
+    ]
+   ],
+   "sfx": [
+    [
+     "pop",
+     0.8
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "t05",
+   "say": "It fills so fast it turns into a siphon, and pulls everything down.",
+   "head": "SIPHON!",
+   "hc": "yellow",
+   "kw": [
+    "siphon"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "flush",
+     0.6
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "t06",
+   "say": "That gurgle at the end? It's air getting into the tube. The siphon breaks.",
+   "head": "GURGLE = STOP",
+   "hc": "red",
+   "kw": [
+    "gurgle",
+    "air"
+   ],
+   "ann": [
+    [
+     "circle",
+     "air"
+    ]
+   ],
+   "sfx": [
+    [
+     "gurgle",
+     0.4
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "t07",
+   "say": "That's why a bucket of water, poured in fast, flushes it too.",
+   "head": "BUCKET TRICK",
+   "hc": "yellow",
+   "kw": [
+    "bucket"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "splash",
+     1.0
+    ],
+    [
+     "flush",
+     1.8
+    ]
+   ],
+   "pause": 0.2
+  },
+  {
+   "id": "t08",
+   "say": "Did you know the bucket trick?",
+   "head": "DID YOU KNOW?",
+   "hc": "white",
+   "kw": [
+    "bucket"
+   ],
+   "ann": [],
+   "sfx": [
+    [
+     "ding",
+     0.1
+    ]
+   ],
+   "pause": 0.0,
+   "exaggeration": 0.8,
+   "cfg": 0.3
+  }
+ ],
+ "id": "toilet"
+}

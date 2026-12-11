@@ -114,6 +114,7 @@ async function syncAccount(doc, warnings) {
       periods: buildPeriods(daily, r.explicit),
       posts,
       followersHistory: history.slice(-400),
+      ...(r.trafficSources ? { trafficSources28d: r.trafficSources } : {}),
       warnings: r.warnings,
       updatedAt: FieldValue.serverTimestamp(),
     });

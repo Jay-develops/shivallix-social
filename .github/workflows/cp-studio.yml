@@ -197,7 +197,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq age >/dev/null
           pip install -q pillow
-          mkdir -p /tmp/sheets cpstudio/delivery
+          mkdir -p /tmp/sheets
           python3 - <<'PY'
           import glob, os, re
           from PIL import Image, ImageDraw
@@ -220,6 +220,7 @@ jobs:
               print(r, len(ps))
           PY
           git rm -q --ignore-unmatch cpstudio/delivery/stills.tar.age >/dev/null 2>&1 || true
+          mkdir -p cpstudio/delivery
           tar -C /tmp/sheets -cf - . | age -R cpstudio/delivery.pub -o cpstudio/delivery/stills.tar.age
           git config user.name "cp-studio" && git config user.email "actions@users.noreply.github.com"
           git add cpstudio/delivery
@@ -294,9 +295,9 @@ jobs:
       - name: Encrypt and commit
         run: |
           sudo apt-get install -y -qq age >/dev/null
-          mkdir -p cpstudio/delivery
           shopt -s nullglob
-          git rm -q --ignore-unmatch "cpstudio/delivery/*.tar.age" >/dev/null 2>&1 || true
+          git rm -q --ignore-unmatch "cpstudio/delivery/reel-*.tar.age" >/dev/null 2>&1 || true
+          mkdir -p cpstudio/delivery
           for d in /tmp/reels/*/; do
             n=$(basename "$d")
             r=${n#reel-}; r=${r%-${{ needs.plan.outputs.mode }}}

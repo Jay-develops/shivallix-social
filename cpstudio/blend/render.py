@@ -18,7 +18,7 @@ timing = json.loads((OUT / "timing.json").read_text())
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 preview = mode == "preview"
-lib.setup(scale=0.5 if preview else 1.0, samples=8 if preview else 28, step=2 if preview else 1)
+lib.setup(scale=0.5 if preview or mode == "check" else 1.0, samples=8 if preview else 28, step=2 if preview else 1)
 tl = lib.Timeline(timing)
 scene_mod = importlib.import_module(reel)
 scene_mod.build(tl)
@@ -31,6 +31,12 @@ a = 1 + chunk * per
 b = min(total, a + per - 1)
 step = 2 if preview else 1
 frames = [f for f in range(a, b + 1) if (f - 1) % step == 0]
+if mode == "check":  # build the scene and walk the timeline, no rendering
+    for f in range(1, total + 1, 15):
+        sc.frame_set(f)
+    mk = lib.export_markers(list(range(1, total + 1, 30)))
+    print(f"CHECK OK {reel}: {total} frames, {len(bpy.data.objects)} objects, markers {sorted(next(iter(mk.values())).keys())}")
+    sys.exit(0)
 fdir = OUT / "frames"
 fdir.mkdir(parents=True, exist_ok=True)
 (OUT / f"markers_{chunk:02d}.json").write_text(json.dumps(lib.export_markers(frames)))

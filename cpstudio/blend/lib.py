@@ -499,13 +499,13 @@ def pop_out(o, frame, dur=6):
 
 
 def shake(o, f0, f1, amp=0.03, every=2, path="location"):
-    base = getattr(o, path).copy()
+    base = Vector(getattr(o, path)[:])
     rnd = random.Random(hash(o.name) & 0xffff)
     key(o, path, f0, base)
     for f in range(f0 + every, f1, every):
         v = base + Vector((rnd.uniform(-amp, amp), rnd.uniform(-amp, amp), rnd.uniform(-amp, amp) * 0.5))
-        key(o, path, f, v)
-    key(o, path, f1, base)
+        key(o, path, f, v if path != "rotation_euler" else Euler(v))
+    key(o, path, f1, base if path != "rotation_euler" else Euler(base))
 
 
 # ---------------------------------------------------------------- camera / light

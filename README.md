@@ -111,6 +111,14 @@ watch time, average view duration and percentage, and subscribers gained.
 It costs no GitHub minutes and needs no new YouTube permission. Only channels connected on the
 dashboard are included.
 
-Setup (once): paste the new `Code.gs` and `appsscript.json` into the Apps Script project, run `setup()`,
-and allow the new Drive permission (the script only sees files it creates). Run `statsNow()` to make
-today's files straight away.
+Setup (once): switch on "Google Apps Script API" at https://script.google.com/home/usersettings, paste
+the new `Code.gs` and `appsscript.json` into the Apps Script project, run `setup()`, and allow the
+permissions (Drive: the script only sees files it creates; Apps Script projects: so it can update itself).
+Run `statsNow()` to make today's files straight away.
+
+## Apps Script updates itself
+After that one setup, nothing is pasted again: every 10 minutes `tick()` checks `appscript/` on `main`
+and, when it changed, installs the new `Code.gs` and `appsscript.json` through the Apps Script API.
+Run `updateNow()` to pull straight away. It refuses a broken manifest or a `Code.gs` without `tick()`
+and `selfUpdate_()`. A change that adds a new permission to `appsscript.json` still needs `setup()` run
+once more, because Google asks the account owner directly.

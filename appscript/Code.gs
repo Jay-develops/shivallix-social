@@ -12,6 +12,10 @@
  * (the same token the social dashboard's "Sync now" button uses), as this Google account.
  *
  * Setup (once): run setup() from the editor and allow the permissions. It creates the 1-minute trigger.
+ *
+ * Self-update: every 10 minutes tick() checks appscript/ on GitHub main and, when it changed, writes the new
+ * Code.gs and appsscript.json into this project through the Apps Script API (needs "Google Apps Script API"
+ * switched on once at https://script.google.com/home/usersettings). Nothing has to be pasted after a merge.
  */
 const PROJECT = 'shivallix-agency-web';
 const OWNER = 'Jay-develops', REPO = 'shivallix-social';
@@ -48,6 +52,8 @@ function tick() {
     try { exportYouTubeStats(); props.setProperty(statsKey, '1'); }
     catch (e) { firstError = firstError || e; }
   }
+  // Keeps this script's own code in step with appscript/ on GitHub main (see selfUpdate_).
+  try { selfUpdate_(props, false); } catch (e) { console.log('Self-update skipped: ' + e.message); }
   cleanup_(props);
   if (firstError) throw firstError;   // shows up in the Executions list
 }
@@ -88,6 +94,7 @@ function setup() {
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(1).create();
   githubToken_();   // checks Firestore access now, so a problem shows up during setup
   statsFolder_();   // asks for the Drive permission now and creates the "YouTube stats" folder
+  scriptContent_(); // checks the Apps Script API is switched on, so self-update works
   console.log('Clock set: tick() every minute. Start times (UTC): ' + JOBS.map(j => j.name + ' ' + j.slots.map(s => s.h + ':' + String(s.m).padStart(2, '0')).join(', ')).join(' · '));
 }
 
@@ -203,3 +210,60 @@ function fsVal_(v) {
   if ('mapValue' in v) return fsDoc_(v.mapValue);
   return null;
 }
+
+/* ───────────── Self-update from GitHub ─────────────
+ * The repo is public, so the files are read without a token. Only appscript/Code.gs and
+ * appscript/appsscript.json on main are copied; any other file in the project is kept as it is.
+ * If a new appsscript.json asks for a new permission, Google pauses the triggers until setup() is run
+ * again and the permission allowed (Google's own rule, nothing here can skip it).
+ */
+const SELF_UPDATE_EVERY_MS = 10 * 60000;
+
+function selfUpdate_(props, force) {
+  if (!force && Date.now() - Number(props.getProperty('selfUpdateAt') || 0) < SELF_UPDATE_EVERY_MS) return;
+  props.setProperty('selfUpdateAt', String(Date.now()));
+  const commits = UrlFetchApp.fetch(`https://api.github.com/repos/${OWNER}/${REPO}/commits?sha=main&path=appscript&per_page=1`,
+    { muteHttpExceptions: true, headers: { Accept: 'application/vnd.github+json' } });
+  if (commits.getResponseCode() !== 200) throw new Error('GitHub commits ' + commits.getResponseCode());
+  const sha = JSON.parse(commits.getContentText())[0]?.sha;
+  if (!sha || sha === props.getProperty('selfUpdateSha')) return;
+
+  const raw = f => {
+    const r = UrlFetchApp.fetch(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${sha}/appscript/${f}`, { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('GitHub file ' + f + ' ' + r.getResponseCode());
+    return r.getContentText();
+  };
+  const code = raw('Code.gs'), manifest = raw('appsscript.json');
+  JSON.parse(manifest);   // never install a broken manifest
+  // Never install code that would stop the clock or this updater.
+  if (!/function tick\(/.test(code) || !/function selfUpdate_\(/.test(code)) throw new Error('New Code.gs lacks tick() or selfUpdate_(), not installed');
+
+  const current = scriptContent_();
+  const files = current.files.map(f => {
+    if (f.type === 'SERVER_JS' && f.name === 'Code') return { name: f.name, type: f.type, source: code };
+    if (f.type === 'JSON' && f.name === 'appsscript') return { name: f.name, type: f.type, source: manifest };
+    return { name: f.name, type: f.type, source: f.source };
+  });
+  if (!files.some(f => f.name === 'Code')) files.push({ name: 'Code', type: 'SERVER_JS', source: code });
+  const changed = files.some((f, i) => !current.files[i] || current.files[i].source !== f.source) || files.length !== current.files.length;
+  if (changed) {
+    const res = UrlFetchApp.fetch(`https://script.googleapis.com/v1/projects/${ScriptApp.getScriptId()}/content`, {
+      method: 'put', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, payload: JSON.stringify({ files }),
+    });
+    if (res.getResponseCode() !== 200) throw new Error('Apps Script API update ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+    console.log('Self-update: installed appscript/ from GitHub commit ' + sha.slice(0, 7));
+  }
+  props.setProperty('selfUpdateSha', sha);
+}
+
+function scriptContent_() {
+  const res = UrlFetchApp.fetch(`https://script.googleapis.com/v1/projects/${ScriptApp.getScriptId()}/content`,
+    { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+  if (res.getResponseCode() !== 200) throw new Error('Apps Script API not reachable (' + res.getResponseCode() +
+    '). Switch on "Google Apps Script API" at https://script.google.com/home/usersettings, then run setup() again.');
+  return JSON.parse(res.getContentText());
+}
+
+/** Run by hand to pull the latest appscript/ from GitHub right now. */
+function updateNow() { selfUpdate_(PropertiesService.getScriptProperties(), true); }

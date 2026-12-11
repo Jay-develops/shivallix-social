@@ -19,7 +19,7 @@ timing = json.loads((OUT / "timing.json").read_text())
 bpy.ops.wm.read_factory_settings(use_empty=True)
 preview = mode == "preview"
 stills = mode == "stills"
-FINAL_SCALE, FINAL_SAMPLES = 0.75, 16  # compose upscales to 1080x1920
+FINAL_SCALE, FINAL_SAMPLES = 0.75, 12  # compose upscales to 1080x1920
 lib.setup(scale=0.5 if preview or mode == "check" else (0.5 if stills else FINAL_SCALE),
           samples=8 if preview else (12 if stills else FINAL_SAMPLES), step=2 if preview else 1)
 tl = lib.Timeline(timing)

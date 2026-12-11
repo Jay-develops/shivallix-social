@@ -62,7 +62,7 @@ def build(tl):
     wat = L.box("cwater", (0.66, 0.02, 0.11), (0, Y, B + 0.075), water)
     dal = L.box("cdal", (0.5, 0.02, 0.12), (0, Y - 0.005, B + 0.12), L.mat("daltin", "#B9C0CA", 0.3, metal=0.8))
     dals = L.box("cdalfood", (0.46, 0.022, 0.05), (0, Y - 0.006, B + 0.16), L.mat("dal", "#F2B705", 0.5, coat=0.2))
-    steam_m = L.mat("steam", "#FFFFFF", 0.4, emit=1.2, alpha=0.75)
+    steam_m = L.mat("steam", "#E9EEF3", 0.5, emit=0.25, alpha=0.6)
     puffs = []
     for i in range(26):
         o = L.sphere(f"puff{i}", rnd.uniform(0.025, 0.04), (0, Y - 0.01, B + 0.3), steam_m, seg=16, rings=8)
@@ -176,7 +176,7 @@ def build(tl):
         L.loc(weight, k, wb + Vector((0, 0, 0.05)))
         L.loc(weight, k + 2, wb + Vector((0, 0, 0.02)))
     L.loc(weight, f("p06", 2.5), wb)
-    jet_m = L.mat("jet", "#FFFFFF", 0.4, emit=1.5, alpha=0.8)
+    jet_m = L.mat("jet", "#EEF2F6", 0.4, emit=0.5, alpha=0.75)
     L.stream("jet", [(0, -0.02, B + 0.68), (0.03, -0.02, B + 1.0), (0.1, -0.02, B + 1.4)], w0, f("p06", 2.4), 46, jet_m, 0.045, 14, 4, 0.03)
     L.arms(ch, f("p06"), 20, 20)
     L.arms(ch, w0, 168, 168)

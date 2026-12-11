@@ -113,9 +113,9 @@ def build(tl):
 
     # ---------------- t04: the hidden tube lights up
     L.emit_key(tube_m, f("t04", 0.5), 0.0)
-    L.emit_key(tube_m, f("t04", 0.9), 4.0)
-    L.emit_key(tube_m, f("t06", 1.5), 4.0)
-    L.emit_key(tube_m, f("t07"), 0.6)
+    L.emit_key(tube_m, f("t04", 0.9), 1.2)
+    L.emit_key(tube_m, f("t06", 1.5), 1.2)
+    L.emit_key(tube_m, f("t07"), 0.2)
     L.cam(f("t04"), (0.1, -1.6, 0.6), (0.12, 0, 0.42), 40)
     L.cam(f("t05") - 1, (0.1, -1.45, 0.58), (0.12, 0, 0.42))
 
@@ -128,7 +128,7 @@ def build(tl):
     L.cam(f("t06") - 1, (0.05, -2.1, 0.7), (0.08, 0, 0.42))
 
     # ---------------- t06: gurgle, air gets in
-    bub_m = L.mat("bubble", "#FFFFFF", 0.05, coat=0.8, emit=0.8, alpha=0.8)
+    bub_m = L.mat("bubble", "#DDF3FF", 0.05, coat=0.8, emit=0.3, alpha=0.7)
     L.stream("bubbles", [(x, Y - 0.06, z) for x, _, z in [(-0.12, 0, 0.32)] + sp[:4]], f("t06", 0.3), f("t06", 2.2), 18,
              bub_m, 0.028, 16, 9, 0.015)
     L.cam(f("t06"), (0.15, -1.5, 0.6), (0.14, 0, 0.45), 40)

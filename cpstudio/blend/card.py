@@ -34,9 +34,8 @@ def battery_x(name, at):
 def build(tl):
     f = tl.f
     L.world(L.hexc("#BDEBD2"), 0.35)
-    L.room("#D6F5E3", "#BFD9CC", wall_mat=L.checker_mat("mint", "#B5E8CC", "#9FDDBC", 10.0, 0.35))
-    L.studio((0, 0, 1.3), 1000, 400, 650)
-    L.studio((1.6, 0, 1.1), 600, 250, 400)
+    L.room("#B5E8CC", "#93B8A6", wall_mat=L.checker_mat("mint", "#B5E8CC", "#9FDDBC", 10.0, 0.35))
+    L.studio((0.8, 0, 1.2), 750, 300, 450)
     L.camera(40)
     C = Vector((0, 0, 1.3))
     W, H, D = 1.0, 0.63, 0.03
@@ -106,8 +105,8 @@ def build(tl):
 
     # ---------------- b03: a coil of wire all around: the antenna
     L.emit_key(copper, f("b03", 0.6), 0.0)
-    L.emit_key(copper, f("b03", 1.0), 5.0)
-    L.emit_key(copper, f("b04", 0.2), 5.0)
+    L.emit_key(copper, f("b03", 1.0), 2.0)
+    L.emit_key(copper, f("b04", 0.2), 2.0)
     L.emit_key(copper, f("b04", 0.6), 0.0)
     L.cam(f("b03"), (0.05, -1.75, 1.38), (0.05, 0, 1.3), 40)
     L.cam(f("b04") - 1, (0.05, -1.9, 1.4), (0.05, 0, 1.3))
@@ -126,7 +125,7 @@ def build(tl):
     rb = L.box("readerbase", (0.72, 0.46, 0.1), (RX, 0.05, 0.9), L.mat("reader", "#2B2F3A", 0.3, coat=0.7), bevel=0.02)
     scr_m = L.mat("screen", "#1B2233", 0.2, coat=0.8, emit=0.6)
     scr = L.box("readerscreen", (0.5, 0.04, 0.3), (RX, 0.27, 1.1), scr_m, (math.radians(-12), 0, 0), bevel=0.01)
-    chk_m = L.mat("check", "#FFFFFF", 0.3, emit=4.0)
+    chk_m = L.mat("check", "#FFFFFF", 0.3, emit=1.5)
     chk = L.join("check", [L.box("ck1", (0.08, 0.01, 0.025), (RX - 0.05, 0.24, 1.08), chk_m, (0, math.radians(-45), 0)),
                            L.box("ck2", (0.16, 0.01, 0.025), (RX + 0.03, 0.24, 1.11), chk_m, (0, math.radians(50), 0))])
     TOPZ = 0.95
@@ -145,7 +144,7 @@ def build(tl):
     L.rot(root, f("b05", 0.4), (math.radians(-72), 0, 0))
     L.rings("field", (RX, -0.02, TOPZ + 0.06), f("b05", 0.4), 4, 10, 0.75, "#7DD3FC", (0, 0, 0), 22)
     L.emit_key(copper, f("b05", 1.2), 0.0)
-    L.emit_key(copper, f("b05", 1.5), 8.0)
+    L.emit_key(copper, f("b05", 1.5), 2.5)
     L.emit_key(die_m, f("b05", 1.5), 0.0)
     L.emit_key(die_m, f("b05", 1.7), 0.0)
     L.color_key(die_m, f("b05", 1.5), "#1A1A1F")
@@ -164,7 +163,7 @@ def build(tl):
     L.arms(ch, f("b06", 1.6), 150, 150)
     L.jump(ch, f("b06", 1.6), 0.18, 12)
     L.mouth(ch, f("b06", 1.6), True)
-    L.emit_key(copper, f("b06", 2.0), 8.0)
+    L.emit_key(copper, f("b06", 2.0), 2.5)
     L.emit_key(copper, f("b06", 2.4), 0.6)
     L.emit_key(die_m, f("b06", 2.0), 6.0)
     L.emit_key(die_m, f("b06", 2.4), 0.5)

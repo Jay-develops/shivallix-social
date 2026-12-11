@@ -106,12 +106,15 @@ export async function syncYouTube(acct, secret) {
     try {
       const r = await yta({
         ids: 'channel==MINE', startDate: ymd(90), endDate: ymd(0),
-        metrics: 'views,shares,estimatedMinutesWatched,averageViewDuration',
+        metrics: 'views,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained',
         dimensions: 'video', sort: '-views', maxResults: 200,
       }, access);
       const idx = Object.fromEntries((r.columnHeaders || []).map((h, i) => [h.name, i]));
       for (const x of r.rows || []) {
-        extra.set(x[idx.video], { shares: x[idx.shares], watchMinutes: x[idx.estimatedMinutesWatched], avgViewSecs: x[idx.averageViewDuration] });
+        extra.set(x[idx.video], {
+          shares: x[idx.shares], watchMinutes: x[idx.estimatedMinutesWatched], avgViewSecs: x[idx.averageViewDuration],
+          avgViewPct: x[idx.averageViewPercentage], subsGained: x[idx.subscribersGained],
+        });
       }
     } catch (e) {
       warnings.push(`YouTube per-video analytics: ${short(e)}`);
@@ -139,6 +142,8 @@ ${v.snippet?.description || ''}`.slice(0, 1000),
           shares: ex.shares,
           watchMinutes: ex.watchMinutes,
           avgViewSecs: ex.avgViewSecs,
+          avgViewPct: ex.avgViewPct,
+          subsGained: ex.subsGained,
         });
       }
     }
@@ -146,7 +151,23 @@ ${v.snippet?.description || ''}`.slice(0, 1000),
     warnings.push(`YouTube videos: ${short(e)}`);
   }
 
+  // Where views came from (Shorts feed, search, browse...) over the last 28 days.
+  let trafficSources = [];
+  try {
+    const r = await yta({
+      ids: 'channel==MINE', startDate: ymd(28), endDate: ymd(0),
+      metrics: 'views,estimatedMinutesWatched', dimensions: 'insightTrafficSourceType', sort: '-views',
+    }, access);
+    const idx = Object.fromEntries((r.columnHeaders || []).map((h, i) => [h.name, i]));
+    trafficSources = (r.rows || []).map((x) => ({
+      source: x[idx.insightTrafficSourceType], views: x[idx.views], watchMinutes: x[idx.estimatedMinutesWatched],
+    }));
+  } catch (e) {
+    warnings.push(`YouTube traffic sources: ${short(e)}`);
+  }
+
   return {
+    trafficSources,
     profile: {
       name: c.snippet.title,
       handle: c.snippet.customUrl || undefined,

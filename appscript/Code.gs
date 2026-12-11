@@ -41,6 +41,13 @@ function tick() {
       }
     }
   }
+  // Daily YouTube stats file in Drive, a little after the 06:00 IST sync (00:30 UTC) has finished.
+  const statsAt = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 1, 15);
+  const statsKey = 'done_' + new Date(statsAt).toISOString().slice(0, 16) + '_stats';
+  if (now.getTime() >= statsAt && now.getTime() - statsAt < 10 * 60000 && !props.getProperty(statsKey)) {
+    try { exportYouTubeStats(); props.setProperty(statsKey, '1'); }
+    catch (e) { firstError = firstError || e; }
+  }
   cleanup_(props);
   if (firstError) throw firstError;   // shows up in the Executions list
 }
@@ -80,5 +87,119 @@ function setup() {
   for (const t of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(t);
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(1).create();
   githubToken_();   // checks Firestore access now, so a problem shows up during setup
+  statsFolder_();   // asks for the Drive permission now and creates the "YouTube stats" folder
   console.log('Clock set: tick() every minute. Start times (UTC): ' + JOBS.map(j => j.name + ' ' + j.slots.map(s => s.h + ':' + String(s.m).padStart(2, '0')).join(', ')).join(' · '));
+}
+
+/* ───────────── Daily YouTube stats → Google Drive ─────────────
+ * Copies what the 4-hourly dashboard sync already saved in Firestore (social_metrics) into one dated
+ * JSON file per YouTube channel, in the Drive folder "YouTube stats" of this Google account, so Claude
+ * can read the numbers there. Uses no GitHub minutes and no new YouTube permission.
+ * Drive access is "drive.file": this script can only see the files and folder it made itself.
+ */
+function exportYouTubeStats() {
+  const folder = statsFolder_();
+  const day = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
+  const accounts = fsList_('social_accounts').filter(a => a.platform === 'youtube' && a.enabled !== false);
+  let saved = 0;
+  for (const a of accounts) {
+    const m = fsGet_('social_metrics/' + a.id);
+    if (!m) continue;
+    const posts = (m.posts || []).slice(0, 100).map(p => ({
+      id: p.id, title: p.title, url: p.url, published: p.date, type: p.type, durationSecs: p.duration,
+      views: p.views, likes: p.likes, comments: p.comments, shares: p.shares,
+      watchMinutes90d: p.watchMinutes, avgViewSecs90d: p.avgViewSecs, avgViewPct90d: p.avgViewPct,
+      subscribersGained90d: p.subsGained,
+    }));
+    const out = {
+      channel: a.name, handle: a.handle || '', channelId: a.externalId, url: a.url,
+      exportedAt: new Date().toISOString(), lastSync: m.updatedAt || null,
+      totals: m.totals || {},
+      periods: m.periods || {},
+      trafficSources28d: m.trafficSources28d || [],
+      daily90d: (m.daily || []).slice(-90),
+      subscribersHistory: (m.followersHistory || []).slice(-60).map(h => ({ date: h.date, subscribers: h.followers })),
+      videos: posts,
+      warnings: m.warnings || [],
+    };
+    const slug = (a.handle || a.name || a.id).replace(/^@/, '').replace(/[^\w-]+/g, '-').toLowerCase();
+    driveCreateJson_(folder, `${day}_${slug}.json`, out);
+    saved++;
+  }
+  console.log(`YouTube stats: saved ${saved} of ${accounts.length} channel file(s) for ${day}.`);
+}
+// Handy to run by hand from the editor.
+function statsNow() { exportYouTubeStats(); }
+
+function statsFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('stats_folder_id');
+  if (id) {
+    const r = driveFetch_('https://www.googleapis.com/drive/v3/files/' + id + '?fields=id,trashed');
+    if (r.getResponseCode() === 200 && !JSON.parse(r.getContentText()).trashed) return id;
+  }
+  const r = driveFetch_('https://www.googleapis.com/drive/v3/files?fields=id', {
+    method: 'post', contentType: 'application/json',
+    payload: JSON.stringify({ name: 'YouTube stats', mimeType: 'application/vnd.google-apps.folder' }),
+  });
+  if (r.getResponseCode() !== 200) throw new Error('Could not create the Drive folder: ' + r.getResponseCode());
+  const newId = JSON.parse(r.getContentText()).id;
+  props.setProperty('stats_folder_id', newId);
+  return newId;
+}
+
+function driveCreateJson_(folderId, name, obj) {
+  const boundary = 'ytstats' + Date.now();
+  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+    JSON.stringify({ name, parents: [folderId], mimeType: 'application/json' }) +
+    `\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+    JSON.stringify(obj, null, 1) + `\r\n--${boundary}--`;
+  const r = driveFetch_('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+    method: 'post', contentType: 'multipart/related; boundary=' + boundary, payload: body,
+  });
+  if (r.getResponseCode() !== 200) throw new Error('Drive upload failed for ' + name + ': ' + r.getResponseCode());
+}
+
+function driveFetch_(url, opts) {
+  return UrlFetchApp.fetch(url, Object.assign({ muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }, opts || {}));
+}
+
+// Firestore REST helpers (read as this Google account, like githubToken_()).
+function fsUrl_(path) {
+  return `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/${path}`;
+}
+function fsGet_(path) {
+  const r = driveFetch_(fsUrl_(path));
+  if (r.getResponseCode() === 404) return null;
+  if (r.getResponseCode() !== 200) throw new Error('Firestore read failed (' + path + '): ' + r.getResponseCode());
+  return fsDoc_(JSON.parse(r.getContentText()));
+}
+function fsList_(collection) {
+  const out = [];
+  let token = '';
+  do {
+    const r = driveFetch_(fsUrl_(collection) + '?pageSize=300' + (token ? '&pageToken=' + encodeURIComponent(token) : ''));
+    if (r.getResponseCode() !== 200) throw new Error('Firestore list failed (' + collection + '): ' + r.getResponseCode());
+    const j = JSON.parse(r.getContentText());
+    for (const d of j.documents || []) out.push(Object.assign({ id: d.name.split('/').pop() }, fsDoc_(d)));
+    token = j.nextPageToken || '';
+  } while (token);
+  return out;
+}
+function fsDoc_(d) {
+  const o = {};
+  for (const [k, v] of Object.entries(d.fields || {})) o[k] = fsVal_(v);
+  return o;
+}
+function fsVal_(v) {
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('nullValue' in v) return null;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsVal_);
+  if ('mapValue' in v) return fsDoc_(v.mapValue);
+  return null;
 }

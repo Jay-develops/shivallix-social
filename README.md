@@ -100,3 +100,17 @@ anything it couldn't fetch as a warning on the dashboard. It does not fail the w
 - This repo is public: the job logs counts only, never business names, numbers, emails or websites. Nobody is messaged automatically.
 - Local check without the database: `node sync/finder.mjs --dry` (`--targets '[{"city":"Houston","country":"US","niche":"restaurants","kind":"both","perDay":10}]'`; `HF_TOKEN=…` for Foursquare).
 - An earlier Google Places version was removed (Google Cloud wanted billing plus ID verification).
+
+## Daily YouTube stats file in Drive
+Every morning at 6:45 am IST the Apps Script clock (`appscript/Code.gs`, `exportYouTubeStats()`) copies the
+YouTube numbers that the sync already saved in Firestore into Google Drive: one file per channel,
+`YYYY-MM-DD_<handle>.json`, in the folder **YouTube stats** of the Apps Script's Google account.
+Each file has channel totals, the last 90 days day by day, traffic sources for the last 28 days
+(Shorts feed, search, ...), subscriber history, and per video: views, likes, comments, shares,
+watch time, average view duration and percentage, and subscribers gained.
+It costs no GitHub minutes and needs no new YouTube permission. Only channels connected on the
+dashboard are included.
+
+Setup (once): paste the new `Code.gs` and `appsscript.json` into the Apps Script project, run `setup()`,
+and allow the new Drive permission (the script only sees files it creates). Run `statsNow()` to make
+today's files straight away.

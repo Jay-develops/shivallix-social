@@ -111,7 +111,7 @@ function setup() {
  * Copies what the 4-hourly dashboard sync already saved in Firestore (social_metrics) into one dated
  * JSON file per YouTube channel, in the Drive folder "YouTube stats" of this Google account, so Claude
  * can read the numbers there. Uses no GitHub minutes and no new YouTube permission.
- * Drive access is "drive.file": this script can only see the files and folder it made itself.
+ * Drive access goes through DriveApp (full Drive permission); it only writes in the "YouTube stats" folder.
  */
 function exportYouTubeStats() {
   const folder = statsFolder_();

@@ -64,13 +64,12 @@ Update **both** places:
    (Firestore → Rules). Those rules are shared with the agency site, so **don't**
    deploy rules from this repo.
 
-## Deploying the page
-```
-firebase deploy --only hosting:social
-```
-`.firebaserc` maps the `social` target to the `shivallix-social` site.
+## The page is not deployed from here
+The live dashboard is tools.shivallix.in/social. Its source is `tools/social/` in the private repo `shivallix-site`, which goes live
+on every push to `main`. The `web/` folder here is the old copy from November 2026. Never deploy it: social.shivallix.in now only
+sends visitors to the new address, and a deploy from here would bring the old page back.
 
-Local preview with made-up numbers: serve `web/` on port 5000 and open `http://localhost:5000/?demo`.
+The jobs in this repo (sync, auto-post, lead finder, lead research) need no deploy: each run uses what is on `main`.
 
 ## What the numbers mean
 | Column | Instagram | Facebook Page | YouTube |

@@ -1,0 +1,31 @@
+name: List songs for reels
+
+# Read only: shows which songs Instagram lets us add to a Shivallix reel. Posts nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sync/songs.mjs', 'sync/songs.json', '.github/workflows/songs.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  songs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: sync/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: node songs.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GRAPH_VERSION: v23.0

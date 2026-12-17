@@ -2,7 +2,9 @@
 // Runs in GitHub Actions (.github/workflows/autopost.yml) twice a day: India evening and US evening.
 //
 // What to post comes from content/queue.json in this repo (made by marketing/instagram, see content/README.md):
-//   [{ id, market: 'IN'|'US', format: 'carousel'|'reel', at: ISO time, caption, slides: [path...] | video, cover }]
+//   [{ id, market: 'IN'|'US', format: 'carousel'|'reel'|'story', at: ISO time, caption, slides: [path...] | video, cover }]
+// song: { id, title, artist } on a reel adds that song on Instagram (sync/songs.mjs lists them); our own music in the file is turned down.
+// Facebook gets the file as it is. A story is one picture or one video, without a caption, and has its own turn in a run.
 // Image URLs are this repo's public raw.githubusercontent.com files; reel videos are uploaded as bytes.
 //
 // Other brands: an item with brand 'curiositypop' or 'ekthabharat' goes only to that brand's own Instagram account
@@ -17,6 +19,8 @@
 // - At most one post per brand per run (a late one goes first, the next run 20 minutes later takes the other), and nothing older than 36 hours (a stopped schedule doesn't flood).
 // - Logs show post ids and counts only (the repo is public). Tokens never leave Firestore / the request body.
 //
+// Upload check: node autopost.mjs --check  hands the posts named in check.json to Instagram and stops before publishing
+// (an upload that is not published disappears by itself after a day). It writes nothing to Firestore.
 // Local check without Firestore or Meta: node autopost.mjs --dry  (lists what is due now)
 
 import fs from 'node:fs';
@@ -36,6 +40,7 @@ const MAX_AGE_H = 36;
 const PRICE = /[₹$]\s?\d|\b(?:rs\.?|inr|usd)\s?\d|\d\s?(?:rs|inr|usd|rupees|dollars)\b/i;
 const BRANDS = { curiositypop: '@curiositypoptv', ekthabharat: '@ekthabharat' };
 const brandOf = p => p.brand || 'shivallix';
+const turnOf = p => brandOf(p) + (p.format === 'story' ? ' story' : '');   // a post and a story may go out in the same run
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const queue = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/queue.json'), 'utf8'));
@@ -107,11 +112,12 @@ async function igSingle(p, ig, token, mark) {
 }
 
 async function igReel(p, ig, token, mark) {
-  const bytes = file(p.video);
-  const box = await gpost(`/${ig}/media`, {
-    media_type: 'REELS', upload_type: 'resumable', caption: p.caption, share_to_feed: true,
-    ...(p.cover ? { cover_url: url(p.cover) } : {}),
-  }, token);
+  const bytes = file(p.video), story = p.format === 'story';
+  const what = story ? { media_type: 'STORIES' } : {
+    media_type: 'REELS', caption: p.caption, share_to_feed: true, ...(p.cover ? { cover_url: url(p.cover) } : {}),
+    ...(p.song ? { audio_configuration: { audio_id: p.song.id, audio_volume: 100, video_volume: 1 } } : {}),
+  };
+  const box = await gpost(`/${ig}/media`, { ...what, upload_type: 'resumable' }, token);
   const up = box.uri || `https://rupload.facebook.com/ig-api-upload/${VER}/${box.id}`;
   let id = box.id;
   try {
@@ -124,15 +130,20 @@ async function igReel(p, ig, token, mark) {
       await call('POST', up, {}, null, { Authorization: `OAuth ${token}`, file_url: url(p.video) });
     } catch (e2) {
       console.log(`  ${p.id} → ig file link refused (${String(e2.message).slice(0, 120)}), trying video_url`);
-      id = (await gpost(`/${ig}/media`, {
-        media_type: 'REELS', video_url: url(p.video), caption: p.caption, share_to_feed: true,
-        ...(p.cover ? { cover_url: url(p.cover) } : {}),
-      }, token)).id;
+      id = (await gpost(`/${ig}/media`, { ...what, video_url: url(p.video) }, token)).id;
     }
   }
   await igReady(id, token, 600);
   await mark();
   return (await gpost(`/${ig}/media_publish`, { creation_id: id }, token)).id;
+}
+
+async function igStory(p, ig, token, mark) {
+  if (p.video) return igReel(p, ig, token, mark);
+  const box = await gpost(`/${ig}/media`, { media_type: 'STORIES', image_url: url(p.slides[0]) }, token);
+  await igReady(box.id, token, 120);
+  await mark();
+  return (await gpost(`/${ig}/media_publish`, { creation_id: box.id }, token)).id;
 }
 
 /* ---------------- Facebook Page ---------------- */
@@ -156,13 +167,26 @@ async function fbReel(p, page, token, mark) {
   return start.video_id;
 }
 
+async function fbStory(p, page, token, mark) {
+  if (!p.video) {
+    const photo = await gpost(`/${page}/photos`, { url: url(p.slides[0]), published: false }, token);
+    await mark();
+    return (await gpost(`/${page}/photo_stories`, { photo_id: photo.id }, token)).post_id || photo.id;
+  }
+  const bytes = file(p.video);
+  const start = await gpost(`/${page}/video_stories`, { upload_phase: 'start' }, token);
+  await call('POST', start.upload_url, {}, null, { Authorization: `OAuth ${token}`, offset: '0', file_size: String(bytes.length) }, bytes);
+  await mark();
+  return (await gpost(`/${page}/video_stories`, { upload_phase: 'finish', video_id: start.video_id }, token)).post_id || start.video_id;
+}
+
 /* ---------------- run ---------------- */
 
 if (DRY) {
   console.log(`Queue: ${queue.length} posts; due now: ${due.map(p => `${p.id} (${p.market} ${p.format})`).join(', ') || 'none'}`);
   console.log(`Jay said yes to: ${queue.filter(p => approved(p, ROOT)).map(p => p.id).join(', ') || 'none'}`);
   for (const p of queue) {
-    const files = p.format === 'reel' ? [p.video, p.cover].filter(Boolean) : p.slides;
+    const files = p.video ? [p.video, p.cover].filter(Boolean) : p.slides;
     const missing = files.filter(f => !fs.existsSync(path.join(ROOT, f)));
     if (missing.length) console.log(`  ${p.id}: MISSING ${missing.join(', ')}`);
     if ((p.caption || '').length > 2200) console.log(`  ${p.id}: caption too long`);
@@ -197,6 +221,18 @@ const targets = [];
 if (cfg.igId) targets.push({ k: 'ig', token: await tokenOf(`ig_${cfg.igId}`), id: cfg.igId });
 if (cfg.fbPageId) targets.push({ k: 'fb', token: await tokenOf(`fb_${cfg.fbPageId}`), id: cfg.fbPageId });
 
+if (process.argv.includes('--check')) {
+  const t = targets.find(x => x.k === 'ig' && x.token); if (!t) { console.error('Instagram is not connected.'); process.exit(1); }
+  const STOP = 'stopped before publishing'; let bad = 0;
+  for (const id of JSON.parse(fs.readFileSync(path.join(HERE, 'check.json'), 'utf8')).ids) {
+    const p = queue.find(x => x.id === id); if (!p) { bad++; console.log(`  ${id}: not in the queue`); continue; }
+    const stop = () => { throw new Error(STOP); };
+    try { await (p.format === 'story' ? igStory : p.format === 'reel' ? igReel : p.slides.length > 1 ? igCarousel : igSingle)(p, t.id, t.token, stop); }
+    catch (e) { if (e.message === STOP) console.log(`  ${id}: Instagram accepts it`); else { bad++; console.log(`  ${id}: REFUSED ${e.message}`); } }
+  }
+  process.exit(bad ? 1 : 0);
+}
+
 const targetsOf = { shivallix: targets };
 const brandNotes = [];
 for (const b of new Set(due.map(brandOf))) {
@@ -218,7 +254,7 @@ if (cfg.enabled !== true) run.notes.push('Auto-posting is off (settings/autopost
 const doneBrand = new Set();
 for (const p of due) {
   if (!approved(p, ROOT)) { run.skipped++; run.notes.push(`${p.id} held: waiting for approval.`); continue; }
-  if (doneBrand.has(brandOf(p)) && !ONLY) { run.skipped++; continue; }
+  if (doneBrand.has(turnOf(p)) && !ONLY) { run.skipped++; continue; }
   if (PRICE.test(p.caption || '')) { run.skipped++; run.notes.push(`${p.id} skipped: caption shows a price.`); continue; }
   const ref = db.doc(`social_autopost/${p.id}`);
   const st = (await ref.get()).data() || {};
@@ -230,7 +266,7 @@ for (const p of due) {
     if ((prev.tries || 0) >= 3 && !ONLY) continue;          // a hand-started run (ONLY_ID) may try again
     const mark = () => ref.set({ [t.k]: { publishing: true, at: new Date().toISOString() } }, { merge: true });
     try {
-      const fn = t.k === 'ig' ? (p.format === 'reel' ? igReel : p.slides.length > 1 ? igCarousel : igSingle) : (p.format === 'reel' ? fbReel : fbPhotos);
+      const fn = p.format === 'story' ? (t.k === 'ig' ? igStory : fbStory) : t.k === 'ig' ? (p.format === 'reel' ? igReel : p.slides.length > 1 ? igCarousel : igSingle) : (p.format === 'reel' ? fbReel : fbPhotos);
       const postId = await fn(p, t.id, t.token, mark);
       let link = '';
       if (t.k === 'ig') { try { link = (await gget(`/${postId}`, { fields: 'permalink' }, t.token)).permalink || ''; } catch { /* fine */ } }
@@ -244,7 +280,7 @@ for (const p of due) {
       console.log(`  ${p.id} → ${t.k} FAILED: ${String(e.message).slice(0, 160)}`);
     }
   }
-  if (any) doneBrand.add(brandOf(p));
+  if (any) doneBrand.add(turnOf(p));
 }
 
 await db.doc('social_autopost/_status').set({ ...run, left: queue.filter(p => Date.parse(p.at) > now).length, updatedAt: FieldValue.serverTimestamp() });

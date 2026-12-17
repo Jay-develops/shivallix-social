@@ -16,6 +16,9 @@ if (!token) { console.error('Shivallix is not connected.'); process.exit(1); }
 const clean = s => String(s).replaceAll(token, '***').replaceAll(String(ig), '***').slice(0, 300);
 const SECRETISH = /url|uri|user|token|owner/i;           // expiring links and account details stay out of the log
 
+// also on the run's own page, easier to read than the log
+const out = s => { console.log(s); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, s + '\n\n'); };
+
 let ok = 0;
 for (const q of searches) {
   const u = new URL(`${G}/ig_audio`);
@@ -26,10 +29,10 @@ for (const q of searches) {
     const r = await fetch(u, { headers: { Authorization: `Bearer ${token}` } });
     const j = await r.json();
     if (j.error) throw new Error(`${r.status} ${j.error.message} (code ${j.error.code}/${j.error.error_subcode || ''})`);
-    const list = Array.isArray(j.data) ? j.data : Array.isArray(j) ? j : [];
+    const list = [j.audio, j.data, j].find(Array.isArray) || [];
     ok++;
-    console.log(`\n== ${q || 'TRENDING'}: ${list.length}${list.length ? '' : ` (answer has: ${Object.keys(j).join(', ')})`}`);
-    for (const a of list) console.log('  ' + clean(JSON.stringify(Object.fromEntries(Object.entries(a).filter(([k, v]) => !SECRETISH.test(k) && v !== null && typeof v !== 'object')))));
-  } catch (e) { console.log(`\n== ${q || 'TRENDING'}: REFUSED ${clean(e.message)}`); }
+    out(`\n== ${q || 'TRENDING'}: ${list.length}${list.length ? '' : ` (answer has: ${Object.keys(j).join(', ')})`}`);
+    for (const a of list) out('  ' + clean(JSON.stringify(Object.fromEntries(Object.entries(a).filter(([k, v]) => !SECRETISH.test(k) && v !== null && typeof v !== 'object')))));
+  } catch (e) { out(`\n== ${q || 'TRENDING'}: REFUSED ${clean(e.message)}`); }
 }
 process.exit(ok ? 0 : 1);

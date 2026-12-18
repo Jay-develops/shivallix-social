@@ -485,8 +485,7 @@
    "artist": "Sahiljeet Singh"
   },
   "video": "content/media/invite-train/reel.mp4",
-  "cover": "content/media/invite-train/cover.jpg",
-  "ok": "a776648c8895bcf51346097d"
+  "cover": "content/media/invite-train/cover.jpg"
  },
  {
   "id": "invite-story-s1b",
@@ -498,8 +497,7 @@
   "at": "2026-12-18T10:30:00.000Z",
   "slides": [
    "content/media/invite-story-s1b/01.jpg"
-  ],
-  "ok": "5f7edcc368b2c52b3fba926a"
+  ]
  },
  {
   "id": "invite-cast",
@@ -515,8 +513,7 @@
    "artist": "Afterlight"
   },
   "video": "content/media/invite-cast/reel.mp4",
-  "cover": "content/media/invite-cast/cover.jpg",
-  "ok": "506b972f119c9e1f655cc2c9"
+  "cover": "content/media/invite-cast/cover.jpg"
  },
  {
   "id": "invite-story-s1c",
@@ -527,8 +524,7 @@
   "caption": "",
   "at": "2026-12-18T15:30:00.000Z",
   "video": "content/media/invite-story-s1c/story.mp4",
-  "cover": "content/media/invite-story-s1c/cover.jpg",
-  "ok": "495ecaa4cfcfa74686e4543f"
+  "cover": "content/media/invite-story-s1c/cover.jpg"
  },
  {
   "id": "invite-story-s2a",
@@ -540,8 +536,7 @@
   "at": "2026-12-19T03:30:00.000Z",
   "slides": [
    "content/media/invite-story-s2a/01.jpg"
-  ],
-  "ok": "111ab8cb7e2690bca1d726ac"
+  ]
  },
  {
   "id": "invite-which-couple",
@@ -562,8 +557,7 @@
    "content/media/invite-which-couple/08.jpg",
    "content/media/invite-which-couple/09.jpg",
    "content/media/invite-which-couple/10.jpg"
-  ],
-  "ok": "3b36f12eef0df15ae628fec4"
+  ]
  },
  {
   "id": "invite-story-s2b",
@@ -575,8 +569,7 @@
   "at": "2026-12-19T10:30:00.000Z",
   "slides": [
    "content/media/invite-story-s2b/01.jpg"
-  ],
-  "ok": "84e350b570ddbb3ae67c8ec0"
+  ]
  },
  {
   "id": "invite-car",
@@ -592,8 +585,7 @@
    "artist": "Meenal Jain"
   },
   "video": "content/media/invite-car/reel.mp4",
-  "cover": "content/media/invite-car/cover.jpg",
-  "ok": "95a6a9d8c0ea172c13efe015"
+  "cover": "content/media/invite-car/cover.jpg"
  },
  {
   "id": "invite-story-s2c",
@@ -604,8 +596,7 @@
   "caption": "",
   "at": "2026-12-19T15:30:00.000Z",
   "video": "content/media/invite-story-s2c/story.mp4",
-  "cover": "content/media/invite-story-s2c/cover.jpg",
-  "ok": "4df91d06d8b2e285169a8b5a"
+  "cover": "content/media/invite-story-s2c/cover.jpg"
  },
  {
   "id": "invite-story-s3a",
@@ -617,8 +608,7 @@
   "at": "2026-12-20T03:30:00.000Z",
   "slides": [
    "content/media/invite-story-s3a/01.jpg"
-  ],
-  "ok": "0770096d5d9846ae72ec1413"
+  ]
  },
  {
   "id": "invite-parrot",
@@ -634,8 +624,7 @@
    "artist": "Prateek Gandhi, Ragini Mahajan"
   },
   "video": "content/media/invite-parrot/reel.mp4",
-  "cover": "content/media/invite-parrot/cover.jpg",
-  "ok": "2b7450c455d849e3402f12cc"
+  "cover": "content/media/invite-parrot/cover.jpg"
  },
  {
   "id": "invite-story-s3b",
@@ -647,8 +636,7 @@
   "at": "2026-12-20T10:30:00.000Z",
   "slides": [
    "content/media/invite-story-s3b/01.jpg"
-  ],
-  "ok": "878c2b5af508c27a02efeb1b"
+  ]
  },
  {
   "id": "invite-house",
@@ -664,8 +652,7 @@
    "artist": "Meenal Jain"
   },
   "video": "content/media/invite-house/reel.mp4",
-  "cover": "content/media/invite-house/cover.jpg",
-  "ok": "e5e279412642efea09a830da"
+  "cover": "content/media/invite-house/cover.jpg"
  },
  {
   "id": "invite-story-s3c",
@@ -676,8 +663,7 @@
   "caption": "",
   "at": "2026-12-20T15:30:00.000Z",
   "video": "content/media/invite-story-s3c/story.mp4",
-  "cover": "content/media/invite-story-s3c/cover.jpg",
-  "ok": "f2d52916f43ab638c1988120"
+  "cover": "content/media/invite-story-s3c/cover.jpg"
  },
  {
   "id": "invite-story-s4a",
@@ -689,8 +675,7 @@
   "at": "2026-12-21T03:30:00.000Z",
   "slides": [
    "content/media/invite-story-s4a/01.jpg"
-  ],
-  "ok": "37e088c93733a96dfede9bc0"
+  ]
  },
  {
   "id": "invite-what-to-wear",
@@ -708,8 +693,7 @@
    "content/media/invite-what-to-wear/05.jpg",
    "content/media/invite-what-to-wear/06.jpg",
    "content/media/invite-what-to-wear/07.jpg"
-  ],
-  "ok": "df9934ee4efe9118dbea3b32"
+  ]
  },
  {
   "id": "invite-story-s4b",
@@ -721,8 +705,7 @@
   "at": "2026-12-21T10:30:00.000Z",
   "slides": [
    "content/media/invite-story-s4b/01.jpg"
-  ],
-  "ok": "e2868bfb8524348c0f4b4f5c"
+  ]
  },
  {
   "id": "invite-temple",
@@ -738,8 +721,7 @@
    "artist": "Vijay Karthigeyan, Kamalaja Rajagopal"
   },
   "video": "content/media/invite-temple/reel.mp4",
-  "cover": "content/media/invite-temple/cover.jpg",
-  "ok": "4f71ea1c77f2f441c3b589e3"
+  "cover": "content/media/invite-temple/cover.jpg"
  },
  {
   "id": "invite-story-s4c",
@@ -750,8 +732,7 @@
   "caption": "",
   "at": "2026-12-21T15:30:00.000Z",
   "video": "content/media/invite-story-s4c/story.mp4",
-  "cover": "content/media/invite-story-s4c/cover.jpg",
-  "ok": "116d1464ab0425e655428183"
+  "cover": "content/media/invite-story-s4c/cover.jpg"
  },
  {
   "id": "invite-story-s5a",
@@ -763,8 +744,7 @@
   "at": "2026-12-22T03:30:00.000Z",
   "slides": [
    "content/media/invite-story-s5a/01.jpg"
-  ],
-  "ok": "e1d1e1f00d1b0c3223088f8b"
+  ]
  },
  {
   "id": "invite-check-seven",
@@ -784,8 +764,7 @@
    "content/media/invite-check-seven/07.jpg",
    "content/media/invite-check-seven/08.jpg",
    "content/media/invite-check-seven/09.jpg"
-  ],
-  "ok": "374bab8c77eef5669e60d04f"
+  ]
  },
  {
   "id": "invite-story-s5b",
@@ -797,8 +776,7 @@
   "at": "2026-12-22T10:30:00.000Z",
   "slides": [
    "content/media/invite-story-s5b/01.jpg"
-  ],
-  "ok": "86c4bd0e6ec78737a6cc161d"
+  ]
  },
  {
   "id": "invite-box",
@@ -814,8 +792,7 @@
    "artist": "Prateek Gandhi, Ragini Mahajan"
   },
   "video": "content/media/invite-box/reel.mp4",
-  "cover": "content/media/invite-box/cover.jpg",
-  "ok": "1cc7e5e2e0567d58ed0c7e02"
+  "cover": "content/media/invite-box/cover.jpg"
  },
  {
   "id": "invite-story-s5c",
@@ -826,8 +803,7 @@
   "caption": "",
   "at": "2026-12-22T15:30:00.000Z",
   "video": "content/media/invite-story-s5c/story.mp4",
-  "cover": "content/media/invite-story-s5c/cover.jpg",
-  "ok": "c5acc633d08a5f8b64419364"
+  "cover": "content/media/invite-story-s5c/cover.jpg"
  },
  {
   "id": "invite-story-s6a",
@@ -839,8 +815,7 @@
   "at": "2026-12-23T03:30:00.000Z",
   "slides": [
    "content/media/invite-story-s6a/01.jpg"
-  ],
-  "ok": "4b0fd9de7a13e6bcecbc756b"
+  ]
  },
  {
   "id": "invite-garden",
@@ -856,8 +831,7 @@
    "artist": "Prateek Gandhi"
   },
   "video": "content/media/invite-garden/reel.mp4",
-  "cover": "content/media/invite-garden/cover.jpg",
-  "ok": "469fc5a7c3c334af9dd3bb7d"
+  "cover": "content/media/invite-garden/cover.jpg"
  },
  {
   "id": "invite-story-s6b",
@@ -869,8 +843,7 @@
   "at": "2026-12-23T10:30:00.000Z",
   "slides": [
    "content/media/invite-story-s6b/01.jpg"
-  ],
-  "ok": "cd8c1d9a8c281e4991158fba"
+  ]
  },
  {
   "id": "invite-boat",
@@ -886,8 +859,7 @@
    "artist": "Janapriyan Levine, Ishmeet Narula"
   },
   "video": "content/media/invite-boat/reel.mp4",
-  "cover": "content/media/invite-boat/cover.jpg",
-  "ok": "d6f2c7ecba82a55ee56f7c9b"
+  "cover": "content/media/invite-boat/cover.jpg"
  },
  {
   "id": "invite-story-s6c",
@@ -898,8 +870,7 @@
   "caption": "",
   "at": "2026-12-23T15:30:00.000Z",
   "video": "content/media/invite-story-s6c/story.mp4",
-  "cover": "content/media/invite-story-s6c/cover.jpg",
-  "ok": "2bb13fd19dcd1a7d9a9be171"
+  "cover": "content/media/invite-story-s6c/cover.jpg"
  },
  {
   "id": "invite-story-s7a",
@@ -911,8 +882,7 @@
   "at": "2026-12-24T03:30:00.000Z",
   "slides": [
    "content/media/invite-story-s7a/01.jpg"
-  ],
-  "ok": "35c2f044a33f514c41471bce"
+  ]
  },
  {
   "id": "invite-relatives-ask",
@@ -931,8 +901,7 @@
    "content/media/invite-relatives-ask/06.jpg",
    "content/media/invite-relatives-ask/07.jpg",
    "content/media/invite-relatives-ask/08.jpg"
-  ],
-  "ok": "c98222a68390698bf88b6379"
+  ]
  },
  {
   "id": "invite-story-s7b",
@@ -944,8 +913,7 @@
   "at": "2026-12-24T10:30:00.000Z",
   "slides": [
    "content/media/invite-story-s7b/01.jpg"
-  ],
-  "ok": "14dbfc426aaa155c8bfb1e29"
+  ]
  },
  {
   "id": "invite-kites",
@@ -961,8 +929,7 @@
    "artist": "Aritra Banerjee"
   },
   "video": "content/media/invite-kites/reel.mp4",
-  "cover": "content/media/invite-kites/cover.jpg",
-  "ok": "3d20c7298ef20c675948be55"
+  "cover": "content/media/invite-kites/cover.jpg"
  },
  {
   "id": "invite-story-s7c",
@@ -973,7 +940,6 @@
   "caption": "",
   "at": "2026-12-24T15:30:00.000Z",
   "video": "content/media/invite-story-s7c/story.mp4",
-  "cover": "content/media/invite-story-s7c/cover.jpg",
-  "ok": "6e3154c0486e5f445e0ac600"
+  "cover": "content/media/invite-story-s7c/cover.jpg"
  }
 ]

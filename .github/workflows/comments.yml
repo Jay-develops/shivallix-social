@@ -1,10 +1,9 @@
-name: Reply to comment words with a DM
+name: Hand the Instagram key to the comment replier
 
-# Someone comments TRAIN, CAR, NIKAH, LINK ... under a @shivallix post: one private message with the maker link,
-# and a short public reply. See sync/comments.mjs. Off switch: Firestore settings/commentdm.enabled = false.
+# The replies themselves come from the Cloudflare worker sx-orders every 2 minutes (see sync/comments.mjs). This only hands it the key.
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
   push:
     branches: [main]

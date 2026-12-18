@@ -24,16 +24,27 @@ const WORDS = {
   kite: { design: 'kite', name: 'kite festival' }, kites: { design: 'kite', name: 'kite festival' }, cinema: { design: 'cinema', name: 'old cinema' },
   cast: { name: 'wedding' }, link: { name: 'wedding' }, invite: { name: 'wedding' }, invitation: { name: 'wedding' }, sample: { name: 'wedding' },
   price: { name: 'wedding' }, details: { name: 'wedding' }, interested: { name: 'wedding' }, info: { name: 'wedding' },
+  engagement: { event: 'engagement', name: 'engagement' }, anniversary: { event: 'anniversary', name: 'anniversary' },
+  // Website posts (shivallix.in) ask for these: a different message, no invitation link.
+  demo: { site: 'demo' }, website: { site: 'demo' }, check: { site: 'check' },
 };
+const SITE_TEXT = {
+  demo: 'Thank you for asking for a free demo website. Please send us your business name and city here, and we will make one for you.\n\nYou can see our work at https://shivallix.in',
+  check: 'Please send us your website link here and we will look at it for you.\n\nYou can also run the free speed and mobile check yourself: https://shivallix.in/free-website-check',
+};
+const PUBLIC_SITE = ['Sent you a DM 📩', 'Check your DMs 😊'];
 const PUBLIC = ['Sent you the link in DM 📩', 'Check your DMs, the link is there 💌', 'Sent! Look in your messages 😊'];
 
 /** The first word of WORDS in a comment, as a whole word ("Train 🚂", "train please" → train). */
+const LOOSE = new Set(['check', 'home', 'house', 'box', 'car', 'info', 'star', 'website']); // everyday words: only in a short comment ("CHECK", "home please")
 export function wordOf(text) {
-  for (const w of String(text || '').toLowerCase().normalize('NFKC').split(/[^a-z]+/)) if (Object.hasOwn(WORDS, w)) return w;
+  const all = String(text || '').toLowerCase().normalize('NFKC').split(/[^a-z]+/).filter(Boolean);
+  for (const w of all) if (Object.hasOwn(WORDS, w) && (!LOOSE.has(w) || all.length <= 4)) return w;
   return '';
 }
 export function messageFor(w, user) {
-  const W = WORDS[w], q = new URLSearchParams({ ...(W.design ? { design: W.design } : {}), utm_source: 'instagram', utm_campaign: `dm-${w}` });
+  const W = WORDS[w]; if (W.site) return `Hi${user ? ' ' + user : ''}! 😊 ${SITE_TEXT[W.site]}\n\nAny question? Just reply here.`;
+  const q = new URLSearchParams({ ...(W.design ? { design: W.design } : {}), ...(W.event ? { event: W.event } : {}), utm_source: 'instagram', utm_campaign: `dm-${w}` });
   return `Hi${user ? ' ' + user : ''}! 😊 Here is the ${W.name} invitation you asked for:\n${SITE}?${q}\n\n`
     + 'Put your own names, dates and functions in it and watch the preview for free. When you like it, you get the video for WhatsApp and Instagram in a few minutes.\n\n'
     + 'Any question? Just reply here.';
@@ -86,11 +97,12 @@ async function main() {
       if (!c.username || c.username === me) continue;
       const w = wordOf(c.text); if (!w) continue; seen.words++;
       if (Date.parse(c.timestamp) < since) { seen.old++; continue; }
-      const ref = db.doc(`social_dm/${c.id}`); if ((await ref.get()).exists) continue;   // answered (or tried) before: never again
+      const ref = db.doc(`social_dm/${c.id}`), old = (await ref.get()).data();
+      if (old && (old.state !== 'failed' || (old.tries || 1) >= 5)) continue;   // sent (or being sent) before: never again; a failed one is tried up to 5 times
       if (seen.sent + seen.failed >= MAX_RUN) continue;
       byWord[w] = (byWord[w] || 0) + 1;
       if (DRY) continue;
-      await ref.set({ word: w, media: m.id, at: new Date().toISOString(), state: 'sending' });
+      await ref.set({ word: w, media: m.id, at: new Date().toISOString(), state: 'sending', tries: (old?.tries || 0) + 1 }, { merge: true });
       try {
         const body = { recipient: { comment_id: c.id }, message: { text: messageFor(w, c.username) } };
         let r = null, err = null;
@@ -98,7 +110,7 @@ async function main() {
           try { r = await call('POST', `/${n}/messages`, {}, token, body); if (!node) { node = n; await dm.set({ node: n }, { merge: true }); } break; } catch (e) { err = e; }
         }
         if (!r) throw err || new Error('no messages endpoint');
-        let pub = false; try { await call('POST', `/${c.id}/replies`, { message: PUBLIC[seen.sent % PUBLIC.length] }, token); pub = true; } catch (e) { await ref.set({ publicError: String(e.message).slice(0, 200) }, { merge: true }); }
+        let pub = false; try { await call('POST', `/${c.id}/replies`, { message: (WORDS[w].site ? PUBLIC_SITE : PUBLIC)[seen.sent % (WORDS[w].site ? PUBLIC_SITE : PUBLIC).length] }, token); pub = true; } catch (e) { await ref.set({ publicError: String(e.message).slice(0, 200) }, { merge: true }); }
         await ref.set({ state: 'sent', public: pub, sentAt: new Date().toISOString() }, { merge: true }); seen.sent++;
       } catch (e) {
         await ref.set({ state: 'failed', error: String(e.message).slice(0, 300) }, { merge: true }); seen.failed++;

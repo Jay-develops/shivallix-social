@@ -15,7 +15,6 @@ const VER = process.env.GRAPH_VERSION || 'v23.0';
 const G = `https://graph.facebook.com/${VER}`;
 const DRY = process.argv.includes('--dry'), CHECK = process.argv.includes('--check');
 const DAYS = 7, MEDIA_DAYS = 45, MAX_RUN = 25;
-const SITE = 'https://invite.shivallix.in/make';
 /* Comment word → design shown first. Words are the ones the captions ask for (marketing/invites/post-from-app/HOW-TO-POST.txt). */
 const WORDS = {
   train: { design: 'train', name: 'train' }, car: { design: 'car', name: 'vintage car' }, parrot: { design: 'parrot', name: 'parrot' },
@@ -42,11 +41,11 @@ export function wordOf(text) {
   for (const w of all) if (Object.hasOwn(WORDS, w) && (!LOOSE.has(w) || all.length <= 4)) return w;
   return '';
 }
-export function messageFor(w, user) {
-  const W = WORDS[w]; if (W.site) return `Hi${user ? ' ' + user : ''}! 😊 ${SITE_TEXT[W.site]}\n\nAny question? Just reply here.`;
-  const q = new URLSearchParams({ ...(W.design ? { design: W.design } : {}), ...(W.event ? { event: W.event } : {}), utm_source: 'instagram', utm_campaign: `dm-${w}` });
-  return `Hi${user ? ' ' + user : ''}! 😊 Here is the ${W.name} invitation you asked for:\n${SITE}?${q}\n\n`
-    + 'Put your own names, dates and functions in it and watch the preview for free. When you like it, you get the video for WhatsApp and Instagram in a few minutes.\n\n'
+/** Jay, 18 Dec 2026: no name in the message, no design picked for them, one clean link; they choose on the website. */
+export function messageFor(w) {
+  if (WORDS[w].site) return `Hi! 😊 ${SITE_TEXT[WORDS[w].site]}\n\nAny question? Just reply here.`;
+  return 'Hi! 😊 Here is the link to make your invitation:\nhttps://invite.shivallix.in\n\n'
+    + 'Pick a design, put your own names, dates and functions in it and watch the preview for free. When you like it, you get the video for WhatsApp and Instagram in a few minutes.\n\n'
     + 'Any question? Just reply here.';
 }
 
@@ -104,7 +103,7 @@ async function main() {
       if (DRY) continue;
       await ref.set({ word: w, media: m.id, at: new Date().toISOString(), state: 'sending', tries: (old?.tries || 0) + 1 }, { merge: true });
       try {
-        const body = { recipient: { comment_id: c.id }, message: { text: messageFor(w, c.username) } };
+        const body = { recipient: { comment_id: c.id }, message: { text: messageFor(w) } };
         let r = null, err = null;
         for (const n of node ? [node] : [ig, page].filter(Boolean)) {
           try { r = await call('POST', `/${n}/messages`, {}, token, body); if (!node) { node = n; await dm.set({ node: n }, { merge: true }); } break; } catch (e) { err = e; }

@@ -112,12 +112,15 @@ async function main() {
         let pub = false; try { await call('POST', `/${c.id}/replies`, { message: (WORDS[w].site ? PUBLIC_SITE : PUBLIC)[seen.sent % (WORDS[w].site ? PUBLIC_SITE : PUBLIC).length] }, token); pub = true; } catch (e) { await ref.set({ publicError: String(e.message).slice(0, 200) }, { merge: true }); }
         await ref.set({ state: 'sent', public: pub, sentAt: new Date().toISOString() }, { merge: true }); seen.sent++;
       } catch (e) {
+        if (/2534023|already has a reply/.test(e.message)) { // someone (Jay, or Instagram's own automation) already sent the one private reply: done
+          await ref.set({ state: 'answered', error: String(e.message).slice(0, 200) }, { merge: true }); seen.answered = (seen.answered || 0) + 1; continue;
+        }
         await ref.set({ state: 'failed', error: String(e.message).slice(0, 300) }, { merge: true }); seen.failed++;
         console.log(`  ${w}: FAILED ${String(e.message).slice(0, 160)}`);
       }
     }
   }
   await dm.set({ lastRun: new Date().toISOString(), lastSeen: seen }, { merge: true }).catch(() => {});
-  console.log(`${DRY ? 'Dry run: ' : ''}${recent.length} posts with comments, ${seen.comments} comments, ${seen.words} with a word (${seen.old} older than ${DAYS} days); sent ${seen.sent}, failed ${seen.failed}. Words: ${JSON.stringify(byWord)}`);
+  console.log(`${DRY ? 'Dry run: ' : ''}${recent.length} posts with comments, ${seen.comments} comments, ${seen.words} with a word (${seen.old} older than ${DAYS} days); sent ${seen.sent}, already answered ${seen.answered || 0}, failed ${seen.failed}. Words: ${JSON.stringify(byWord)}`);
   if (seen.failed) process.exitCode = 1;
 }

@@ -1,7 +1,8 @@
 // Instagram comment words → one DM with the invitation link. Since 18 Dec 2026 (Jay: "run it every 2 minute") the replies are sent by the
 // Cloudflare worker sx-orders (D:/shivallix/products-worker/src/comments.js): every 2 minutes, and at once through Meta's webhook.
 // This job only hands that worker the Instagram key (the Page token kept in Firestore, which the worker cannot read). The worker keeps it
-// only if Instagram says it belongs to @shivallix. Runs every hour (a reconnect gives a new key) and when this file is pushed.
+// only if Instagram says it belongs to @shivallix, and connects the Page to Meta's comment pings. Runs every hour (a reconnect gives a
+// new key) and when this file is pushed.
 // Permissions check: node comments.mjs --check  prints which permissions the Instagram connection has (names only).
 // The repo is public: logs show only ok / refused, never the key.
 

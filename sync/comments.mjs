@@ -2,7 +2,7 @@
 // Someone comments TRAIN (or CAR, PARROT, NIKAH, LINK ...) under any @shivallix post or reel, including the ones Jay posts from the app:
 //   1. they get ONE private reply (Instagram allows exactly one per comment, within 7 days) with a short text and the maker link,
 //   2. their comment gets a short public reply ("Sent you the link in DM").
-// Runs every 10 minutes in GitHub Actions (.github/workflows/comments.yml).
+// Runs every 10 minutes in GitHub Actions (.github/workflows/comments.yml); a push of this file runs it at once.
 //
 // Safety:
 // - Each comment is written to Firestore social_dm/{commentId} BEFORE the message is sent, so a re-run never sends twice.

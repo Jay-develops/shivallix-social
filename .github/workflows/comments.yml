@@ -1,0 +1,47 @@
+name: Reply to comment words with a DM
+
+# Someone comments TRAIN, CAR, NIKAH, LINK ... under a @shivallix post: one private message with the maker link,
+# and a short public reply. See sync/comments.mjs. Off switch: Firestore settings/commentdm.enabled = false.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sync/comments.mjs', '.github/workflows/comments.yml']
+
+concurrency:
+  group: social-comments
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: sync/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Permissions of the Instagram connection
+        if: github.event_name != 'schedule'
+        run: node comments.mjs --check
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          META_APP_ID: ${{ vars.META_APP_ID || '1111826378386013' }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          GRAPH_VERSION: v23.0
+      - run: node comments.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GRAPH_VERSION: v23.0

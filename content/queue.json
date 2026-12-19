@@ -656,6 +656,25 @@
   "ok": "0b83cb6579a0189b9ab39d30"
  },
  {
+  "id": "invite-shiva",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-21T05:30:00.000Z",
+  "format": "carousel",
+  "title": "New design: Shiv Parvati",
+  "caption": "Shiv Parvati wedding invitation video? Swipe to see it 🙏\n\nYour names on a stone before Shiv and Parvati at Mount Kailash. The moon rises, the diyas light, and saffron curtains open on Shiv Vivah by the sacred fire.\n\nA Hindu wedding invitation video for WhatsApp, with a page for every function: Haldi, Mehndi, Sangeet, Wedding and Reception. The full kit adds a PDF to print and 3 cards. Also for engagement, Roka and anniversary.\nMake yours at invite.shivallix.in, or comment LINK and we send you the link.\n\nFollow @shivallix to see every new invitation design first.\n\n#shivparvati #weddinginvitation #hinduwedding #mahadev #indianwedding",
+  "slides": [
+   "content/media/invite-shiva/01.jpg",
+   "content/media/invite-shiva/02.jpg",
+   "content/media/invite-shiva/03.jpg",
+   "content/media/invite-shiva/04.jpg",
+   "content/media/invite-shiva/05.jpg",
+   "content/media/invite-shiva/06.jpg",
+   "content/media/invite-shiva/07.jpg"
+  ],
+  "ok": "7a77d7a1961a119be82cc68e"
+ },
+ {
   "id": "invite-story-save-poll",
   "market": "IN",
   "keep": true,
@@ -724,6 +743,18 @@
    "content/media/invite-story-s5a/01.jpg"
   ],
   "ok": "3381031e5dfb00b2d063845d"
+ },
+ {
+  "id": "invite-story-shiva-1",
+  "market": "IN",
+  "keep": true,
+  "format": "story",
+  "title": "Story",
+  "caption": "",
+  "at": "2026-12-22T07:00:00.000Z",
+  "video": "content/media/invite-story-shiva-1/story.mp4",
+  "cover": "content/media/invite-story-shiva-1/cover.jpg",
+  "ok": "a4720cb939146516e33c7997"
  },
  {
   "id": "invite-story-s5b",
@@ -910,5 +941,18 @@
   "video": "content/media/invite-story-s7c/story.mp4",
   "cover": "content/media/invite-story-s7c/cover.jpg",
   "ok": "0be13e601da056b12f00a859"
+ },
+ {
+  "id": "invite-story-shiva-poll",
+  "market": "IN",
+  "keep": true,
+  "format": "story",
+  "title": "Story",
+  "caption": "",
+  "at": "2026-12-25T07:00:00.000Z",
+  "slides": [
+   "content/media/invite-story-shiva-poll/01.jpg"
+  ],
+  "ok": "494ed568188df0b4e0f9bf4c"
  }
 ]

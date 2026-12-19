@@ -587,6 +587,37 @@
   "ok": "989df561192f844b8dfbec25"
  },
  {
+  "id": "invite-save-the-date",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-20T05:30:00.000Z",
+  "format": "carousel",
+  "title": "Save the date video for ₹99",
+  "caption": "Save the date video for your wedding? This is what you get for ₹99. 📅\n\nDate fixed? Send this to the couple before the relatives start asking.\n\nA 14-second video with your names written in with a pen and the date big, a status picture and a ready WhatsApp message. For a wedding, engagement or Roka.\nMake yours at invite.shivallix.in\n\n#savethedate #weddinginvitation #indianwedding #savethedatevideo #shaadi",
+  "slides": [
+   "content/media/invite-save-the-date/01.jpg",
+   "content/media/invite-save-the-date/02.jpg",
+   "content/media/invite-save-the-date/03.jpg",
+   "content/media/invite-save-the-date/04.jpg",
+   "content/media/invite-save-the-date/05.jpg",
+   "content/media/invite-save-the-date/06.jpg",
+   "content/media/invite-save-the-date/07.jpg"
+  ],
+  "ok": "764f10b9c505c726d424ce73"
+ },
+ {
+  "id": "invite-story-save-1",
+  "market": "IN",
+  "keep": true,
+  "format": "story",
+  "title": "Story",
+  "caption": "",
+  "at": "2026-12-20T07:00:00.000Z",
+  "video": "content/media/invite-story-save-1/story.mp4",
+  "cover": "content/media/invite-story-save-1/cover.jpg",
+  "ok": "004bce058f2e0efb6f4dec3c"
+ },
+ {
   "id": "invite-story-s3b",
   "market": "IN",
   "keep": true,
@@ -623,6 +654,19 @@
    "content/media/invite-story-s4a/01.jpg"
   ],
   "ok": "0b83cb6579a0189b9ab39d30"
+ },
+ {
+  "id": "invite-story-save-poll",
+  "market": "IN",
+  "keep": true,
+  "format": "story",
+  "title": "Story",
+  "caption": "",
+  "at": "2026-12-21T07:00:00.000Z",
+  "slides": [
+   "content/media/invite-story-save-poll/01.jpg"
+  ],
+  "ok": "961cf24eb8f9bcbfba194fb8"
  },
  {
   "id": "invite-story-s4b",
@@ -741,6 +785,38 @@
   "ok": "ae4bd42317d84c9bb412fd8e"
  },
  {
+  "id": "invite-roka",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-23T05:30:00.000Z",
+  "format": "carousel",
+  "title": "What a Roka invitation says",
+  "caption": "What does a Roka invitation say? Swipe 👉\n\nBaat pakki? Send this to the family group. Someone has to make the invitation.\n\n“The Roka of” your names, then a page for the Roka ceremony, Chunni, Tilak and Dinner. In English, Hindi (रोका) or Gujarati (ગોળ ધાણા), 20 designs.\nMake yours at invite.shivallix.in\n\n#roka #baatpakki #rokaceremony #indianwedding #weddinginvitation",
+  "slides": [
+   "content/media/invite-roka/01.jpg",
+   "content/media/invite-roka/02.jpg",
+   "content/media/invite-roka/03.jpg",
+   "content/media/invite-roka/04.jpg",
+   "content/media/invite-roka/05.jpg",
+   "content/media/invite-roka/06.jpg",
+   "content/media/invite-roka/07.jpg"
+  ],
+  "ok": "554f937ed75c298cad0fcfaa"
+ },
+ {
+  "id": "invite-story-roka-1",
+  "market": "IN",
+  "keep": true,
+  "format": "story",
+  "title": "Story",
+  "caption": "",
+  "at": "2026-12-23T07:00:00.000Z",
+  "slides": [
+   "content/media/invite-story-roka-1/01.jpg"
+  ],
+  "ok": "f3c954a431cbd4c55449bda6"
+ },
+ {
   "id": "invite-story-s6b",
   "market": "IN",
   "keep": true,
@@ -777,6 +853,18 @@
    "content/media/invite-story-s7a/01.jpg"
   ],
   "ok": "24294a6dfd83f076fee01274"
+ },
+ {
+  "id": "invite-story-roka-2",
+  "market": "IN",
+  "keep": true,
+  "format": "story",
+  "title": "Story",
+  "caption": "",
+  "at": "2026-12-24T07:00:00.000Z",
+  "video": "content/media/invite-story-roka-2/story.mp4",
+  "cover": "content/media/invite-story-roka-2/cover.jpg",
+  "ok": "e18fe83b295b1bfea312277b"
  },
  {
   "id": "invite-story-s7b",

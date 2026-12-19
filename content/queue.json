@@ -574,6 +574,23 @@
   "ok": "233776587cea815fd1679225"
  },
  {
+  "id": "invite-car",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-20T00:30:00.000Z",
+  "format": "reel",
+  "title": "He said he knows the way",
+  "caption": "He said he knows the way. 🚗\n\nSend this to the one who never uses the map. They know who they are.\n\nThis is a wedding invitation video. Every function is a stop on the road. Put your own names on it at invite.shivallix.in\n\n#weddinginvitation #indianwedding #shaadi #couplehumour #weddinginvitationvideo",
+  "song": {
+   "id": "334953344191872",
+   "title": "Laiyan Laiyan",
+   "artist": "Meenal Jain"
+  },
+  "video": "content/media/invite-car/reel.mp4",
+  "cover": "content/media/invite-car/cover.jpg",
+  "ok": "82aea349ebdc55f21afa7b6d"
+ },
+ {
   "id": "invite-story-s3a",
   "market": "IN",
   "keep": true,
@@ -631,6 +648,23 @@
   "ok": "878c2b5af508c27a02efeb1b"
  },
  {
+  "id": "invite-parrot",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-20T14:00:00.000Z",
+  "format": "reel",
+  "title": "Every family has one aunty who tells everyone first",
+  "caption": "Every family has one person who tells everyone first. 🦜\n\nTag your family’s parrot.\n\nThis is a wedding invitation video. A parrot brings your names and opens every function like a letter. Make yours at invite.shivallix.in\n\n#weddinginvitation #indianwedding #shaadi #indianfamily #weddinginvitationvideo",
+  "song": {
+   "id": "769527653535776",
+   "title": "Phulrani",
+   "artist": "Prateek Gandhi, Ragini Mahajan"
+  },
+  "video": "content/media/invite-parrot/reel.mp4",
+  "cover": "content/media/invite-parrot/cover.jpg",
+  "ok": "f7afcfe0433cd85658fb3238"
+ },
+ {
   "id": "invite-story-s3c",
   "market": "IN",
   "keep": true,
@@ -641,6 +675,23 @@
   "video": "content/media/invite-story-s3c/story.mp4",
   "cover": "content/media/invite-story-s3c/cover.jpg",
   "ok": "9a472e5e13ab3d74ab211e8f"
+ },
+ {
+  "id": "invite-house",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-21T00:30:00.000Z",
+  "format": "reel",
+  "title": "11:48 pm. The night before her wedding.",
+  "caption": "The night before a wedding, nobody in the house sleeps. 🏠\n\nWho is still awake in your house? Tell us in the comments, and send this to your sister before her wedding.\n\nThis is a wedding invitation video. Put your own names on this home at invite.shivallix.in\n\n#weddinginvitation #brideandfamily #indianwedding #bridetobe #weddinginvitationvideo",
+  "song": {
+   "id": "3209423755873406",
+   "title": "Madhaniyaan",
+   "artist": "Meenal Jain"
+  },
+  "video": "content/media/invite-house/reel.mp4",
+  "cover": "content/media/invite-house/cover.jpg",
+  "ok": "320b18379f476667909986c1"
  },
  {
   "id": "invite-story-s4a",
@@ -732,6 +783,23 @@
   "ok": "bb4a24e7e6fd3fd5972dc298"
  },
  {
+  "id": "invite-temple",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-22T00:30:00.000Z",
+  "format": "reel",
+  "title": "4:30 am. The muhurtham is at 6.",
+  "caption": "4:30 am. The muhurtham is at 6. Nobody has slept. 🪔\n\nSend this to the one who will still be late.\n\nThis is a wedding invitation video with lamps, jasmine and a temple door that opens for your guests. Put your names on it at invite.shivallix.in\n\n#southindianwedding #muhurtham #weddinginvitation #tamilwedding #weddinginvitationvideo",
+  "song": {
+   "id": "799889277074166",
+   "title": "Usuru Kulla",
+   "artist": "Vijay Karthigeyan, Kamalaja Rajagopal"
+  },
+  "video": "content/media/invite-temple/reel.mp4",
+  "cover": "content/media/invite-temple/cover.jpg",
+  "ok": "60c973277e9c9eea66a3006f"
+ },
+ {
   "id": "invite-story-s5a",
   "market": "IN",
   "keep": true,
@@ -755,6 +823,23 @@
   "video": "content/media/invite-story-shiva-1/story.mp4",
   "cover": "content/media/invite-story-shiva-1/cover.jpg",
   "ok": "a4720cb939146516e33c7997"
+ },
+ {
+  "id": "invite-box",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-22T07:30:00.000Z",
+  "format": "reel",
+  "title": "Mummy kept this box for 12 years",
+  "caption": "“Do not touch it. It is for your wedding.” 🎁\n\nDid your mummy keep a box like this too? Send this to her.\n\nThis is a wedding invitation video. The box opens, and every function has its own tray. Put your names on it at invite.shivallix.in\n\n#weddinginvitation #indianwedding #shaadi #maabeti #weddinginvitationvideo",
+  "song": {
+   "id": "254670492271594",
+   "title": "Mehal Piya Ka",
+   "artist": "Prateek Gandhi, Ragini Mahajan"
+  },
+  "video": "content/media/invite-box/reel.mp4",
+  "cover": "content/media/invite-box/cover.jpg",
+  "ok": "6c01d8c8d0937784a4a78c2c"
  },
  {
   "id": "invite-story-s5b",
@@ -801,6 +886,23 @@
   "video": "content/media/invite-story-s5c/story.mp4",
   "cover": "content/media/invite-story-s5c/cover.jpg",
   "ok": "0c997d51cbf73718a393de0a"
+ },
+ {
+  "id": "invite-garden",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-23T00:30:00.000Z",
+  "format": "reel",
+  "title": "Qubool hai. Three times.",
+  "caption": "Qubool hai. Qubool hai. Qubool hai. 🌙\n\nSend this to someone whose Nikah is near.\n\nThis is a Nikah invitation video with lanterns, a garden at night and your own names. Make yours at invite.shivallix.in\n\n#nikah #nikahinvitation #muslimwedding #quboolhai #weddinginvitationvideo",
+  "song": {
+   "id": "506960279844176",
+   "title": "Gehra Ishq",
+   "artist": "Prateek Gandhi"
+  },
+  "video": "content/media/invite-garden/reel.mp4",
+  "cover": "content/media/invite-garden/cover.jpg",
+  "ok": "7a664e37d4149b22aa203fe9"
  },
  {
   "id": "invite-story-s6a",
@@ -861,6 +963,23 @@
   "ok": "cd8c1d9a8c281e4991158fba"
  },
  {
+  "id": "invite-boat",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-23T14:00:00.000Z",
+  "format": "reel",
+  "title": "They wanted a palace wedding. The budget said no.",
+  "caption": "They wanted a palace wedding. The budget said no. 🏰\n\nSo the invitation got the palace. Send this to someone with palace dreams.\n\nThis is a wedding invitation video. Put your own names on the boat at invite.shivallix.in\n\n#weddinginvitation #indianwedding #shaadi #udaipurwedding #weddinginvitationvideo",
+  "song": {
+   "id": "513210572479975",
+   "title": "Kesariya Balam",
+   "artist": "Janapriyan Levine, Ishmeet Narula"
+  },
+  "video": "content/media/invite-boat/reel.mp4",
+  "cover": "content/media/invite-boat/cover.jpg",
+  "ok": "5d114e53a8450a80c520111f"
+ },
+ {
   "id": "invite-story-s6c",
   "market": "IN",
   "keep": true,
@@ -871,6 +990,23 @@
   "video": "content/media/invite-story-s6c/story.mp4",
   "cover": "content/media/invite-story-s6c/cover.jpg",
   "ok": "50c17ff56daf9e3bc32b6a6c"
+ },
+ {
+  "id": "invite-kites",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-24T00:30:00.000Z",
+  "format": "reel",
+  "title": "They said “never” every Uttarayan",
+  "caption": "They said \"never\" every Uttarayan. Then the strings got tangled. 🪁\n\nSend this to the friend who still says \"marriage? never\".\n\nGetting married after Uttarayan? This is a wedding invitation video. Put your own names on the kites at invite.shivallix.in\n\n#uttarayan #weddinginvitation #gujaratiwedding #kitefestival #weddinginvitationvideo",
+  "song": {
+   "id": "658347943387164",
+   "title": "Hain Pyaar Ka Mausam",
+   "artist": "Aritra Banerjee"
+  },
+  "video": "content/media/invite-kites/reel.mp4",
+  "cover": "content/media/invite-kites/cover.jpg",
+  "ok": "91b8d0e05db8eba715e5613c"
  },
  {
   "id": "invite-story-s7a",

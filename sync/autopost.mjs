@@ -252,7 +252,10 @@ if (!targets.some(t => t.token)) run.notes.push('Shivallix is not connected yet 
 if (cfg.enabled !== true) run.notes.push('Auto-posting is off (settings/autopost.enabled), nothing was posted.');
 
 const doneBrand = new Set();
+// Jay, 20 Dec 2026: India posts only between 9 am and 10 pm India time (a 6 am post went out). A manual ONLY run is not held.
+const istMin = (new Date().getUTCHours() * 60 + new Date().getUTCMinutes() + 330) % 1440, awake = istMin >= 540 && istMin <= 1320;
 for (const p of due) {
+  if (!awake && !ONLY && (p.market || 'IN') === 'IN') { run.skipped++; run.notes.push(`${p.id} waits: outside 9 am to 10 pm India time.`); continue; }
   if (!approved(p, ROOT)) { run.skipped++; run.notes.push(`${p.id} held: waiting for approval.`); continue; }
   if (doneBrand.has(turnOf(p)) && !ONLY) { run.skipped++; continue; }
   if (PRICE.test(p.caption || '')) { run.skipped++; run.notes.push(`${p.id} skipped: caption shows a price.`); continue; }

@@ -1,12 +1,11 @@
 name: Auto-post Shivallix content
 
 on:
-  # India post 14:05 UTC = 7:35 pm IST; US post 00:35 UTC = 6:35 pm Central / 7:35 pm Eastern.
+  # India post 14:05 UTC = 7:35 pm IST. No run before 9 am IST (Jay, 20 Dec 2026: the 00:35 UTC run posted at 6 am IST).
   # The second run an hour later only catches a post the first run missed (GitHub timers can be late);
   # nothing is ever posted twice (see sync/autopost.mjs).
   schedule:
     - cron: '5 14,15 * * *'
-    - cron: '35 0,1 * * *'
     # Third Shivallix post of the day (Jay, 8 Dec 2026): 07:30 UTC = 1:00 pm IST.
     - cron: '35 7,8 * * *'
     # Stories (Jay, 17 Dec 2026: 2 posts and 3 stories a day): 9:05 am, 4:05 pm and 9:05 pm IST.

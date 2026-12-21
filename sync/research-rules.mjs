@@ -86,6 +86,7 @@ export function briefOf(p, d, siteTries) {
     : String(p.country || '').toUpperCase() === 'IN' ? 'Reached on WhatsApp (an Indian mobile number is listed).'
     : p.email ? 'Reached by email (an email address is listed).' : 'A phone number is listed.';
   const site = p.siteIssue ? `Its listed website is broken: ${p.siteIssue}.`
+    : p.siteOld ? `Its listed website works but is old: ${p.siteOld}. The demo shows how a new one could look.`
     : `No website on the map listing; ${siteTries} web address${siteTries === 1 ? '' : 'es'} made from its name and email were tried and none opened with its name.`;
   const why = d.from === 'both' ? `the name and the map category both point to ${d.label}`
     : d.from === 'name' && d.byCat ? `the name points to ${d.label}, a closer fit than the map's "${d.byCat}"`

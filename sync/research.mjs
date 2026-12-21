@@ -62,8 +62,9 @@ try {
     const item = { id: p.id, name: String(p.name).slice(0, 80), way: /instagram\.com/i.test(p.link || '') ? 'ig' : p.email ? 'em' : 'wa' };
     try {
       const ref = db.collection('prospects').doc(p.id), stamp = { at: run.at, by: 'morning research (rules)' };
-      // A listed website that's broken is the finder's own lead: no need to look for another site.
-      const site = p.siteIssue ? { tries: 0 } : await findOwnSite(p);
+      // A listed website that's broken or old is the finder's own lead: no need to look for another site
+      // (an old site would otherwise be found here and the lead taken out as "has a website").
+      const site = p.siteIssue || p.siteOld ? { tries: 0 } : await findOwnSite(p);
       if (site.url) {
         item.result = 'has a website'; item.website = site.url; run.hasSite++;
         const brief = [`${p.name} has its own website at ${site.url}, which the map listing does not show.`,

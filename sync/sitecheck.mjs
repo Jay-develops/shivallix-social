@@ -80,16 +80,70 @@ export async function checkSite(raw) {
   return null;
 }
 
-/** Check many sites, a few at a time. Sites that fail to load are checked again a minute later. */
-export async function checkSites(items, { concurrency = 12, recheckAfterMs = 60000 } = {}) {
+/* ── Old websites (lead kind "old"): the site works, but it is clearly dated. ──
+   Same care as above: only signs that are plain in the page itself, never a guess about the design.
+   Strong (one is enough): no phone layout (no viewport tag), Flash, a frameset.
+   Weak (both needed): no https ("Not secure" in browsers), a copyright year 6+ years old.
+   `issue` reads well after "I looked at your website and noticed …". */
+export const OLD_ISSUE = {
+  frames: 'it uses an old frames layout that phones cannot show properly',
+  flash: 'parts of it use Flash, which browsers no longer show',
+  nomobile: 'it is not built for phone screens',
+  http: 'browsers mark it “Not secure”',
+  dated: y => `the footer still says © ${y}`,
+};
+/** Pure check of one fetched homepage: { status, url, body } plus whether https failed. null = not clearly old. */
+export function oldSignals(r, { httpOnly = false, year = new Date().getFullYear() } = {}) {
+  if (!r || r.error || r.status >= 300 || !r.body) return null;
+  const head = r.body.slice(0, 60000);
+  const text = r.body.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 20000);
+  if (text.length < 800 || BOT_WALL.test(text.slice(0, 3000))) return null;               // not a real page, or a firewall page
+  if ((text.length < 6000 && (PARKED.test(text) || SUSPENDED.test(text))) || (text.length < 3000 && DEFAULT_HOST.test(text))) return null;
+  const found = [];
+  if (/<frameset[\s>]/i.test(head)) found.push(['frames', OLD_ISSUE.frames]);
+  if (/\.swf\b|application\/x-shockwave-flash/i.test(head)) found.push(['flash', OLD_ISSUE.flash]);
+  if (!/<meta[^>]+name\s*=\s*["']?viewport/i.test(head)) found.push(['nomobile', OLD_ISSUE.nomobile]);
+  const strong = found.length > 0;
+  if (httpOnly) found.push(['http', OLD_ISSUE.http]);
+  const years = [...text.matchAll(/(?:©|\(c\)|copyright)\s*(?:(?:19|20)\d{2}\s*[-–]\s*)?((?:19|20)\d{2})/gi)].map(m => +m[1]).filter(y => y <= year);
+  const newest = years.length ? Math.max(...years) : 0;
+  if (newest && newest <= year - 6) found.push(['dated', OLD_ISSUE.dated(newest)]);
+  const weak = found.filter(f => f[0] === 'http' || f[0] === 'dated').length;
+  if (!strong && weak < 2) return null;
+  const top = found.slice(0, 2);
+  return { kind: top.map(f => f[0]).join('+'), issue: top.map(f => f[1]).join(', and ') };
+}
+/** null = works and looks current (or unsure), or { kind, issue } for a working but clearly old site. Broken sites are null here. */
+export async function checkOld(raw) {
+  let url = String(raw || '').trim();
+  if (!url) return null;
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  let r = await open(url), httpOnly = false;
+  if (r.error && /^https:/i.test(url)) {
+    if (kindOfError(r.error) !== 'unsure' && kindOfError(r.error) !== 'down') return null;   // dns/tls: the broken check's job
+    r = await open(url.replace(/^https:/i, 'http:'));
+    if (r.error) return null;
+    httpOnly = true;
+  } else if (!r.error && /^http:/i.test(r.url || '')) {
+    const s = await open(r.url.replace(/^http:/i, 'https:'), 8000);
+    httpOnly = !!s.error;
+  }
+  if (r.error || PARK_HOSTS.test(new URL(r.url || url).hostname)) return null;
+  return oldSignals(r, { httpOnly });
+}
+
+/** Check many sites, a few at a time. Sites that fail to load are checked again a minute later.
+    check = checkSite (broken websites, the default) or checkOld (old websites). */
+export async function checkSites(items, { concurrency = 12, recheckAfterMs = 60000, check = checkSite } = {}) {
   const out = new Map();
   const runAll = async list => {
     let i = 0;
     await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, async () => {
-      while (i < list.length) { const it = list[i++]; out.set(it.id, await checkSite(it.url)); }
+      while (i < list.length) { const it = list[i++]; out.set(it.id, await check(it.url)); }
     }));
   };
   await runAll(items);
+  if (check !== checkSite) return out;
   const again = items.filter(it => { const r = out.get(it.id); return r && (r.kind === 'down' || r.kind === 'server'); });
   if (again.length) { await new Promise(r => setTimeout(r, recheckAfterMs)); await runAll(again); }
   return out;

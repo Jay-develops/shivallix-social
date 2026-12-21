@@ -1,0 +1,41 @@
+name: Morning finder daily counts
+
+on:
+  # A change to sync/targets-plan.json on main sets the morning finder's daily counts (sync/targets-plan.mjs), once per plan id.
+  push:
+    branches: [main]
+    paths: ['sync/targets-plan.json']
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: Dry run (save nothing)
+        type: boolean
+        default: false
+
+concurrency:
+  group: lead-finder
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sync/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # Public repo: the log shows countries, kinds and counts only.
+      - run: node targets-plan.mjs
+        env:
+          DRY: ${{ inputs.dry && '1' || '' }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

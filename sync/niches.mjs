@@ -45,7 +45,7 @@ export const EXTRA_TAX = [...new Set([...NICHES.agencies.tax, ...NICHES.partners
 // Lead kinds a target can ask for.
 // dm: no website and no WhatsApp mobile or email, only an Instagram account (DMs from @shivallix by the Social DM Sender).
 // agency / partner: the white-label and referral offers. Any website status; needs an email abroad, a WhatsApp mobile in India.
-export const KINDS = { nosite: 'No website', social: 'Facebook/Instagram page only', broken: 'Website broken', both: 'No website + broken', dm: 'Instagram DM only',
+export const KINDS = { nosite: 'No website', social: 'Facebook/Instagram page only', broken: 'Website broken', both: 'No website + broken', old: 'Website old (works, not built for phones)', dm: 'Instagram DM only',
   agency: 'Agency: white-label offer', partner: 'Referral partner offer' };
 // The offer saved on the prospect (prospects.offer), so the panel picks the right message.
 export const OFFER = { agency: 'agency', partner: 'partner' };

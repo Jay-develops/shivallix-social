@@ -1,7 +1,8 @@
 // Morning lead finder: adds local businesses to the Shivallix send queue (Firestore `prospects`, status
 // "to-contact", source "auto-finder"). Two kinds of lead:
 //   1. no website of their own (none listed, or only a Facebook/Instagram page);
-//   2. a website that's broken: down, expired domain, "for sale", suspended, security warning, server error.
+//   2. a website that's broken: down, expired domain, "for sale", suspended, security warning, server error;
+//   3. (kind "old") a website that works but is clearly dated: no phone layout, Flash/frames, or no https plus an old ©.
 // Runs every morning at 07:00 IST in GitHub Actions (.github/workflows/finder.yml). Settings: Firestore
 // settings/autofinder, edited in the panel (tools.shivallix.in → Find leads → "Every morning").
 //
@@ -24,7 +25,7 @@ const DRY = process.argv.includes('--dry');
 const arg = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : undefined; };
 const admin = DRY ? null : (await import('firebase-admin')).default;
 const { DuckDBInstance } = await import('@duckdb/node-api');
-const { checkSites } = await import('./sitecheck.mjs');
+const { checkSites, checkOld } = await import('./sitecheck.mjs');
 const { loadFsq } = await import('./fsq.mjs');
 const { NICHES, KINDS, OFFER, EXTRA_TAX, INDIAN_NAME } = await import('./niches.mjs');
 
@@ -132,7 +133,7 @@ if (doneToday.size) console.log(`Second start today: only the ${targets.length} 
 const started = Date.now();
 // Every field is set on every run: lastRun is saved with merge, so a field left out would keep the previous run's
 // value (an old Foursquare error stayed on a run where Foursquare worked).
-const run = { at: new Date().toISOString(), source: 'overture', reason, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, targets: [], error: '',
+const run = { at: new Date().toISOString(), source: 'overture', reason, found: 0, hot: 0, added: 0, broken: 0, old: 0, checked: 0, skippedSaved: 0, targets: [], error: '',
   release: '', seconds: 0, fsqRelease: '', fsqCached: false, fsqSkipped: 0, fsqError: '' };
 const boxes = { ...(saved.boxes || {}) };
 const siteCursor = { ...(saved.siteCursor || {}) };
@@ -299,13 +300,14 @@ function texasHotel(p, t) {
 const offerKind = k => !!OFFER[k];
 
 for (const t of con ? targets : []) {
-  const c = { id: t.id, label: t.label, found: 0, hot: 0, added: 0, broken: 0, checked: 0, skippedSaved: 0, error: '' };
+  const c = { id: t.id, label: t.label, found: 0, hot: 0, added: 0, broken: 0, old: 0, checked: 0, skippedSaved: 0, error: '' };
   run.targets.push(c);
   try {
     const d = await cityData(t), n = NICHES[t.niche] || NICHES.all;
     const fit = p => inNiche(p, n) && (!t.indian || p.indian) && !texasHotel(p, t);
-    const wantNoSite = t.kind === 'broken' ? 0 : t.kind === 'both' ? Math.ceil(t.perDay / 2) : t.perDay;
+    const wantNoSite = t.kind === 'broken' || t.kind === 'old' ? 0 : t.kind === 'both' ? Math.ceil(t.perDay / 2) : t.perDay;
     const wantBroken = offerKind(t.kind) ? 0 : t.kind === 'broken' ? t.perDay : t.kind === 'both' ? Math.floor(t.perDay / 2) : 0;
+    const wantOld = t.kind === 'old' ? t.perDay : 0;
     // A page shared by several places is a chain or brand (castrol_cars...), not a local owner: never DM it.
     const shared = t.kind === 'dm' ? pageUses(d) : null;
     const ownPage = p => !(p.ig && shared.get('i:' + p.ig.toLowerCase()) > 1) && !(p.fb && shared.get('f:' + p.fb.toLowerCase()) > 1);
@@ -313,7 +315,7 @@ for (const t of con ? targets : []) {
     const pool = t.kind === 'dm' ? d.noSite.filter(p => fit(p) && p.dmOnly && p.ig && ownPage(p))
       : offerKind(t.kind) ? [...d.withSite, ...d.noSite].filter(p => fit(p) && !p.dmOnly).sort((a, b) => b.conf - a.conf)
       : d.noSite.filter(p => fit(p) && !p.dmOnly && (t.kind !== 'social' || p.social));
-    const sitePool = wantBroken ? d.withSite.filter(p => fit(p) && !p.dmOnly) : [];
+    const sitePool = wantBroken || wantOld ? d.withSite.filter(p => fit(p) && !p.dmOnly) : [];
     c.found = pool.length + sitePool.length; c.hot = pool.length;
 
     /* 1. no website (or only a Facebook/Instagram page): a few of each type in turn */
@@ -353,19 +355,37 @@ for (const t of con ? targets : []) {
       }
     }
 
-    if (db && (fresh.length || broken.length)) {
+    /* 3. an old website: the same listed websites, opened once each, kept when clearly dated (sitecheck.mjs checkOld) */
+    const old = [];
+    if (wantOld && sitePool.length) {
+      const per = Math.min(400, Math.max(60, wantOld * 8));
+      const start = (siteCursor[t.id] || 0) % sitePool.length;
+      const slice = [...sitePool.slice(start), ...sitePool.slice(0, start)].filter(p => !seen(p)).slice(0, per);
+      siteCursor[t.id] = (start + per) % sitePool.length;
+      const res = await checkSites(slice, { check: checkOld });
+      c.checked = slice.length;
+      for (const p of slice) {
+        const r = res.get(p.id);
+        if (!r || old.length >= wantOld) continue;
+        if (seen(p)) { c.skippedSaved++; continue; }
+        remember(p); old.push({ ...p, oldIssue: r.issue, oldKind: r.kind });
+      }
+    }
+
+    if (db && (fresh.length || broken.length || old.length)) {
       const batch = db.batch(), now = admin.firestore.FieldValue.serverTimestamp();
-      for (const p of [...fresh, ...broken]) {
+      for (const p of [...fresh, ...broken, ...old]) {
         const where = [p.street, p.postcode].filter(Boolean).join(' ').slice(0, 160);
         const offer = OFFER[t.kind] || '', kindOf = offer && p.tax ? pretty(p.tax) : p.cat;
-        const what = offer === 'agency' ? 'white-label offer' : offer === 'partner' ? 'referral partner offer' : p.issue ? `website not working: ${p.issue}` : p.dmOnly ? `${p.ig ? 'Instagram' : 'Facebook'} page only, no website` : p.isNew ? 'listed recently' : p.social ? 'Facebook/Instagram page, no website' : '';
+        const what = offer === 'agency' ? 'white-label offer' : offer === 'partner' ? 'referral partner offer' : p.issue ? `website not working: ${p.issue}` : p.oldIssue ? `old website: ${p.oldIssue}` : p.dmOnly ? `${p.ig ? 'Instagram' : 'Facebook'} page only, no website` : p.isNew ? 'listed recently' : p.social ? 'Facebook/Instagram page, no website' : '';
         batch.set(db.collection('prospects').doc(), {
           name: p.name.slice(0, 120), phone: p.phone.slice(0, 30), email: p.email.slice(0, 200), link: p.social.slice(0, 300),
           note: [kindOf, what, where].filter(Boolean).join(' · ').slice(0, 300), status: 'to-contact', ...(offer ? { offer } : {}),
           website: (p.url || '').slice(0, 300), ...(p.issue ? { siteIssue: p.issue, siteIssueKind: p.issueKind, siteCheckedAt: run.at } : {}),
+          ...(p.oldIssue ? { siteOld: p.oldIssue, siteOldKind: p.oldKind, siteCheckedAt: run.at } : {}),
           ...(p.ig ? { instagram: p.ig } : {}), ...(p.fb ? { facebook: p.fb } : {}),
           maps: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + t.city),
-          score: offer ? 70 + Math.round(p.conf * 20) : p.issue ? 85 : Math.min(100, 65 + (p.social ? 10 : 0) + (p.isNew ? 10 : 0) + Math.round(p.conf * 25)),
+          score: offer ? 70 + Math.round(p.conf * 20) : p.issue ? 85 : p.oldIssue ? 80 : Math.min(100, 65 + (p.social ? 10 : 0) + (p.isNew ? 10 : 0) + Math.round(p.conf * 25)),
           source: 'auto-finder', target: t.id, targetLabel: t.label.slice(0, 120), category: kindOf.slice(0, 80), city: t.city, area: '', address: where,
           country: t.country, [p.idField]: p.id, sourceData: p.src.slice(0, 120), createdAt: now, updatedAt: now, by: 'auto-finder',
         });
@@ -374,24 +394,27 @@ for (const t of con ? targets : []) {
     }
     c.added = DRY ? 0 : fresh.length;
     c.broken = DRY ? 0 : broken.length;
+    c.old = DRY ? 0 : old.length;
     if (DRY && process.env.SHOW_TX) console.error(`Texas hotels blocked: ${[...d.noSite, ...d.withSite].filter(p => texasHotel(p, t)).length}`);   // local checks only
     if (DRY && process.env.SHOW_SITES) console.error(broken.map(b => b.issueKind + ' ' + b.url).join('\n'));   // local checks only
     if (DRY && process.env.SHOW_OFFER) console.error(fresh.map(p => `${p.tax || p.fsqLabel} | ${p.url ? 'site' : 'no site'} | ${p.email ? 'email' : ''} ${p.phone ? 'phone' : ''}`).join('\n'));   // local checks only
     if (DRY && process.env.SHOW_DM) console.error(fresh.filter(p => p.dmOnly).map(p => `${p.cat} | ig:${p.ig} fb:${p.fb}`).join('\n'));   // local checks only
-    if (DRY) { c.wouldAdd = fresh.length; c.wouldAddBroken = broken.length; c.brokenKinds = [...new Set(broken.map(b => b.issueKind))].join(','); }
+    if (DRY && process.env.SHOW_OLD) console.error(old.map(o => o.oldKind + ' ' + o.url).join('\n'));   // local checks only
+    if (DRY) { c.wouldAddOld = old.length; c.wouldAdd = fresh.length; c.wouldAddBroken = broken.length; c.brokenKinds = [...new Set(broken.map(b => b.issueKind))].join(','); }
   } catch (e) {
     c.error = String(e.message || e).slice(0, 200);
     if (!e.soft) failed = true;
   }
-  for (const k of ['found', 'hot', 'added', 'broken', 'checked', 'skippedSaved']) run[k] += c[k];
+  for (const k of ['found', 'hot', 'added', 'broken', 'old', 'checked', 'skippedSaved']) run[k] += c[k];
   console.log(`  target ${run.targets.length} (${t.country}, ${t.niche}, ${t.kind}${t.indian ? ', Indian-run' : ''}): ${c.hot} reachable${offerKind(t.kind) ? "" : " without a website"}, ` +
-    `${DRY ? c.wouldAdd : c.added} added; ${c.checked} websites checked, ${DRY ? c.wouldAddBroken + ' broken (' + c.brokenKinds + ')' : c.broken + ' broken added'}; ` +
+    `${DRY ? c.wouldAdd : c.added} added; ${c.checked} websites checked, ${DRY ? c.wouldAddBroken + ' broken (' + c.brokenKinds + ')' : c.broken + ' broken added'}` +
+    `${t.kind === 'old' ? `, ${DRY ? c.wouldAddOld : c.old} old added` : ''}; ` +
     `${c.skippedSaved} already saved.` + (c.error ? ' Error: ' + c.error : ''));
 }
 if (!run.error) run.error = run.targets.filter(c => c.error).map(c => `${c.label}: ${c.error}`).join(' · ').slice(0, 300);
 run.seconds = Math.round((Date.now() - started) / 1000);
 console.log(`Morning finder (Overture ${run.release || '?'}, Foursquare ${fsqOk ? run.fsqRelease + (run.fsqCached ? ' cached' : '') : 'off: ' + run.fsqError}): ` +
-  `${run.targets.length} target(s), ${run.added + run.broken} added to the send queue in ${run.seconds}s.` + (failed ? ' Failed.' : ''));
+  `${run.targets.length} target(s), ${run.added + run.broken + run.old} added to the send queue in ${run.seconds}s.` + (failed ? ' Failed.' : ''));
 if (ref) {
   const history = [run, ...(Array.isArray(saved.history) ? saved.history : [])].slice(0, 20);
   // Failed city lookups are not saved (an error saved once was read as "city not found" on every later morning).

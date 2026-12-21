@@ -22,10 +22,10 @@ for (const [name, body, opt, want] of cases) {
   if (!ok) bad++;
   console.log(ok ? 'ok  ' : 'FAIL', name, '->', got && got.kind, got && got.issue);
 }
-// LIVE=1: open two well-known public pages (never a lead's site): a 1996 page that must read as old, and our own site that must not.
+// LIVE=1: open two well-known public pages (never a lead's site): an essay page with no phone layout that must read as old, and our own site that must not.
 if (process.env.LIVE) {
   const { checkOld, checkSite } = await import('./sitecheck.mjs');
-  for (const [url, wantOld] of [['https://www.spacejam.com/1996/', true], ['https://shivallix.in/', false]]) {
+  for (const [url, wantOld] of [['https://paulgraham.com/greatwork.html', true], ['https://shivallix.in/', false]]) {
     const r = await checkOld(url), b = await checkSite(url);
     const ok = !!r === wantOld && !b;
     if (!ok) bad++;

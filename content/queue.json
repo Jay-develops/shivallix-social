@@ -1107,12 +1107,24 @@
   "id": "ramesh-blue-tick",
   "market": "IN",
   "keep": true,
-  "at": "2026-12-22T15:30:00.000Z",
+  "at": "2026-12-23T15:30:00.000Z",
   "format": "reel",
   "title": "Blue tick dena hai: account gaya!",
   "caption": "\"Main Instagram se aaya hoon. Blue tick dena hai.\" 😎\nAur Ramesh bhai ne dukaan ki chaabi de di… tijori ki bhi! 🔑😱\n\nAapke Instagram ke saath bhi yahi hota hai jab aap kisi link mein password daal dete ho.\n\nPinku ke 3 taale 🔒\n1️⃣ Inaam ya dhamki wala message aaye, toh link mat kholo\n2️⃣ Password sirf Instagram app mein daalo\n3️⃣ Two-factor ON karo (Settings → Accounts Center → Password and security)\n\nAccount chala gaya? Turant kholo: instagram.com/hacked\n\nAur login code kisi ko mat batao. Mummy ko bhi nahi 😅\n\n👉 Yeh reel us dost ko bhejo jo har link dabata hai.\n\n#instagramtips #instagramhack #onlinesafety #cybersafety #smallbusinessindia #dukaan #shopowner #digitalmarketing #hinglish #businesstips #shivallix",
   "video": "content/media/ramesh-blue-tick/reel.mp4",
   "cover": "content/media/ramesh-blue-tick/cover.jpg",
   "ok": "f460c2be64183ce8ae5e45d6"
+ },
+ {
+  "id": "ai-agent-explained",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-22T15:30:00.000Z",
+  "format": "reel",
+  "title": "ChatGPT is NOT an AI agent?",
+  "caption": "Asking ChatGPT a question is not using an AI agent. Here's the real difference 👇\n\n🗣 A chatbot talks. It answers, then stops. The work is still yours.\n🤖 An AI agent takes a goal and does the work.\n\nIt is only 3 parts and 1 loop:\n🧠 Brain: the AI model. It reads and decides.\n✋ Hands: the tools you let it use, like search, email or your calendar.\n📒 Notebook: your instructions and what it has done so far.\n🔁 The loop: Think → Do → Check, again and again until the goal is done.\n\nThat is also the difference from normal automation. Automation follows a fixed track. An agent finds its own way.\n\n⚠ The catch: it can be confidently wrong. So give it a clear goal, only the tools it needs, and make it ask before spending money.\n\nSend this to the friend who still mixes them up ✈️\n\n#aiagents #aiagent #aiexplained #aiforbusiness #chatgpt #automation #smallbusiness #entrepreneur #businesstips #techexplained #shivallix",
+  "video": "content/media/ai-agent-explained/reel.mp4",
+  "cover": "content/media/ai-agent-explained/cover.jpg",
+  "ok": "2f6763fe354436cdd021a498"
  }
 ]

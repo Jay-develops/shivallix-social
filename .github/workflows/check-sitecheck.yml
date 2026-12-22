@@ -1,8 +1,8 @@
-name: Website check tests
+name: Website check and auto-post tests
 
 on:
   pull_request:
-    paths: ['sync/sitecheck.mjs', 'sync/sitecheck.test.mjs', 'sync/finder.mjs']
+    paths: ['sync/sitecheck.mjs', 'sync/sitecheck.test.mjs', 'sync/finder.mjs', 'sync/research-rules.mjs', 'sync/autopost.mjs', 'sync/autopost.test.mjs', 'appscript/Code.gs']
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: 22
       - run: node --check finder.mjs && node --check research.mjs && node --check targets-plan.mjs
+      - run: node autopost.test.mjs
       - run: node sitecheck.test.mjs
         env:
           LIVE: '1'

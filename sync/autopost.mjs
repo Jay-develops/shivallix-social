@@ -1,5 +1,5 @@
 // Posts the next Shivallix carousel / reel to Instagram (@shivallix) and the Shivallix Facebook Page.
-// Runs in GitHub Actions (.github/workflows/autopost.yml) twice a day: India evening and US evening.
+// Runs in GitHub Actions (.github/workflows/autopost.yml), started every half hour from 9 am to 10 pm India time by appscript/Code.gs.
 //
 // What to post comes from content/queue.json in this repo (made by marketing/instagram, see content/README.md):
 //   [{ id, market: 'IN'|'US', format: 'carousel'|'reel'|'story', at: ISO time, caption, slides: [path...] | video, cover }]
@@ -16,12 +16,14 @@
 // - Shivallix items go ONLY to the two accounts in Firestore settings/autopost (igId, fbPageId). With autopost.enabled not true, it only says what it would post.
 // - Each post is recorded in social_autopost/{postId} per platform BEFORE the publish call, so a crash or a
 //   re-run can never post the same thing twice (a failed publish is not retried; it is shown in the panel).
-// - At most one post per brand per run (a late one goes first, the next run 20 minutes later takes the other), and nothing older than 36 hours (a stopped schedule doesn't flood).
+// - At most one post per brand per run (a late one goes first, the next run half an hour later takes the other), and nothing older than 36 hours
+//   (a stopped schedule doesn't flood). An approved post that got too old without going out is named once and that run ends as failed, so GitHub mails it.
+// - Nothing goes out between 10 pm and 9 am India time, whatever the market (Jay's rule); only a hand-started run (ONLY_ID) may.
 // - Logs show post ids and counts only (the repo is public). Tokens never leave Firestore / the request body.
 //
 // Upload check: node autopost.mjs --check  hands the posts named in check.json to Instagram and stops before publishing
 // (an upload that is not published disappears by itself after a day). It writes nothing to Firestore.
-// Local check without Firestore or Meta: node autopost.mjs --dry  (lists what is due now)
+// Local check without Firestore or Meta: node autopost.mjs --dry  (lists what is due now). Tests with stand-ins: node autopost.test.mjs
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,7 +48,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const queue = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/queue.json'), 'utf8'));
 const now = Date.now();
 const due = queue.filter(p => ONLY ? p.id === ONLY
-  : Date.parse(p.at) <= now && Date.parse(p.at) > now - MAX_AGE_H * 3600e3);
+  : Date.parse(p.at) <= now && Date.parse(p.at) > now - MAX_AGE_H * 3600e3)
+  .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));      // the file is not in time order: the oldest goes first
+/** 9 am to 10 pm India time? Jay, 20 Dec 2026: a 6 am post went out. */
+const awake = t => { const m = (Math.floor(t / 60000) + 330) % 1440; return m >= 540 && m < 1320; };
 
 /* ---------------- Graph helpers (token in the POST body / header, never in a logged URL) ---------------- */
 
@@ -148,6 +153,19 @@ async function igStory(p, ig, token, mark) {
 
 /* ---------------- Facebook Page ---------------- */
 
+/** Facebook takes the video and works on it after the "finish" call: only what it did not turn down counts as posted. */
+async function fbVideoOk(fin, id, token) {
+  if (fin.success === false) throw new Error('Facebook did not accept the finished video');
+  for (let s = 0; s < 120; s += 10) {
+    let st; try { st = (await gget(`/${id}`, { fields: 'status' }, token)).status || {}; } catch { return; }   // cannot be read: take the finish answer
+    const phases = [st.uploading_phase, st.processing_phase, st.publishing_phase].filter(Boolean);
+    const wrong = phases.find(p => p.status === 'error');
+    if (wrong || st.video_status === 'error') throw new Error(`Facebook could not process the video: ${wrong?.errors?.[0]?.message || wrong?.error?.message || 'no reason given'}`);
+    if (st.video_status === 'ready' || st.publishing_phase?.status === 'complete') return;
+    await sleep(10000);
+  }
+}
+
 async function fbPhotos(p, page, token, mark) {
   const ids = [];
   for (const s of p.slides) ids.push((await gpost(`/${page}/photos`, { url: url(s), published: false }, token)).id);
@@ -163,7 +181,8 @@ async function fbReel(p, page, token, mark) {
   await call('POST', start.upload_url || `https://rupload.facebook.com/video-upload/${VER}/${start.video_id}`, {}, null,
     { Authorization: `OAuth ${token}`, offset: '0', file_size: String(bytes.length) }, bytes);
   await mark();
-  await gpost(`/${page}/video_reels`, { upload_phase: 'finish', video_id: start.video_id, video_state: 'PUBLISHED', description: p.caption }, token);
+  const fin = await gpost(`/${page}/video_reels`, { upload_phase: 'finish', video_id: start.video_id, video_state: 'PUBLISHED', description: p.caption }, token);
+  await fbVideoOk(fin, start.video_id, token);
   return start.video_id;
 }
 
@@ -177,7 +196,9 @@ async function fbStory(p, page, token, mark) {
   const start = await gpost(`/${page}/video_stories`, { upload_phase: 'start' }, token);
   await call('POST', start.upload_url, {}, null, { Authorization: `OAuth ${token}`, offset: '0', file_size: String(bytes.length) }, bytes);
   await mark();
-  return (await gpost(`/${page}/video_stories`, { upload_phase: 'finish', video_id: start.video_id }, token)).post_id || start.video_id;
+  const fin = await gpost(`/${page}/video_stories`, { upload_phase: 'finish', video_id: start.video_id }, token);
+  await fbVideoOk(fin, start.video_id, token);
+  return fin.post_id || start.video_id;
 }
 
 /* ---------------- run ---------------- */
@@ -185,7 +206,13 @@ async function fbStory(p, page, token, mark) {
 if (DRY) {
   console.log(`Queue: ${queue.length} posts; due now: ${due.map(p => `${p.id} (${p.market} ${p.format})`).join(', ') || 'none'}`);
   console.log(`Jay said yes to: ${queue.filter(p => approved(p, ROOT)).map(p => p.id).join(', ') || 'none'}`);
+  const ids = new Set();
   for (const p of queue) {
+    if (ids.has(p.id)) console.log(`  ${p.id}: the id is in the queue twice (only the first would post)`);
+    ids.add(p.id);
+    const at = Date.parse(p.at);
+    if (Number.isNaN(at)) console.log(`  ${p.id}: wrong time "${p.at}", it would never post`);
+    else if (at > now && !awake(at)) console.log(`  ${p.id}: its time is outside 9 am to 10 pm India time, it would wait until 9 am`);
     const files = p.video ? [p.video, p.cover].filter(Boolean) : p.slides;
     const missing = files.filter(f => !fs.existsSync(path.join(ROOT, f)));
     if (missing.length) console.log(`  ${p.id}: MISSING ${missing.join(', ')}`);
@@ -247,20 +274,20 @@ for (const b of new Set(due.map(brandOf))) {
   if (hit.pageId) targetsOf[b].push({ k: 'fb', token: await tokenOf(`fb_${hit.pageId}`), id: hit.pageId });
 }
 
-const run = { at: new Date().toISOString(), due: due.length, posted: 0, failed: 0, skipped: 0, notes: brandNotes };
+const run = { at: new Date().toISOString(), due: 0, posted: 0, failed: 0, skipped: 0, notes: brandNotes };
 if (!targets.some(t => t.token)) run.notes.push('Shivallix is not connected yet (social.shivallix.in → Connect Facebook & Instagram).');
 if (cfg.enabled !== true) run.notes.push('Auto-posting is off (settings/autopost.enabled), nothing was posted.');
 
 const doneBrand = new Set();
-// Jay, 20 Dec 2026: India posts only between 9 am and 10 pm India time (a 6 am post went out). A manual ONLY run is not held.
-const istMin = (new Date().getUTCHours() * 60 + new Date().getUTCMinutes() + 330) % 1440, awake = istMin >= 540 && istMin <= 1320;
+const openOn = (p, st) => (targetsOf[brandOf(p)] || []).filter(t => t.token && !st[t.k]?.postId);
 for (const p of due) {
-  if (!awake && !ONLY && (p.market || 'IN') === 'IN') { run.skipped++; run.notes.push(`${p.id} waits: outside 9 am to 10 pm India time.`); continue; }
+  const ref = db.doc(`social_autopost/${p.id}`);
+  const st = (await ref.get()).data() || {};
+  if (openOn(p, st).length || !targetsOf[brandOf(p)].length) run.due++; else continue;     // already out everywhere
+  if (!ONLY && !awake(Date.now())) { run.skipped++; run.notes.push(`${p.id} waits: outside 9 am to 10 pm India time.`); continue; }
   if (!approved(p, ROOT)) { run.skipped++; run.notes.push(`${p.id} held: waiting for approval.`); continue; }
   if (doneBrand.has(turnOf(p)) && !ONLY) { run.skipped++; continue; }
   if (PRICE.test(p.caption || '')) { run.skipped++; run.notes.push(`${p.id} skipped: caption shows a price.`); continue; }
-  const ref = db.doc(`social_autopost/${p.id}`);
-  const st = (await ref.get()).data() || {};
   let any = false;
   for (const t of targetsOf[brandOf(p)]) {
     if (!t.token || cfg.enabled !== true) continue;
@@ -273,7 +300,7 @@ for (const p of due) {
       const postId = await fn(p, t.id, t.token, mark);
       let link = '';
       if (t.k === 'ig') { try { link = (await gget(`/${postId}`, { fields: 'permalink' }, t.token)).permalink || ''; } catch { /* fine */ } }
-      await ref.set({ id: p.id, market: p.market, format: p.format, [t.k]: { postId, link, publishing: false, at: new Date().toISOString() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      await ref.set({ id: p.id, market: p.market, format: p.format, [t.k]: { postId, link, publishing: false, error: FieldValue.delete(), at: new Date().toISOString() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       run.posted++; any = true;
       console.log(`  ${p.id} → ${t.k} posted`);
     } catch (e) {
@@ -286,6 +313,19 @@ for (const p of due) {
   if (any) doneBrand.add(turnOf(p));
 }
 
+// Posts that got too old while they waited drop out of "due" without a word: name each one once, and let the run fail so GitHub sends its mail.
+const MISSED_H = 96;
+if (cfg.enabled === true && !ONLY) for (const p of queue) {
+  const age = now - Date.parse(p.at);
+  if (!(age >= MAX_AGE_H * 3600e3 && age < MISSED_H * 3600e3) || brandOf(p) !== 'shivallix' || !approved(p, ROOT)) continue;
+  const ref = db.doc(`social_autopost/${p.id}`), st = (await ref.get()).data() || {};
+  const never = openOn(p, st).filter(t => !st[t.k]?.error).map(t => t.k);
+  if (!never.length || st.missed) continue;
+  await ref.set({ id: p.id, market: p.market, format: p.format, missed: { on: never, at: new Date().toISOString() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  run.missed = (run.missed || 0) + 1;
+  run.notes.push(`${p.id} never went out on ${never.join(' and ')}${PRICE.test(p.caption || '') ? ' (its caption shows a price)' : ''} and is too old now.`);
+}
+
 await db.doc('social_autopost/_status').set({ ...run, left: queue.filter(p => Date.parse(p.at) > now).length, updatedAt: FieldValue.serverTimestamp() });
 console.log(`Auto-post: ${run.due} due, ${run.posted} posted, ${run.failed} failed. ${run.notes.join(' ')}`);
-if (run.failed) process.exitCode = 1;
+if (run.failed || run.missed) process.exitCode = 1;

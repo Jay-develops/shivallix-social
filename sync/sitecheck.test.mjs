@@ -22,6 +22,25 @@ for (const [name, body, opt, want] of cases) {
   if (!ok) bad++;
   console.log(ok ? 'ok  ' : 'FAIL', name, '->', got && got.kind, got && got.issue);
 }
+// Own-website search (research-rules.mjs): a real site must count as theirs even when its code or menu mentions GoDaddy, dan.com or "coming soon".
+{
+  const { findOwnSite } = await import(process.env.RULES_FILE || './research-rules.mjs');
+  const lead = { name: 'Sheridan Dental Care', city: 'Austin', address: '12 Main St 78701', country: 'US' }, real = globalThis.fetch;
+  const site = extra => '<html><head><script src="https://img1.wsimg.com/godaddy.js"></script></head><body><h1>Sheridan Dental Care, Austin 78701</h1><p>' + filler.repeat(6) + '</p>' + extra + '</body></html>';
+  for (const [name, html, want] of [
+    ['real site made with GoDaddy', site(''), true],
+    ['real site with a "coming soon" line', site('<p>New clinic coming soon</p>'), true],
+    ['real site that links sheridan.com', site('<a href="https://www.sheridan.com/">more</a>'), true],
+    ['parked page', '<html><head>' + '<meta name="x" content="y">'.repeat(80) + '</head><body>Sheridan Dental Care Austin: this domain is for sale</body></html>', false],
+    ['under construction', '<html><head>' + '<meta name="x" content="y">'.repeat(80) + '</head><body>Sheridan Dental Care Austin, under construction</body></html>', false],
+  ]) {
+    globalThis.fetch = async () => new Response(html, { status: 200, headers: { 'content-type': 'text/html' } });
+    const got = !!(await findOwnSite(lead)).url;
+    if (got !== want) bad++;
+    console.log(got === want ? 'ok  ' : 'FAIL', 'own site:', name, '->', got);
+  }
+  globalThis.fetch = real;
+}
 // LIVE=1: open two well-known public pages (never a lead's site): an essay page with no phone layout that must read as old, and our own site that must not.
 if (process.env.LIVE) {
   const { checkOld, checkSite } = await import('./sitecheck.mjs');

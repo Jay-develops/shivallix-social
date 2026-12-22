@@ -1,7 +1,7 @@
 // Local tool: turns the rendered Shivallix reels + infographics into content/queue.json + content/media/.
 //   node content/import.mjs [--start=2026-12-05] [--src=D:/shivallix/marketing/instagram]
 // Reads <src>/reels/out/reels.json and <src>/infographics/export/posts.json (market IN, US or ALL).
-// Two slots a day: India 14:00 UTC (7:30 pm IST) and US 00:30 UTC (US evening). Each day one slot gets a
+// Two slots a day: India 14:00 UTC (7:30 pm IST) and US 03:30 UTC (9 am IST, still US evening: nothing goes out between 10 pm and 9 am IST). Each day one slot gets a
 // reel and the other an infographic (they swap daily). IN posts only go to the India slot, US posts only to the
 // US slot, ALL posts to either. Posts already queued keep their time, so it can be re-run after adding posts.
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').sl
 const SRC = arg('src', 'D:/shivallix/marketing/instagram');
 const START = arg('start', new Date(Date.now() + 86400e3).toISOString().slice(0, 10));
 const DAY = 86400e3;
-const SLOTS = [{ m: 'IN', t: '14:00:00Z', add: 0 }, { m: 'US', t: '00:30:00Z', add: DAY }];   // US = next UTC day
+const SLOTS = [{ m: 'IN', t: '14:00:00Z', add: 0 }, { m: 'US', t: '03:30:00Z', add: DAY }];   // US = next UTC day
 const PRICE = /[₹$]\s?\d|\b(?:rs\.?|inr|usd)\s?\d|\d\s?(?:rs|inr|usd|rupees|dollars)\b/i;
 
 const read = f => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : [];

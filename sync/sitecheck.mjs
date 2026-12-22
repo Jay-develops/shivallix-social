@@ -26,6 +26,12 @@ export const ISSUE = {
   blank: 'it shows a blank default page',
 };
 
+/** A parked, suspended, default or "coming soon" page instead of a real website? Judged on the text people see, never on the code. */
+export function notASite(html) {
+  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 20000);
+  return (text.length < 6000 && (PARKED.test(text) || SUSPENDED.test(text))) || (text.length < 3000 && DEFAULT_HOST.test(text)) || (text.length < 1500 && BUILDING.test(text));
+}
+
 async function open(url, ms = 12000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {

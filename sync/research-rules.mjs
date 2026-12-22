@@ -4,6 +4,8 @@
 // A lead is only made ready when the two don't disagree: on 9 Dec 2026 a box cricket turf listed as an "Arcade"
 // got a wedding site, so a category alone never overrides the name, and a clash leaves the lead for a person.
 
+import { notASite } from './sitecheck.mjs';
+
 /** Loads the live demo rules from the website, so this always matches what the demo page shows. */
 export async function loadLib(site = 'https://shivallix.in', tools = 'https://tools.shivallix.in') {
   const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(`could not load ${u} (${r.status})`); return r.text(); };
@@ -118,14 +120,13 @@ export function siteGuesses(p) {
   return [...stems].flatMap(s => tlds.map(t => s + '.' + t)).slice(0, 8);
 }
 
-const PARKED = /(domain|this site) (is|may be) for sale|buy this domain|domain for sale|hugedomains|sedoparking|parkingcrew|bodis\.com|afternic|dan\.com|this domain has expired|domain has expired|godaddy|namecheap parking|future home of|coming soon|under construction|account suspended|index of \/|welcome to nginx|apache2 .{0,20}default page/i;
 async function opens(host, nameWords, places, ms = 6000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch('https://' + host, { signal: ctl.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ShivallixSiteCheck/1.0; +https://shivallix.in)' } });
     if (!r.ok) return false;
     const html = (await r.text()).slice(0, 300000), text = html.toLowerCase();
-    if (html.length < 1500 || PARKED.test(text.slice(0, 20000))) return false;
+    if (html.length < 1500 || notASite(html)) return false;
     // It must be theirs: their name on the page, not a different business that owns a similar address.
     const flat = text.replace(/[^a-z0-9]+/g, '');
     const hits = nameWords.filter(x => flat.includes(x)).length;

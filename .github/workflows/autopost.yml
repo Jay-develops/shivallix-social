@@ -1,9 +1,9 @@
 name: Auto-post Shivallix content
 
 on:
-  # India post 14:05 UTC = 7:35 pm IST. No run before 9 am IST (Jay, 20 Dec 2026: the 00:35 UTC run posted at 6 am IST).
-  # The second run an hour later only catches a post the first run missed (GitHub timers can be late);
-  # nothing is ever posted twice (see sync/autopost.mjs).
+  # The real clock is appscript/Code.gs: it starts this job every half hour from 9 am to 10 pm IST.
+  # These timers are only the safety net if that clock stops (GitHub starts them minutes to hours late).
+  # A run outside 9 am to 10 pm IST posts nothing, and nothing is ever posted twice (see sync/autopost.mjs).
   schedule:
     - cron: '5 14,15 * * *'
     # Third Shivallix post of the day (Jay, 8 Dec 2026): 07:30 UTC = 1:00 pm IST.
@@ -11,7 +11,9 @@ on:
     # Stories (Jay, 17 Dec 2026: 2 posts and 3 stories a day): 9:05 am, 4:05 pm and 9:05 pm IST.
     - cron: '35 3,4 * * *'
     - cron: '35 10,11 * * *'
-    - cron: '35 15,16 * * *'
+    # The second evening run is 9:40 pm IST: a run after 10 pm only waits for the morning.
+    - cron: '35 15 * * *'
+    - cron: '10 16 * * *'
   workflow_dispatch:
     inputs:
       only:

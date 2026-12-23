@@ -1,0 +1,22 @@
+# A sweet-shop owner walks past the shop; the camera walks along.
+render(frames=48, fps=24, size=(720,1280), spp=48, bounces=5, ground=false)
+smooth(50)
+rig = skeleton("biped", 1, names="humanoid", root=true,
+  hips=(0,0,0.30), spine=(0,0,0.35), chest=(0,0,0.41), neck=(0,0,0.52), head=(0,0,0.56), shoulder_l=(0.03,0,0.49), arm_l=(0.095,0,0.485),
+  forearm_l=(0.165,0,0.405), hand_l=(0.225,-0.005,0.33), fingers_l=(0.25,-0.01,0.30), thigh_l=(0.06,0,0.29), shin_l=(0.065,-0.006,0.17), foot_l=(0.07,0.01,0.05), toes_l=(0.072,-0.07,0.02),
+  add=[("cloth",(0.05,0.08,0.52),(0.06,0.25,0.36),"chest")])
+p = cycle(rig, "walk", path=[(-1.6,0,0),(0,0,0),(1.6,0,0),(3.2,0,0)])
+_h = bone(p, "hips")
+
+# ---- the street and the shop
+street = box(12, 3.2, 0.1, z0=-0.1) | move(1, -0.5, 0) | mat("paving", color="#c9b79c", color2="#a8957a", shader="brick", scale=4, roughness=0.9)
+kerb = box(12, 0.35, 0.06, z0=0) | bevel(top_rim, 0.012, segs=2) | move(1, 0.72, 0) | mat("concrete")
+wall = box(12, 0.2, 3.2, z0=0) | move(1, 1.0, 0) | mat("plaster", color="#f0c987", roughness=0.9, dirt=0.3)
+frames = box(1.15, 0.12, 1.35, at=[(x, 0.90, 0.85) for x in (-1.6, 0.1, 1.8, 3.5)]) | mat("teal_paint", color="#1f6b63", roughness=0.5)
+windows = box(1.0, 0.06, 1.18, at=[(x, 0.85, 0.86) for x in (-1.6, 0.1, 1.8, 3.5)]) | mat("lit", color="#ffdf9e", emissive="#ffc766", emission=1.6)
+sweets = sphere(0.07, segs=24, rings=16, at=[(x+0.16*k, 0.80, 0.36) for x in (-1.6, 0.1, 1.8, 3.5) for k in (-2,-1,0,1,2)]) | mat("laddu", color="#e8901c", roughness=0.5)
+trays = box(0.95, 0.16, 0.03, at=[(x, 0.79, 0.29) for x in (-1.6, 0.1, 1.8, 3.5)]) | mat("steel")
+awning_a = box(0.17, 0.62, 0.03, at=[(-2.4+0.34*i, 0, 0) for i in range(20)]) | rot(24, 0, 0) | move(0, 0.66, 1.66) | mat("canvas_red", color="#b3261e", roughness=0.85)
+awning_b = box(0.17, 0.62, 0.03, at=[(-2.23+0.34*i, 0, 0) for i in range(20)]) | rot(24, 0, 0) | move(0, 0.66, 1.66) | mat("canvas_cream", color="#f6e7cf", roughness=0.85)
+world(physical=2, sun=(-0.5,-0.9,0.75), strength=0.8)
+camera((_h[0]+1.25, -2.15, 0.80), (_h[0]+0.10, 0, 0.56), fov=40, aperture=0.02)

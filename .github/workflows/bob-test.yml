@@ -1,0 +1,59 @@
+name: Bob test (publishes nothing)
+
+# A test of the free 3D tool Bob on its own branch. The job that runs Bob has no secrets and no write access.
+on:
+  push:
+    branches: [bob-test]
+
+permissions: {}
+
+concurrency:
+  group: bob-test
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [counter, walk, clips]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get Bob 1.1.1 and check it is the official file
+        run: |
+          curl -fsSL -o bob https://github.com/bndrwe/bob/releases/download/v1.1.1/bob-linux-x86_64
+          echo "ac8e9990103e0cabaada052241586de190082c1b7d0b679f98769a3d685bc47d  bob" | sha256sum -c -
+          chmod +x bob
+      - run: bash run.sh ${{ matrix.job }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.job }}
+          path: out/
+          retention-days: 5
+
+  save:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: res
+          merge-multiple: true
+      - name: Put the pictures on the bob-out branch
+        run: |
+          git checkout --orphan bob-out
+          git rm -rfq --cached .
+          git add -f res
+          git -c user.name=bob-test -c user.email=bob-test@users.noreply.github.com commit -qm "Results of ${GITHUB_SHA::7}"
+          git push -f origin bob-out

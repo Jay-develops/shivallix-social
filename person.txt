@@ -1,0 +1,27 @@
+
+p = jiggle(p, ["cloth"], stiffness=2.6, damping=0.25, bend=35)
+
+# ---- a round sweet-shop owner, modelled around the skeleton at rest
+def both(m) = m | mirror(x)
+def ring(z, r, dy=0, s=0.90) = [(r*cos(2*pi*i/32), dy+s*r*sin(2*pi*i/32), z) for i in range(32)]
+_kurta = join(loft([ring(q[0], q[1], q[2]) for q in spline([(0.175,0.150,0),(0.23,0.154,-0.008),(0.31,0.158,-0.022),(0.39,0.142,-0.020),(0.47,0.100,-0.004),(0.525,0.060,0)],4)]),
+  both(tube([(0.05,0,0.475),(0.10,0,0.47),(0.165,0,0.402),(0.208,-0.003,0.352)], [0.052,0.050,0.045,0.049], segs=16))) | remesh(0.010)
+_legs = both(tube([(0.06,0,0.29),(0.065,-0.005,0.17),(0.07,0.008,0.06)], [0.060,0.050,0.042], segs=16))
+_shoe = join(tube([(0.07,0.012,0.045),(0.072,-0.05,0.040),(0.073,-0.092,0.042),(0.073,-0.112,0.066)], [0.044,0.047,0.030,0.010], segs=20), sphere(0.046, segs=20, rings=14, at=(0.07,0.012,0.05))) | cut(box(1,1,0.2,z0=-0.2)) | remesh(0.008)
+_head = join(sphere(0.205, segs=48, rings=32) | scale(1,0.93,0.98) | move(0,0,0.745), sphere(0.15, segs=40, rings=24) | scale(1.12,0.95,0.72) | move(0,-0.02,0.640), both(sphere(0.045, segs=20, rings=14) | scale(0.5,0.9,1.2) | move(0.207,0.01,0.735))) | remesh(0.010) | subsurf(1)
+
+kurta = _kurta | bind(p) | mat("cloth", color="#e07a1f", roughness=0.88, sheen=0.4)
+placket = join([sphere(0.0085, segs=16, rings=10, at=(0,-0.155+0.05*max(0,(z-0.40)/0.08),z)) for z in (0.36,0.40,0.44)]) | bind(p, ["spine","chest"]) | mat("gold")
+legs = _legs | bind(p, ["hips","thigh_l","shin_l","foot_l","thigh_r","shin_r","foot_r"]) | mat("cotton", color="#f3ead8", roughness=0.9)
+shoes = both(_shoe) | bind(p, ["foot_l","toes_l","foot_r","toes_r"]) | mat("leather", color="#7a3b1c", roughness=0.45)
+hands = both(join(sphere(0.043, segs=20, rings=14, at=(0.232,-0.01,0.318)), sphere(0.018, segs=14, rings=10, at=(0.215,-0.045,0.325)))) | bind(p, ["hand_l","hand_r"]) | mat("skin", color="#c98a5e", roughness=0.55, subsurface=0.3)
+head = _head | bind(p, "head") | smooth(120) | mat("skin", color="#c98a5e", roughness=0.5, subsurface=0.35)
+nose = sphere(0.036, segs=24, rings=16) | scale(1.1,0.9,0.95) | move(0,-0.205,0.708) | bind(p, "head") | mat("skin", color="#c47e55", roughness=0.45, subsurface=0.35)
+whites = both(sphere(0.043, segs=28, rings=18) | scale(1,0.55,1.1) | move(0.074,-0.172,0.775)) | bind(p, "head") | mat("eyewhite", color="#fbf7ef", roughness=0.15)
+pupils = both(sphere(0.021, segs=20, rings=14) | scale(1,0.5,1.15) | move(0.070,-0.196,0.773)) | bind(p, "head") | mat("pupil", color="#1c120c", roughness=0.08)
+specs = join(both(torus(0.060, 0.0062, segs=48, rings=10) | rot(90,0,0) | move(0.076,-0.205,0.770)), tube([(-0.018,-0.208,0.778),(0,-0.214,0.783),(0.018,-0.208,0.778)], 0.0055, segs=10), both(tube([(0.134,-0.200,0.778),(0.200,-0.110,0.772),(0.212,0.005,0.760)], 0.0048, segs=10))) | bind(p, "head") | mat("specs", color="#241812", roughness=0.25)
+tache = both(tube(spline([(-0.004,-0.205,0.668),(0.045,-0.203,0.660),(0.100,-0.178,0.664),(0.140,-0.150,0.706)],5), [0.020,0.026,0.030,0.031,0.030,0.028,0.026,0.024,0.021,0.018,0.015,0.012,0.009,0.007,0.005,0.004], segs=14)) | bind(p, "head") | mat("hair", color="#1d1512", roughness=0.55)
+brows = both(tube([(0.036,-0.190,0.846),(0.076,-0.184,0.858),(0.116,-0.160,0.846)], [0.010,0.013,0.007], segs=12)) | bind(p, "head") | mat("hair", color="#1d1512", roughness=0.55)
+fringe = sphere(0.213, segs=48, rings=32) | scale(1,0.95,0.98) | move(0,0.004,0.745) | cut(box(1,0.6,1,at=(0,-0.31,0.745))) | cut(box(1,1,0.4,z0=0.800)) | cut(box(1,1,0.4,z0=0.245)) | bind(p, "head") | mat("hair", color="#1d1512", roughness=0.7)
+tilak = sphere(0.010, segs=16, rings=10) | scale(0.7,0.4,1.8) | move(0,-0.186,0.835) | bind(p, "head") | mat("tilak", color="#b3261e", roughness=0.6)
+cloth = join(torus(0.074,0.026) | scale(1.05,0.98,1) | move(0,0,0.523), box(0.075,0.22,0.014) | subdivide(3) | rot(48,0,4) | move(0.050,0.165,0.440)) | bind(p, ["chest","cloth"]) | mat("cloth", color="#b3261e", roughness=0.85, shader="stripes", color2="#f6e7cf", scale=28)

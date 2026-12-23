@@ -7,7 +7,7 @@ _kurta = join(loft([ring(q[0], q[1], q[2]) for q in spline([(0.175,0.150,0),(0.2
   both(tube([(0.05,0,0.475),(0.10,0,0.47),(0.165,0,0.402),(0.208,-0.003,0.352)], [0.052,0.050,0.045,0.049], segs=16))) | remesh(0.010)
 _legs = both(tube([(0.062,-0.004,0.235),(0.065,-0.005,0.17),(0.07,0.008,0.06)], [0.046,0.050,0.044], segs=20))
 _shoe = join(tube([(0.07,0.012,0.045),(0.072,-0.05,0.040),(0.073,-0.092,0.042),(0.073,-0.112,0.066)], [0.044,0.047,0.030,0.010], segs=20), sphere(0.046, segs=20, rings=14, at=(0.07,0.012,0.05))) | cut(box(1,1,0.2,z0=-0.2)) | remesh(0.008)
-_head = join(sphere(0.205, segs=48, rings=32) | scale(1,0.93,0.98) | move(0,0,0.745), sphere(0.15, segs=40, rings=24) | scale(1.12,0.95,0.72) | move(0,-0.02,0.640), both(sphere(0.045, segs=20, rings=14) | scale(0.5,0.9,1.2) | move(0.207,0.01,0.735))) | remesh(0.010) | subsurf(1)
+_head = join(sphere(0.205, segs=48, rings=32) | scale(1,0.93,0.98) | move(0,0,0.745), sphere(0.15, segs=40, rings=24) | scale(1.12,0.95,0.72) | move(0,-0.02,0.640), both(sphere(0.045, segs=20, rings=14) | scale(0.5,0.9,1.2) | move(0.207,0.01,0.735))) | remesh(0.017) | subsurf(2)
 
 kurta = _kurta | bind(p) | mat("cloth", color="#e07a1f", roughness=0.88, sheen=0.4)
 placket = join([sphere(0.0085, segs=16, rings=10, at=(0,-0.155+0.05*max(0,(z-0.40)/0.08),z)) for z in (0.36,0.40,0.44)]) | bind(p, ["spine","chest"]) | mat("gold")

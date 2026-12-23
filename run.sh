@@ -13,7 +13,7 @@ case "$job" in
     [ "$FULL" = 1 ] && timed ./bob eval -q --render "$O/full.png" counter.pipe ;;
   walk)
     ./bob eval walk.pipe >>"$L" 2>&1
-    timed ./bob eval -q --size 360x640 --spp 16 --frames 4 --fps 2 --render "$O/w.png" walk.pipe ;;
+    timed ./bob eval -q --size 360x640 --spp 16 --frames 4 --fps 3 --render "$O/w.png" walk.pipe ;;
   clips)
     ./bob eval clips.pipe --out "$O/person.glb" >>"$L" 2>&1 ;;
 esac

@@ -1,4 +1,5 @@
 # A sweet-shop counter: a phone with the shop's website, cutting chai, laddus and a brass bell.
+T0 = 0
 render(frames=1, fps=24)
 smooth(40)
 counter = box(1.8, 1.0, 0.04, z0=-0.04) | bevel(all, 0.006, segs=3) | mat("walnut", plank=0.16, wear=0.35)
@@ -8,36 +9,28 @@ def up(m) = m | rot(76, 0, 0) | move(0, 0.0, 0.094)
 def card(w, h, z, x, y, r) = box(w, h, 0.0004, z0=0) | bevel(vertical, r, segs=6) | move(x, y, z)
 phone = box(0.078, 0.164, 0.008) | bevel(vertical, 0.012, segs=10) | bevel(top_rim, 0.0012, segs=3) | up() | mat("titanium", color="#2a2c31", metallic=0.9, roughness=0.35)
 glassface = card(0.0745, 0.1605, 0.0040, 0, 0, 0.0105) | up() | mat("bezel", color="#050506", roughness=0.08, clearcoat=1)
-screen = card(0.0710, 0.1570, 0.0045, 0, 0, 0.009) | up() | mat("ui_page", color="#fff6e6", emissive="#fff3df", emission=0.9, wear=0)
-ui_top = card(0.0710, 0.0170, 0.0050, 0, 0.0700, 0.004) | up() | mat("ui_top", color="#b3261e", emissive="#b3261e", emission=0.9, wear=0)
-ui_name = text3d("RAMESH SWEETS", size=0.0058, depth=0.0003) | move(0, 0.0688, 0.0054) | up() | mat("ui_name", color="#ffffff", emissive="#ffffff", emission=1.2, wear=0)
-ui_hero = card(0.0640, 0.0480, 0.0050, 0, 0.0335, 0.004) | up() | mat("ui_hero", color="#ffb52e", emissive="#ffa61f", emission=0.9, wear=0)
-ui_ball = join([cyl(0.0105, 0.0004, segs=40) | move(x, y, 0.0056) for x, y in [(-0.012, 0.027), (0.012, 0.027), (0, 0.044)]]) | up() | mat("ui_ball", color="#d9600f", emissive="#d9600f", emission=0.9, wear=0, vary=0)
-ui_cards = join([card(0.0300, 0.0270, 0.0050, x, y, 0.003) for x in (-0.017, 0.017) for y in (-0.0085, -0.0395)]) | up() | mat("ui_cards", color="#ffffff", emissive="#ffffff", emission=1.0, wear=0, vary=0)
-ui_pics = join([card(0.0260, 0.0150, 0.0056, x, y, 0.002) for x in (-0.017, 0.017) for y in (-0.0045, -0.0355)]) | up() | mat("ui_pics", color="#f0a08c", emissive="#ee9780", emission=0.9, wear=0, vary=0)
-ui_btn = card(0.0600, 0.0130, 0.0050, 0, -0.0655, 0.006) | up() | mat("ui_btn", color="#128c4a", emissive="#128c4a", emission=1.0, wear=0)
-ui_order = text3d("ORDER NOW", size=0.0058, depth=0.0003) | move(0, -0.0655, 0.0055) | up() | mat("ui_order", color="#ffffff", emissive="#ffffff", emission=1.3, wear=0)
+screen = load("screen.obj") | move(0, 0, 0.0045) | up() | mat("page", texture="screen.png", color="#ffffff", emissive="#ffffff", emission=0.62, roughness=0.25, wear=0)
 rest = box(0.09, 0.055, 0.010, z0=0) | bevel(vertical, 0.008, segs=5) | move(0, 0.006, 0) | add(box(0.05, 0.010, 0.075, z0=0) | rot(-14, 0, 0) | move(0, 0.022, 0.004)) | mat("brass", wear=0.3)
 
 # ---- cutting chai in a ribbed glass
 _wall = revolve([(0, 0), (0.0235, 0), (0.0255, 0.004), (0.0320, 0.088), (0.0302, 0.088), (0.0238, 0.010), (0, 0.009)], segs=96)
 _ribs = [tube([(0.0252*cos(radians(a)), 0.0252*sin(radians(a)), 0.006), (0.0296*cos(radians(a)), 0.0296*sin(radians(a)), 0.058)], 0.0016, segs=8) for a in range(0, 360, 20)]
-glass = join([_wall] + _ribs) | move(0.108, -0.035, 0) | mat("glass")
-chai = revolve([(0, 0.0095), (0.0240, 0.0105), (0.0293, 0.074), (0, 0.074)], segs=96) | move(0.108, -0.035, 0) | mat("chai", color="#b8713c", roughness=0.12, subsurface=0.5, sss_radius=0.006, sss_color="#c07a40")
-foam = torus(0.0262, 0.0022, segs=64, rings=10) | move(0.108, -0.035, 0.0742) | mat("foam", color="#dcb083", roughness=0.6)
+glass = join([_wall] + _ribs) | move(0.088, -0.040, 0) | mat("glass")
+chai = revolve([(0, 0.0095), (0.0226, 0.0108), (0.0284, 0.074), (0, 0.074)], segs=96) | move(0.088, -0.040, 0) | mat("tea_milk", color="#c98a52", emissive="#a8622c", emission=0.10, roughness=0.15)
+foam = torus(0.0266, 0.0020, segs=64, rings=10) | move(0.088, -0.040, 0.0742) | mat("foam", color="#dcb083", roughness=0.6)
 
 # ---- laddus on a steel plate
-plate = revolve([(0, 0), (0.055, 0), (0.079, 0.012), (0.082, 0.0125), (0.082, 0.0145), (0.077, 0.0140), (0.054, 0.0022), (0, 0.0022)], segs=96) | move(-0.118, -0.03, 0) | mat("steel", wear=0.4)
+plate = revolve([(0, 0), (0.055, 0), (0.079, 0.012), (0.082, 0.0125), (0.082, 0.0145), (0.077, 0.0140), (0.054, 0.0022), (0, 0.0022)], segs=96) | move(-0.098, -0.03, 0) | mat("steel", wear=0.4)
 def crumb(k) = [icosphere(0.0036, 1) | move(0.0195*sqrt(1-(1-2*(i+0.5)/90)**2)*cos(2.39996*i+k), 0.0195*sqrt(1-(1-2*(i+0.5)/90)**2)*sin(2.39996*i+k), 0.0195*(1-2*(i+0.5)/90)) for i in range(90)]
 def laddu(k, x, y, z) = [sphere(0.0208, segs=32, rings=20) | move(x, y, z)] + [m | move(x, y, z) for m in crumb(k)]
 _spots = [(-0.025, -0.014), (0.025, -0.014), (0, 0.029)]
-laddus = join([m for i in range(3) for m in laddu(i*1.7, -0.118+_spots[i][0], -0.03+_spots[i][1], 0.0238)] + laddu(5.1, -0.118, -0.03, 0.0590)) | mat("laddu", color="#e8901c", roughness=0.5, subsurface=0.35, sss_radius=0.004, sss_color="#f0901c", vary=0.5)
-pista = join([box(0.0045, 0.0016, 0.0014) | rot(20*rand(i), 30*rand(i, seed=2), 360*rand(i, seed=3)) | move(-0.118+0.010*(rand(i, seed=4)-0.5), -0.03+0.010*(rand(i, seed=5)-0.5), 0.0822) for i in range(9)]) | mat("pista", color="#7da23a", roughness=0.6)
+laddus = join([m for i in range(3) for m in laddu(i*1.7, -0.098+_spots[i][0], -0.03+_spots[i][1], 0.0238)] + laddu(5.1, -0.098, -0.03, 0.0590)) | mat("laddu", color="#e8901c", roughness=0.5, subsurface=0.35, sss_radius=0.004, sss_color="#f0901c", vary=0.5)
+pista = join([box(0.0045, 0.0016, 0.0014) | rot(20*rand(i), 30*rand(i, seed=2), 360*rand(i, seed=3)) | move(-0.098+0.010*(rand(i, seed=4)-0.5), -0.03+0.010*(rand(i, seed=5)-0.5), 0.0822) for i in range(9)]) | mat("pista", color="#7da23a", roughness=0.6)
 
 # ---- the counter bell
-bell = revolve([(0, 0.034), (0.010, 0.0335), (0.022, 0.028), (0.0290, 0.017), (0.0305, 0.010), (0.0292, 0.010), (0.0275, 0.017), (0.021, 0.0262), (0, 0.032)], segs=96) | move(0.172, 0.075, 0.004) | mat("brass", wear=0.15)
-bellfoot = join(cyl(0.034, 0.006, segs=96, z0=0) | bevel(top_rim, 0.002, segs=2), cyl(0.004, 0.036, segs=24, z0=0.004)) | move(0.172, 0.075, 0) | mat("black_plastic", roughness=0.35)
-button = join(cyl(0.0035, 0.010, segs=24, z0=0.035), sphere(0.0062, segs=32, rings=16, at=(0, 0, 0.046))) | move(0.172, 0.075, 0) | mat("steel")
+bell = revolve([(0, 0.034), (0.010, 0.0335), (0.022, 0.028), (0.0290, 0.017), (0.0305, 0.010), (0.0292, 0.010), (0.0275, 0.017), (0.021, 0.0262), (0, 0.032)], segs=96) | move(0.105, 0.105, 0.004) | mat("brass", wear=0.15)
+bellfoot = join(cyl(0.034, 0.006, segs=96, z0=0) | bevel(top_rim, 0.002, segs=2), cyl(0.004, 0.036, segs=24, z0=0.004)) | move(0.105, 0.105, 0) | mat("black_plastic", roughness=0.35)
+button = join(cyl(0.0035, 0.010, segs=24, z0=0.035), sphere(0.0062, segs=32, rings=16, at=(0, 0, 0.046))) | move(0.105, 0.105, 0) | mat("steel")
 
 # ---- the shop behind, out of focus
 wall = box(5, 0.1, 3, z0=-0.8) | move(0, 1.35, 0) | mat("wall", color="#23463f", roughness=0.85)
@@ -50,6 +43,6 @@ bulbs = sphere(0.030, segs=24, rings=16, at=[(x, 0.95, 0.52+0.05*cos(4*x)) for x
 
 light("area", at=(-0.9, -0.7, 0.9), look=(0, 0, 0.06), size=0.6, power=26, color="#fff0dc")
 light("area", at=(0.9, 0.35, 0.7), look=(0, 0, 0.06), size=0.35, power=14, color="#ffc98a")
-_m = ease(t/2)
+_m = ease((t+T0)/2)
 camera((lerp(0.10, -0.06, _m), lerp(-0.66, -0.56, _m), lerp(0.25, 0.20, _m)), (0, 0, lerp(0.078, 0.084, _m)), fov=36, aperture=0.012)
 photo(size=(1080, 1920), spp=96)

@@ -22,7 +22,7 @@
 // - Logs show post ids and counts only (the repo is public). Tokens never leave Firestore / the request body.
 //
 // Upload check: node autopost.mjs --check  hands the posts named in check.json to Instagram and stops before publishing
-// (an upload that is not published disappears by itself after a day). It writes nothing to Firestore.
+// (an upload that is not published disappears by itself after a day). With "brand" there, on that brand's account. It writes nothing to Firestore.
 // Local check without Firestore or Meta: node autopost.mjs --dry  (lists what is due now). Tests with stand-ins: node autopost.test.mjs
 
 import fs from 'node:fs';
@@ -249,9 +249,13 @@ if (cfg.igId) targets.push({ k: 'ig', token: await tokenOf(`ig_${cfg.igId}`), id
 if (cfg.fbPageId) targets.push({ k: 'fb', token: await tokenOf(`fb_${cfg.fbPageId}`), id: cfg.fbPageId });
 
 if (process.argv.includes('--check')) {
-  const t = targets.find(x => x.k === 'ig' && x.token); if (!t) { console.error('Instagram is not connected.'); process.exit(1); }
+  const want = JSON.parse(fs.readFileSync(path.join(HERE, 'check.json'), 'utf8')), b = want.brand;   // brand: try them on that brand's account, whoever they are queued for
+  const hit = b && (await db.collection('social_accounts').where('platform', '==', 'instagram').get()).docs.map(d => d.data()).find(x => String(x.handle).toLowerCase() === BRANDS[b]);
+  const t = b ? hit && { id: hit.externalId, token: await tokenOf(`ig_${hit.externalId}`) } : targets.find(x => x.k === 'ig' && x.token);
+  if (!t?.token) { console.error(`${b || 'shivallix'}: Instagram is not connected.`); process.exit(1); }
+  if (b) { const key = hit.pageId && await tokenOf(`fb_${hit.pageId}`); console.log(`  ${b}: Facebook page ${key && (await gget(`/${hit.pageId}`, { fields: 'can_post' }, key)).can_post ? 'may be posted to' : 'NOT ready'}`); }
   const STOP = 'stopped before publishing'; let bad = 0;
-  for (const id of JSON.parse(fs.readFileSync(path.join(HERE, 'check.json'), 'utf8')).ids) {
+  for (const id of want.ids) {
     const p = queue.find(x => x.id === id); if (!p) { bad++; console.log(`  ${id}: not in the queue`); continue; }
     const stop = () => { throw new Error(STOP); };
     try { await (p.format === 'story' ? igStory : p.format === 'reel' ? igReel : p.slides.length > 1 ? igCarousel : igSingle)(p, t.id, t.token, stop); }

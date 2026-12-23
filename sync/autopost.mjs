@@ -5,6 +5,7 @@
 //   [{ id, market: 'IN'|'US', format: 'carousel'|'reel'|'story', at: ISO time, caption, slides: [path...] | video, cover }]
 // song: { id, title, artist } on a reel adds that song on Instagram (sync/songs.mjs lists them); our own music in the file is turned down.
 // Facebook gets the file as it is. A story is one picture or one video, without a caption, and has its own turn in a run.
+// fb: { caption, video } gives Facebook its own text and film (24 Dec 2026: a link in a text can be tapped there, a comment word works only on Instagram).
 // Image URLs are this repo's public raw.githubusercontent.com files; reel videos are uploaded as bytes.
 //
 // Other brands: an item with brand 'curiositypop', 'ekthabharat' or 'invite' (the invitation shop) goes only to that brand's own Instagram account
@@ -40,8 +41,11 @@ const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7) ||
 const MAX_AGE_H = 36;
 // Jay's rule: posts never show prices. A caption with an amount is refused (the slides are checked by hand).
 const PRICE = /[₹$]\s?\d|\b(?:rs\.?|inr|usd)\s?\d|\d\s?(?:rs|inr|usd|rupees|dollars)\b/i;
+// The invitation shop has fixed prices, and Jay approved its texts with the price in them (24 Dec 2026). Every other brand keeps the rule.
+const priced = p => (p.brand || 'shivallix') !== 'invite' && [p.caption, p.title, p.fb?.caption].some(s => PRICE.test(s || ''));
 const BRANDS = { curiositypop: '@curiositypoptv', ekthabharat: '@ekthabharat', invite: '@invite.shivallix' };
 const brandOf = p => p.brand || 'shivallix';
+const forPlace = (p, k) => k === 'fb' && p.fb ? { ...p, ...p.fb } : p;   // what this place gets
 const turnOf = p => brandOf(p) + (p.format === 'story' ? ' story' : '');   // a post and a story may go out in the same run
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -213,12 +217,12 @@ if (DRY) {
     const at = Date.parse(p.at);
     if (Number.isNaN(at)) console.log(`  ${p.id}: wrong time "${p.at}", it would never post`);
     else if (at > now && !awake(at)) console.log(`  ${p.id}: its time is outside 9 am to 10 pm India time, it would wait until 9 am`);
-    const files = p.video ? [p.video, p.cover].filter(Boolean) : p.slides;
+    const files = [...(p.video ? [p.video, p.cover] : p.slides), p.fb?.video].filter(Boolean);
     const missing = files.filter(f => !fs.existsSync(path.join(ROOT, f)));
     if (missing.length) console.log(`  ${p.id}: MISSING ${missing.join(', ')}`);
-    if ((p.caption || '').length > 2200) console.log(`  ${p.id}: caption too long`);
+    if (Math.max((p.caption || '').length, (p.fb?.caption || '').length) > 2200) console.log(`  ${p.id}: caption too long`);
     if (brandOf(p) !== 'shivallix' && !BRANDS[brandOf(p)]) console.log(`  ${p.id}: UNKNOWN BRAND ${p.brand}`);
-    if (PRICE.test(p.caption || '') || PRICE.test(p.title || '')) console.log(`  ${p.id}: HAS A PRICE (not allowed)`);
+    if (priced(p)) console.log(`  ${p.id}: HAS A PRICE (not allowed)`);
     if (p.format === 'carousel' && (p.slides.length < 2 || p.slides.length > 10)) console.log(`  ${p.id}: needs 2-10 slides`);
   }
   process.exit(0);
@@ -291,7 +295,7 @@ for (const p of due) {
   if (!ONLY && !awake(Date.now())) { run.skipped++; run.notes.push(`${p.id} waits: outside 9 am to 10 pm India time.`); continue; }
   if (!approved(p, ROOT)) { run.skipped++; run.notes.push(`${p.id} held: waiting for approval.`); continue; }
   if (doneBrand.has(turnOf(p)) && !ONLY) { run.skipped++; continue; }
-  if (PRICE.test(p.caption || '')) { run.skipped++; run.notes.push(`${p.id} skipped: caption shows a price.`); continue; }
+  if (priced(p)) { run.skipped++; run.notes.push(`${p.id} skipped: caption shows a price.`); continue; }
   let any = false;
   for (const t of targetsOf[brandOf(p)]) {
     if (!t.token || cfg.enabled !== true) continue;
@@ -301,7 +305,7 @@ for (const p of due) {
     const mark = () => ref.set({ [t.k]: { publishing: true, at: new Date().toISOString() } }, { merge: true });
     try {
       const fn = p.format === 'story' ? (t.k === 'ig' ? igStory : fbStory) : t.k === 'ig' ? (p.format === 'reel' ? igReel : p.slides.length > 1 ? igCarousel : igSingle) : (p.format === 'reel' ? fbReel : fbPhotos);
-      const postId = await fn(p, t.id, t.token, mark);
+      const postId = await fn(forPlace(p, t.k), t.id, t.token, mark);
       let link = '';
       if (t.k === 'ig') { try { link = (await gget(`/${postId}`, { fields: 'permalink' }, t.token)).permalink || ''; } catch { /* fine */ } }
       await ref.set({ id: p.id, market: p.market, format: p.format, [t.k]: { postId, link, publishing: false, error: FieldValue.delete(), at: new Date().toISOString() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
@@ -327,7 +331,7 @@ if (cfg.enabled === true && !ONLY) for (const p of queue) {
   if (!never.length || st.missed) continue;
   await ref.set({ id: p.id, market: p.market, format: p.format, missed: { on: never, at: new Date().toISOString() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   run.missed = (run.missed || 0) + 1;
-  run.notes.push(`${p.id} never went out on ${never.join(' and ')}${PRICE.test(p.caption || '') ? ' (its caption shows a price)' : ''} and is too old now.`);
+  run.notes.push(`${p.id} never went out on ${never.join(' and ')}${priced(p) ? ' (its caption shows a price)' : ''} and is too old now.`);
 }
 
 await db.doc('social_autopost/_status').set({ ...run, left: queue.filter(p => Date.parse(p.at) > now).length, updatedAt: FieldValue.serverTimestamp() });

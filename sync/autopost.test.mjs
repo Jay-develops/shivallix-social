@@ -124,6 +124,18 @@ test('a post that got too old without going out is reported once', () => {
   assert.equal(r.pub.length, 0); assert.equal(r.code, 1); assert.match(r.d['social_autopost/_status'].notes.join(' '), /gone/);
   assert.equal(run(q, '2026-12-22T08:01:30Z').code, 0);
 });
+const shop = () => ({ ...base(), 'social_accounts/i': { platform: 'instagram', handle: '@invite.shivallix', externalId: 'IGI', pageId: 'FBI' }, 'social_private/ig_IGI': { pageToken: 't' }, 'social_private/fb_FBI': { pageToken: 't' } });
+test('Facebook gets its own text and film where a post has them, Instagram the others', () => {
+  put('m/fb.mp4', 'facebook film'); const q = [item('k', '2026-12-25T14:00:00Z', { brand: 'invite', format: 'reel', caption: 'Comment KITE', fb: { caption: 'https://invite.shivallix.in/f/kite', video: 'm/fb.mp4' } })];
+  const r = run(q, '2026-12-25T14:01:30Z', { data: shop() }), has = (re, s) => r.calls.some(c => re.test(c) && c.includes(encodeURIComponent(s).replace(/%20/g, '+')));
+  assert.equal(r.pub.length, 2); assert.equal(r.code, 0); assert.ok(has(/IGI\/media /, 'Comment KITE')); assert.ok(!has(/FBI/, 'Comment KITE')); assert.ok(has(/FBI\/video_reels.*finish/, 'https://invite.shivallix.in/f/kite')); assert.ok(!r.calls.some(c => /\/IG\/|\/FB\//.test(c)), 'nothing on the Shivallix accounts');
+  q[0].fb.caption = 'changed after the yes'; assert.equal(run(q, '2026-12-25T14:01:30Z', { data: shop() }).pub.length, 0);
+});
+test('a price goes out only on the invitation shop\'s own page', () => {
+  const o = { caption: '₹399, no app needed' };
+  assert.equal(run([item('p', '2026-12-25T14:00:00Z', { ...o, brand: 'invite' })], '2026-12-25T14:01:30Z', { data: shop() }).pub.length, 2);
+  assert.equal(run([item('p', '2026-12-25T14:00:00Z', o)], '2026-12-25T14:01:30Z', { data: shop() }).pub.length, 0);
+});
 test('--dry names a wrong time, a double id and a time outside 9 am to 10 pm', () => {
   const q = [item('x', 'tomorrow'), item('y', '2099-01-01T00:30:00Z'), item('z', '2099-01-01T07:30:00Z'), item('z', '2099-01-01T08:30:00Z')];
   const o = run(q, '2026-12-22T07:31:30Z', { data: base(), args: ['--dry'] }).out;

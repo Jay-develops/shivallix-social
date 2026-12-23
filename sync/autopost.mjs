@@ -7,7 +7,7 @@
 // Facebook gets the file as it is. A story is one picture or one video, without a caption, and has its own turn in a run.
 // Image URLs are this repo's public raw.githubusercontent.com files; reel videos are uploaded as bytes.
 //
-// Other brands: an item with brand 'curiositypop' or 'ekthabharat' goes only to that brand's own Instagram account
+// Other brands: an item with brand 'curiositypop', 'ekthabharat' or 'invite' (the invitation shop) goes only to that brand's own Instagram account
 // and the Facebook Page linked to it (BRANDS below). No brand = Shivallix. Those items come from D:/shivallix/studio,
 // which queues a video only after Jay has approved it. Switch one off with settings/autopost.brands.<brand>.enabled = false.
 //
@@ -40,7 +40,7 @@ const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7) ||
 const MAX_AGE_H = 36;
 // Jay's rule: posts never show prices. A caption with an amount is refused (the slides are checked by hand).
 const PRICE = /[₹$]\s?\d|\b(?:rs\.?|inr|usd)\s?\d|\d\s?(?:rs|inr|usd|rupees|dollars)\b/i;
-const BRANDS = { curiositypop: '@curiositypoptv', ekthabharat: '@ekthabharat' };
+const BRANDS = { curiositypop: '@curiositypoptv', ekthabharat: '@ekthabharat', invite: '@invite.shivallix' };
 const brandOf = p => p.brand || 'shivallix';
 const turnOf = p => brandOf(p) + (p.format === 'story' ? ' story' : '');   // a post and a story may go out in the same run
 const sleep = ms => new Promise(r => setTimeout(r, ms));

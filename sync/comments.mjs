@@ -1,7 +1,7 @@
 // Instagram comment words → one DM with the invitation link. Since 18 Dec 2026 (Jay: "run it every 2 minute") the replies are sent by the
 // Cloudflare worker sx-orders (D:/shivallix/products-worker/src/comments.js): every 2 minutes, and at once through Meta's webhook.
 // This job only hands that worker the Instagram key (the Page token kept in Firestore, which the worker cannot read). The worker keeps it
-// only if Instagram says it belongs to @shivallix, and connects the Page to Meta's comment pings. Runs every hour (a reconnect gives a
+// only if Instagram says it belongs to @shivallix or @invite.shivallix (since 23 Dec 2026), and connects the Page to Meta's comment pings. Runs every hour (a reconnect gives a
 // new key) and when this file is pushed.
 // Permissions check: node comments.mjs --check  prints which permissions the Instagram connection has (names only).
 // The repo is public: logs show only ok / refused, never the key.
@@ -38,9 +38,16 @@ async function main() {
     console.log('Permissions: ' + (d.scopes || []).sort().join(', '));
     return;
   }
-  const r = await fetch(WORKER + '/dm/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) });
-  console.log(r.ok ? 'The comment replier has the Instagram key.' : `The comment replier refused the key (${r.status}).`);
-  const st = await (await fetch(WORKER + '/dm/status')).json().catch(() => ({})); console.log('Last check by the worker:', JSON.stringify(st.last || null));
-  if (!r.ok) process.exitCode = 1;
+  const hand = async (name, key) => {
+    const r = await fetch(WORKER + '/dm/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: key }) });
+    console.log(`${name}: ${r.ok ? 'the comment replier has the Instagram key.' : `the comment replier refused the key (${r.status}).`}`);
+    if (!r.ok) process.exitCode = 1;
+  };
+  await hand('@shivallix', token);
+  // The invitation shop's own Instagram, found by its handle like in autopost.mjs.
+  const shop = (await db.collection('social_accounts').where('platform', '==', 'instagram').get()).docs.map(d => d.data()).find(a => String(a.handle).toLowerCase() === '@invite.shivallix');
+  const key = shop && (await db.doc(`social_private/ig_${shop.externalId}`).get()).data()?.pageToken;
+  if (key) await hand('@invite.shivallix', key); else console.log('@invite.shivallix: not connected yet.');
+  const st = await (await fetch(WORKER + '/dm/status')).json().catch(() => ({})); console.log('Last check by the worker:', JSON.stringify(st.last || null), JSON.stringify(st.invite || null));
 }
 await main();

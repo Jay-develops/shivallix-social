@@ -1,0 +1,6 @@
+cpu: 4 x model name	: Intel(R) Xeon(R) 6975P-C
+TIME 176.365727573 s rc=0 :: counter.pipe eval -q --size 720x1280 --spp 40
+total 12
+drwxr-xr-x 2 runner runner 4096 Dec 23 07:27 .
+drwxr-xr-x 4 runner runner 4096 Dec 23 07:27 ..
+-rw-r--r-- 1 runner runner  122 Dec 23 07:30 log.txt

@@ -1,0 +1,28 @@
+cpu: 4 x model name	: AMD EPYC 7763 64-Core Processor
+OK [3834.18ms] parts=16
+- kurta: F=6062 WT=ok vol=0.01774 bbox=[-0.1666,-0.1632,0.1649]..[0.162,0.1295,0.5241]
+- placket: F=480 WT=ok pieces=3 vol=0.000007355 bbox=[-0.01432,-0.1636,0.3493]..[0.01018,-0.1218,0.4455]
+- legs: F=84 WT=ok pieces=2 vol=0.002426 bbox=[-0.1212,-0.06731,0.0513]..[0.1171,0.05146,0.239]
+- shoes: F=2140 WT=ok pieces=2 vol=0.001632 bbox=[-0.1177,-0.1177,0]..[0.1177,0.05692,0.09531]
+- hands: F=840 WT=ok pieces=4 vol=0.000693 bbox=[-0.1669,-0.09842,0.2251]..[0.1645,0.03993,0.3153]
+- head: F=42912 WT=ok vol=0.03355 bbox=[-0.2338,-0.1915,0.5344]..[0.2209,0.1877,0.9429]
+- nose: F=384 WT=ok vol=0.00018 bbox=[-0.04777,-0.2392,0.6714]..[0.03142,-0.1744,0.7398]
+- whites: F=1008 WT=ok pieces=2 vol=0.0003966 bbox=[-0.1252,-0.1982,0.725]..[0.1088,-0.1496,0.8202]
+- pupils: F=560 WT=ok pieces=2 vol=0.00004333 bbox=[-0.09936,-0.209,0.7462]..[0.08263,-0.1868,0.795]
+- specs: F=1026 WT=ok pieces=5 g=2 vol=0.0001193 bbox=[-0.2231,-0.2216,0.7011]..[0.21,0.005583,0.8341]
+- tache: F=864 WT=ok vol=0.0004502 bbox=[-0.1509,-0.2374,0.6285]..[0.1355,-0.147,0.7072]
+- brows: F=52 WT=ok pieces=2 vol=0.00006843 bbox=[-0.1301,-0.1779,0.8359]..[0.1138,-0.1213,0.8714]
+- fringe: F=17016 WT=ok vol=0.005579 bbox=[-0.2354,-0.008015,0.6189]..[0.2232,0.2267,0.7838]
+- tilak: F=160 WT=ok vol=0.000002007 bbox=[-0.0154,-0.1761,0.8176]..[-0.001402,-0.1681,0.8536]
+- cloth: F=268 WT=ok vol=0.0004084 bbox=[0.02394,-0.1614,0.2878]..[0.1042,0.1541,0.5436]
+- trim: F=56 WT=ok pieces=2 vol=0.00004509 bbox=[0.02632,-0.1645,0.3088]..[0.1,0.1526,0.386]
+clip idle: 4 s, repeats, 0.00 m/s
+clip walk: 1.1 s, repeats, 0.27 m/s
+clip run: 0.7 s, repeats, 0.83 m/s
+clip wave: 2 s, 0.00 m/s
+wrote out/clips/person.glb
+total 4180
+drwxr-xr-x 2 runner runner    4096 Dec 23 07:24 .
+drwxr-xr-x 3 runner runner    4096 Dec 23 07:24 ..
+-rw-r--r-- 1 runner runner    1756 Dec 23 07:24 log.txt
+-rw-r--r-- 1 runner runner 4266632 Dec 23 07:24 person.glb

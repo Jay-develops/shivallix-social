@@ -1,0 +1,7 @@
+cpu: 4 x model name	: AMD EPYC 7763 64-Core Processor
+TIME 447.799184196 s rc=0 :: counter.pipe eval -q --spp 128 --set T0=0.7
+total 2220
+drwxr-xr-x 2 runner runner    4096 Dec 23 07:31 .
+drwxr-xr-x 3 runner runner    4096 Dec 23 07:24 ..
+-rw-r--r-- 1 runner runner 2259109 Dec 23 07:31 full.png
+-rw-r--r-- 1 runner runner     127 Dec 23 07:31 log.txt

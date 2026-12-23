@@ -1,0 +1,6 @@
+cpu: 4 x model name	: AMD EPYC 9V45 96-Core Processor
+TIME 141.123513750 s rc=0 :: counter.pipe eval -q --size 720x1280 --spp 40
+total 12
+drwxr-xr-x 2 runner runner 4096 Dec 23 07:27 .
+drwxr-xr-x 4 runner runner 4096 Dec 23 07:27 ..
+-rw-r--r-- 1 runner runner  129 Dec 23 07:29 log.txt

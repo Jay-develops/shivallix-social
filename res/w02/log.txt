@@ -1,0 +1,6 @@
+cpu: 4 x model name	: AMD EPYC 9V74 80-Core Processor
+TIME 253.402277744 s rc=0 :: walk.pipe eval -q --size 720x1280 --spp 40
+total 12
+drwxr-xr-x 2 runner runner 4096 Dec 23 07:24 .
+drwxr-xr-x 4 runner runner 4096 Dec 23 07:24 ..
+-rw-r--r-- 1 runner runner  126 Dec 23 07:28 log.txt

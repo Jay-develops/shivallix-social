@@ -1,0 +1,92 @@
+# The hook: at night on the edge of the fort, a talwar comes down and cuts the climbing rope.
+T0 = 0
+render(frames=1, fps=24, shutter=0.45)
+smooth(40)
+# film time -> scene time: the blow is fast, the moment after it is slow
+s = T0 + t
+HIT = 0.62
+a = s if s < HIT else HIT + 0.55*(s-HIT)     # half speed after the cut
+c = max(a-HIT, 0)                            # seconds since the cut
+
+# ---- rock lip and the paved wall-walk
+_n = 26
+def crag(x, z, k) = 0.055*(rand(int(x*7+50)*31+int(z*6+50)*17, k)-0.5)
+_lip = join([box(0.36+0.10*rand(i,1), 0.44+0.12*rand(i,2), 0.24+0.05*rand(i,3)) | bevel(all, 0.022, segs=3) | rot(3*(rand(i,4)-0.5), 3*(rand(i,5)-0.5), 5*(rand(i,6)-0.5)) | move(0.17+0.02*(rand(i,7)-0.5), -0.98+0.46*i, -0.125+0.012*(rand(i,8)-0.5)) for i in range(9)])
+_floor = join([box(0.46, 0.50, 0.2) | bevel(all, 0.014, segs=2) | rot(1.6*(rand(i*9+j,4)-0.5), 1.6*(rand(i*9+j,5)-0.5), 0) | move(0.60+0.47*i, -0.9+0.51*j, -0.108) for i in range(7) for j in range(9)])
+stone = join(_lip, _floor) | mat("basalt", color="#4a4744", color2="#2b2a2b", shader="noise", scale=14, bump=1.6, roughness=0.82, dirt=0.7, vary=0.5)
+cliff = terrain(9, 7, 0.9, res=150, seed=4, octaves=6, ridged=true) | rot(0, -90, 0) | move(0.36, 1.6, -4.72) | mat("rock", color="#3d3a39", color2="#201f22", shader="noise", scale=3, bump=2, roughness=0.9)
+
+# ---- the rope: three twisted strands, tied to an iron stake
+CUT = 0.235
+STAKE = 0.86
+def strand(path, r, k, turns) = tube([(p[0]+r*0.62*cos(2*pi*(turns*i/len(path)+k/3))*0.5, p[1]+r*0.62*cos(2*pi*(turns*i/len(path)+k/3)), p[2]+r*0.62*sin(2*pi*(turns*i/len(path)+k/3))) for i, p in zip(range(len(path)), path)], r*0.62, segs=10)
+def rope(path, turns, r=0.0165) = join([strand(path, r, k, turns) for k in range(3)])
+# the outer piece slides away over the lip after the cut, first with a jump
+_slide = 0.9*c + 5.5*c*c
+def over(d) = (0.0+d, 0, 0.020) if d > 0 else (-0.028+0.028*cos(min(-d/0.05,1.57)), 0, 0.020-0.05*sin(min(-d/0.05,1.57))-max(-d-0.078,0))
+def outer(u) = (over(CUT-u-_slide)[0], 0.02*sin(9*u+20*c)*min(c*5,1)*exp(-3*u), over(CUT-u-_slide)[2]+0.10*sin(min(c*9,3.1))*exp(-7*u))
+ropeA = rope([outer(2.4*i/110) for i in range(111)], 26) | mat("jute", color="#a8824f", color2="#6d4f2a", shader="noise", scale=90, bump=1.2, roughness=0.95)
+# the inner piece springs back and falls in a curl
+_k = 1-exp(-7*c)
+def inner(u) = (CUT+(STAKE-CUT)*u+0.20*_k*(1-u)*(1-u)*(1+0.4*sin(7*c)), 0.10*_k*sin(5*u)*(1-u), 0.020+0.045*u+(0.16*sin(min(c*7,3.14))+0.05*_k)*(1-u)*(1-u)*sin(3.0*(1-u)))
+ropeB = rope([inner(i/44) for i in range(45)], 9) | mat("jute", color="#a8824f", color2="#6d4f2a", shader="noise", scale=90, bump=1.2, roughness=0.95)
+_wrap = join([torus(0.040+0.002*rand(i), 0.0155, segs=28, rings=10) | rot(8*(rand(i,2)-0.5), 8*(rand(i,3)-0.5), 0) | move(STAKE+0.035, 0, 0.045+0.027*i) for i in range(4)])
+knot = _wrap | mat("jute", color="#a8824f", color2="#6d4f2a", shader="noise", scale=90, bump=1.2, roughness=0.95)
+stake = join(cone(0.030, 0.022, 0.42, segs=20) | move(0,0,0.12), sphere(0.036, segs=20, rings=12, at=(0,0,0.335))) | rot(0, 9, 0) | move(STAKE+0.035, 0, 0) | mat("iron", color="#3a3634", metallic=0.9, roughness=0.55, dirt=0.6)
+# loose fibres at both ends
+_e1 = outer(0)
+_e2 = inner(0)
+def tuft(e, dx, n, sd) = join([tube([(e[0], e[1]+0.010*(rand(i,sd)-0.5), e[2]+0.010*(rand(i,sd+1)-0.5)), (e[0]+dx*0.020, e[1]+0.030*(rand(i,sd)-0.5), e[2]+0.030*(rand(i,sd+1)-0.5)), (e[0]+dx*(0.030+0.028*rand(i,sd+2)), e[1]+0.070*(rand(i,sd)-0.5), e[2]+0.070*(rand(i,sd+1)-0.5))], [0.0016,0.0012,0.0005], segs=6) for i in range(n)])
+if_cut = 1 if c > 0 else 0.001
+fibres = join(tuft(_e1, 1, 34, 3), tuft(_e2, -1, 34, 11)) | scale(1) | mat("fibre", color="#c9a267", roughness=0.9) if c > 0 else sphere(0.001, at=(0.5,0,-0.1)) | mat("fibre")
+def fly(i) = (CUT+(rand(i,21)-0.5)*1.5*c, (rand(i,22)-0.6)*1.5*c, 0.03+(0.5+1.6*rand(i,23))*c-4.9*c*c*0.5)
+bits = join([tube([fly(i), (fly(i)[0]+0.016*(rand(i,24)-0.5), fly(i)[1]+0.016*(rand(i,25)-0.5), fly(i)[2]+0.016*(rand(i,26)-0.5))], 0.0011, segs=5) for i in range(60)]) | mat("fibre", color="#d8b173", roughness=0.9)
+def spk(i, q) = (CUT-0.03+(rand(i,31)-0.75)*2.6*q, -0.05+(rand(i,32)-0.62)*2.6*q, 0.012+(0.4+2.4*rand(i,33))*q-4.9*q*q)
+sparks = join([tube([spk(i, c), spk(i, max(c-0.014,0)+0.0001)], [0.0019,0.0007], segs=5) for i in range(46) if rand(i,34)*0.42 > c]+[sphere(0.0004, at=(0.6,0.3,-0.1))]) | mat("spark", color="#ffb45a", emissive="#ffa040", emission=60 if c > 0 else 0)
+
+# ---- the talwar, made along +x from the grip, edge down
+_bl = [(0.075+0.70*i/28, 0, 0.115*(i/28)**2) for i in range(29)]
+def bw(i) = 0.0185*(1-0.10*i/28) if i < 23 else 0.0167*sqrt(max(1-((i-22.5)/6.0)**2, 0.004))
+_blade = loft([[(p[0], 0, p[2]+bw(i)), (p[0], 0.0030, p[2]+bw(i)*0.80), (p[0], 0.0021, p[2]+bw(i)*0.25), (p[0], 0.0026, p[2]-bw(i)*0.15), (p[0], 0, p[2]-bw(i)), (p[0], -0.0026, p[2]-bw(i)*0.15), (p[0], -0.0021, p[2]+bw(i)*0.25), (p[0], -0.0030, p[2]+bw(i)*0.80)] for i, p in zip(range(29), _bl)])
+_hilt = join(tube(spline([(-0.052,0,0),(-0.022,0,0.001),(0.010,0,0),(0.045,0,0),(0.080,0,0.001)],4), [0.0095,0.011,0.0135,0.0155,0.0165,0.0165,0.016,0.015,0.0135,0.0125,0.012,0.0118,0.0118,0.0118,0.0116,0.011,0.010], segs=20),
+  cyl(0.034, 0.005, segs=40) | rot(0,90,0) | move(-0.056,0,0), sphere(0.012, segs=20, rings=12, at=(-0.066,0,0)),
+  tube([(0.066,0,-0.052),(0.070,0,-0.02),(0.070,0,0.02),(0.066,0,0.052)], [0.0085,0.0075,0.0075,0.0085], segs=14), sphere(0.0115, segs=16, rings=10, at=[(0.065,0,-0.056),(0.065,0,0.056)]),
+  tube(spline([(0.066,0,-0.050),(0.040,0,-0.066),(-0.010,0,-0.062),(-0.042,0,-0.040),(-0.054,0,-0.026)],5), 0.0046, segs=10))
+AIM = 226
+_p = keys(s, [(0,-66),(0.22,-84),(HIT,3.5,"in"),(HIT+0.10,6.5),(HIT+1.6,-9)])
+_hz = keys(s, [(0,0.50),(0.22,0.60),(HIT,0.062,"in"),(HIT+0.10,0.050),(HIT+1.6,0.13)])
+_hx = keys(s, [(0,0.70),(HIT,0.565,"in"),(HIT+1.6,0.60)])
+_hy = keys(s, [(0,0.42),(HIT,0.345,"in"),(HIT+1.6,0.38)])
+def swd(m) = m | rot(0, _p, 0) | rot(0, 0, AIM) | move(_hx, _hy, _hz)
+blade = _blade | swd() | mat("steel", color="#d5dae0", metallic=1, roughness=0.17, wear=0.45, round=0)
+hilt = _hilt | swd() | mat("brass", color="#b98a3a", metallic=1, roughness=0.32, dirt=0.5)
+# the fist and the forearm, going up to the right, out of the picture
+_fist = join(sphere(1, segs=28, rings=20) | scale(0.043,0.034,0.040) | move(0.010,0.012,0.004), [tube([(0.036-0.0235*k,0.030,0.020),(0.037-0.0235*k,0.008,0.034),(0.037-0.0235*k,-0.024,0.022),(0.037-0.0235*k,-0.030,-0.006),(0.036-0.0235*k,-0.012,-0.024)], [0.0125,0.0130,0.0130,0.0120,0.0095], segs=14) for k in range(4)],
+  tube([(0.012,0.030,-0.012),(0.040,0.018,-0.022),(0.056,-0.006,-0.018)], [0.0145,0.0130,0.0105], segs=14)) | remesh(0.0042) | subsurf(1)
+fist = _fist | swd() | mat("skin", color="#8d5a3a", roughness=0.5, subsurface=0.25, sss_radius=(0.008,0.003,0.0015))
+_w = (_hx+0.030, _hy+0.045, _hz+0.030)
+_el = (_w[0]+0.20, _w[1]+0.10, _w[2]+0.16+0.10*(_p < -30))
+forearm = tube([_w, (lerp(_w[0],_el[0],0.35), lerp(_w[1],_el[1],0.35), lerp(_w[2],_el[2],0.35)), (lerp(_w[0],_el[0],0.75), lerp(_w[1],_el[1],0.75), lerp(_w[2],_el[2],0.75)), _el], [0.029,0.037,0.046,0.045], segs=28) | mat("skin", color="#8d5a3a", roughness=0.5, subsurface=0.25, sss_radius=(0.008,0.003,0.0015))
+kada = torus(0.036, 0.0065, segs=40, rings=12) | rot(0, 50, 28) | move(lerp(_w[0],_el[0],0.14), lerp(_w[1],_el[1],0.14), lerp(_w[2],_el[2],0.14)) | mat("silver", color="#d9d6cf", metallic=1, roughness=0.25)
+sleeve = tube([(lerp(_w[0],_el[0],0.62), lerp(_w[1],_el[1],0.62), lerp(_w[2],_el[2],0.62)), (lerp(_w[0],_el[0],0.9), lerp(_w[1],_el[1],0.9), lerp(_w[2],_el[2],0.9)), (_el[0]+0.07,_el[1]+0.07,_el[2]+0.20), (_el[0]+0.13,_el[1]+0.12,_el[2]+0.42)], [0.056,0.064,0.078,0.10], segs=32) | mat("cloth", color="#8c2f16", roughness=0.92, sheen=0.4)
+
+# ---- the fort behind: wall with rounded merlons, torches, hills far below
+_mer = extrude2d([(-0.42,0),(0.42,0),(0.42,0.62),(0.30,0.86),(0,1.05),(-0.30,0.86),(-0.42,0.62)], 0.5) | rot(90,0,0)
+wall = join([_mer | move(1.0+1.02*i, 5.2, 0.7) for i in range(6)]+[box(6.6,0.7,1.6,z0=-0.7) | move(3.5,5.0,0)]) | mat("concrete", color="#5b5149", color2="#3a3431", grime=0.8, dirt=0.6)
+tower = join(cyl(1.6, 5, segs=48, z0=-2.5), [_mer | scale(0.8) | move(0,-1.45,2.5) | rot(0,0,30*k) for k in range(12)]) | move(3.6, 7.4, 0) | mat("concrete", color="#5b5149", color2="#3a3431", grime=0.8, dirt=0.6)
+_tq = [(1.52,3.3,0.98),(2.7,4.3,1.35)]
+_fl = [1+0.16*sin(31*s+2*i)+0.10*sin(53*s+i) for i in range(2)]
+poles = join([tube([(q[0]+0.05,q[1],q[2]-1.4),(q[0],q[1],q[2]-0.12)], [0.020,0.032], segs=12) for q in _tq]) | mat("wood", color="#3b2615")
+flames = join([join(sphere(1, segs=18, rings=12) | scale(0.055,0.055,0.10*f) | move(q[0],q[1],q[2]), sphere(1, segs=14, rings=10) | scale(0.030,0.030,0.085*f) | move(q[0]+0.018*f,q[1],q[2]+0.12)) for q, f in zip(_tq, _fl)]) | mat("flame", color="#ffb050", emissive="#ff8a2a", emission=26)
+light("point", at=(_tq[0][0]-0.02,_tq[0][1]-0.16,_tq[0][2]+0.12), color="#ff8f3c", power=95*_fl[0], radius=0.07)
+light("point", at=(_tq[1][0],_tq[1][1]-0.2,_tq[1][2]+0.12), color="#ff8f3c", power=130*_fl[1], radius=0.07)
+hills = terrain(260, 200, 46, res=160, seed=9, octaves=6, ridged=true) | move(-120, 190, -95) | mat("alpine", color="#24303a", color2="#1a2128", snow=999, roughness=1)
+
+light("area", at=(-1.5, 1.6, 2.0), look=(0.25,0,0.05), size=0.9, power=70, color="#9dbcf0")      # moon, from behind the drop
+light("area", at=(-0.5, -1.6, 0.9), look=(0.3,0,0.05), size=0.8, power=5, color="#8fb0e8")
+light("area", at=(1.5, -0.8, 0.8), look=(0.4,0.1,0.1), size=0.35, power=11, color="#ff9a4a")     # a torch beside the lens
+world(top="#070b16", horizon="#22324c", bottom="#0b1120", strength=0.55, fog=0.007, fog_color="#2a3c58")
+_j = 0.010*exp(-7*c)*sin(70*c) if c > 0 else 0
+_m = ease(clamp(s/2.4,0,1))
+camera((lerp(-0.30,-0.20,_m), lerp(-1.12,-0.92,_m), lerp(0.36,0.30,_m)+_j), (lerp(0.27,0.20,_m), 0.06, lerp(0.17,0.09,_m)+_j), fov=42, aperture=0.010, focus=lerp(1.23,1.05,_m))
+render(size=(1080,1920), spp=48, tonemap="agx", exposure=0.5, bloom=0.35, lens=0.35, ground=false)

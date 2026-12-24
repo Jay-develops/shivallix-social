@@ -1,0 +1,65 @@
+name: Bob scenes (publishes nothing)
+# Renders 3D scenes with the free tool Bob on its own branch. The job that runs Bob has no secrets and no write access.
+on:
+  push:
+    branches: [bob-etb]
+permissions: {}
+concurrency:
+  group: bob-etb
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: p
+        run: echo "jobs=$(jq -c . jobs.json)" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Get Bob 1.2.1 and check it is the official file
+        run: |
+          curl -fsSL -o bob https://github.com/bndrwe/bob/releases/download/v1.2.1/bob-linux-x86_64
+          echo "6f06ef63aec412fdbe7cf381b4dbfe95427f47051e67f36fe069ea12d1b300d8  bob" | sha256sum -c -
+          chmod +x bob
+      - name: Render
+        env:
+          JOB: ${{ matrix.job }}
+        run: bash run.sh "$JOB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ strategy.job-index }}
+          path: out/
+          retention-days: 5
+  save:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: res, merge-multiple: true }
+      - name: Put the pictures on the bob-etb-out branch
+        run: |
+          git checkout --orphan bob-etb-out
+          git rm -rfq --cached .
+          echo "${GITHUB_SHA}" > res/sha.txt
+          git add -f res
+          git -c user.name=bob-etb -c user.email=bob-etb@users.noreply.github.com commit -qm "Results of ${GITHUB_SHA::7}"
+          git push -f origin bob-etb-out

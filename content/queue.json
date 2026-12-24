@@ -1197,8 +1197,11 @@
   "caption": "If you can write in the family group, you can make this wedding invitation video.\n\nIt is a Gujarati kankotri. You type names and places on your phone, and our invitation maker writes the rest. Hindi and English work too, and you need no app.\n\nWatch all of it, then pay ₹399 if you like it. The file is usually ready a few minutes later.\n\nThe link is on our page, or comment KITE and look in your message requests. The names are samples.\n\n#kankotri #gujaratiwedding",
   "video": "content/media/invite-reel-type-two-names/ig.mp4",
   "cover": "content/media/invite-reel-type-two-names/cover.jpg",
-  "fb": false,
-  "ok": "db99ce4c4ed3974db150b5ea"
+  "fb": {
+   "caption": "If you can write in the family group, you can make this wedding invitation video.\n\nIt is a Gujarati kankotri. You type names and places on your phone, and our invitation maker writes the rest. Hindi and English work too, and you need no app.\n\nWatch all of it, then pay ₹399 if you like it. The file is usually ready a few minutes later.\n\nThe link is on our page. The names are samples.\n\n#kankotri #gujaratiwedding",
+   "video": "content/media/invite-reel-type-two-names/fb.mp4"
+  },
+  "ok": "b0b43e4ac906744e781e4d35"
  },
  {
   "id": "invite-reel-365-nights",
@@ -1225,8 +1228,11 @@
   "caption": "The couple was asked about the ring ceremony invitation too. Right after the caterer.\n\nOne ring ceremony invitation video is enough for all 312. You make it on your phone in our invitation maker, with your own two names, in English, Hindi or Gujarati. You watch all of it before you pay ₹199. The file is usually ready a few minutes later.\n\nThe link is on our page, or comment ENGAGEMENT and look in your message requests.\n\n#ringceremony #sagai #engagementinvitation",
   "video": "content/media/invite-reel-two-mothers/ig.mp4",
   "cover": "content/media/invite-reel-two-mothers/cover.jpg",
-  "fb": false,
-  "ok": "4f9942af4cef7b492b7c0641"
+  "fb": {
+   "caption": "The couple was asked about the ring ceremony invitation too. Right after the caterer.\n\nOne ring ceremony invitation video is enough for all 312. You make it on your phone in our invitation maker, with your own two names, in English, Hindi or Gujarati. You watch all of it before you pay ₹199. The file is usually ready a few minutes later.\n\nThe link is on our page.\n\n#ringceremony #sagai #engagementinvitation",
+   "video": "content/media/invite-reel-two-mothers/fb.mp4"
+  },
+  "ok": "47f333fabe3817096018d93c"
  },
  {
   "id": "invite-reel-two-months-to-go",

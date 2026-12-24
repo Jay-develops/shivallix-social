@@ -1,5 +1,6 @@
 # The Mavala for three.js: run and a raised talwar, one GLB with clips
-clips("run","charge","idle")
+T0 = 0
+clips("run","idle",charge=0.7)
 smooth(45)
 # ---- a Mavala soldier (1670): short frock, sash, turban, bare legs, shield on the back. Modelled at rest, facing -y.
 def both(m) = m | mirror(x)
@@ -66,8 +67,8 @@ def climb(u, YL=-0.30, look=18) = reach(reach(reach(reach(
   "foot_l", (0.105, YL+0.145+0.08*lift(u,0.55), 0.62+hold(u,0.55)), bend=(0.55,-0.8,0.2), turn=(-8,0,14)),
   "foot_r", (-0.105, YL+0.145+0.08*lift(u,0.05), 0.62+hold(u,0.05)), bend=(-0.55,-0.8,0.2), turn=(-8,0,-14))
 
-_q = cycle(rig, "run" if clip == "charge" else clip)
-_h = 2*pi*t/0.72
+_q = cycle(rig, "run", (t+T0)/0.7) if clip == "charge" else cycle(rig, clip)
+_h = 2*pi*(t+T0)/0.7
 p = _q if clip != "charge" else pose(reach(reach(_q, "hand_r", (bone(_q,"chest")[0]-0.30, bone(_q,"chest")[1]-0.10+0.05*sin(_h), bone(_q,"chest")[2]+0.66+0.03*sin(2*_h)), bend=(-1,0.2,-0.2)), "hand_l", (bone(_q,"chest")[0]+0.20, bone(_q,"chest")[1]-0.42, bone(_q,"chest")[2]+0.10+0.03*sin(_h)), bend=(1,0.2,-0.4)), head=(-6,0,0))
 _men = soldier(p, "#a8916b", "#a5481a")
 m_frock = _men[0]

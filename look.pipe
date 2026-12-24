@@ -14,7 +14,7 @@ _skirt = loft([[((0.150+0.085*v+0.016*v*sin(9*2*pi*i/72))*cos(2*pi*i/72), 0.010+
 _leg = tube([(0.086,0.006,0.88),(0.096,0.002,0.72),(0.090,-0.004,0.56),(0.088,-0.007,0.485),(0.091,0.012,0.38),(0.091,0.012,0.28),(0.092,0.012,0.12),(0.092,0.012,0.08)], [0.088,0.078,0.062,0.055,0.058,0.050,0.034,0.036], segs=24)
 _foot = join(tube([(0.092,0.030,0.045),(0.093,-0.040,0.045),(0.096,-0.115,0.026),(0.098,-0.165,0.020)], [0.036,0.036,0.034,0.020], segs=20), sphere(0.040, at=(0.092,0.014,0.080), segs=20, rings=12))
 _legs = both(join(_leg, _foot)) | remesh(0.012) | bisect(normal=(0,0,-1), offset=0)
-_arm = tube([(0.272,0.007,1.120),(0.292,0.000,1.045),(0.312,-0.006,0.975),(0.330,-0.014,0.905)], [0.044,0.043,0.036,0.028], segs=20)
+_arm = tube([(0.272,0.007,1.120),(0.292,0.000,1.045),(0.312,-0.006,0.975),(0.330,-0.014,0.905),(0.341,-0.018,0.862)], [0.044,0.043,0.036,0.029,0.025], segs=20)
 _hand = join(sphere(1, segs=20, rings=14) | scale(0.022,0.040,0.050) | rot(0,-12,0) | move(0.343,-0.020,0.850), [tube([(0.350,-0.046+0.018*k,0.825),(0.352,-0.050+0.018*k,0.785),(0.338,-0.050+0.018*k,0.755),(0.318,-0.050+0.018*k,0.752)], [0.0125,0.0120,0.0110,0.0095], segs=12) for k in range(4)],
   tube([(0.336,-0.045,0.865),(0.322,-0.072,0.835),(0.312,-0.076,0.805)], [0.015,0.013,0.010], segs=12))
 _arms = both(join(_arm, _hand)) | remesh(0.0075)
@@ -35,22 +35,25 @@ _mst = both(tube(spline([(0.002,-0.118,1.556),(0.022,-0.114,1.552),(0.046,-0.094
 _brow = both(tube([(0.014,-0.104,1.632),(0.040,-0.098,1.638),(0.066,-0.074,1.628)], [0.0055,0.0065,0.0035], segs=8))
 _eyew = both(sphere(0.0135, segs=16, rings=12, at=(0.036,-0.0895,1.608)))
 _eyep = both(sphere(0.0068, segs=12, rings=8, at=(0.036,-0.0985,1.607)))
+_scarf = join([torus(0.070+0.006*i, 0.019, segs=40, rings=10) | scale(1.08,0.98,1) | rot(7-6*i,4*i-4,0) | move(0,0.010,1.478-0.028*i) for i in range(3)])
+def low(m) = m | move(0,0.004,-0.034)
 def soldier(p, cloth, turb) = [
-  _frock | bind(p) | smooth(100) | mat("cloth_a", color=cloth, color2="#5a4632", shader="noise", scale=26, bump=0.6, roughness=0.95, sheen=0.3),
-  _skirt | bind(p, ["hips","thigh_l","thigh_r"]) | smooth(80) | mat("cloth_a", color=cloth, color2="#5a4632", shader="noise", scale=26, bump=0.6, roughness=0.95, sheen=0.3),
+  _frock | bind(p) | smooth(100) | mat("cloth_a", color=cloth, color2="#5a4632", shader="noise", scale=26, bump=0.5, roughness=0.95, sheen=0.3),
+  _skirt | bind(p, ["hips","thigh_l","thigh_r"]) | smooth(80) | mat("cloth_a", color=cloth, color2="#5a4632", shader="noise", scale=26, bump=0.5, roughness=0.95, sheen=0.3),
   join(_legs) | bind(p, ["hips","thigh_l","shin_l","foot_l","toes_l","thigh_r","shin_r","foot_r","toes_r"]) | smooth(100) | mat("skin", color="#7d4e32", roughness=0.55),
   _arms | bind(p, ["arm_l","forearm_l","hand_l","arm_r","forearm_r","hand_r"]) | smooth(100) | mat("skin", color="#7d4e32", roughness=0.55),
-  _skull | bind(p, ["head","neck"]) | smooth(120) | mat("skin", color="#7d4e32", roughness=0.55),
-  join(_pagdi, _tail) | bind(p, "head") | smooth(80) | mat("turban", color=turb, roughness=0.95, sheen=0.4),
+  low(_skull) | bind(p, ["head","neck"]) | smooth(120) | mat("skin", color="#7d4e32", roughness=0.55),
+  low(join(_pagdi, _tail)) | bind(p, "head") | smooth(80) | mat("turban", color=turb, roughness=0.95, sheen=0.4),
+  _scarf | bind(p, ["neck","chest"]) | smooth(80) | mat("scarf", color=turb, roughness=0.95),
   _sash | bind(p, ["spine","hips"]) | smooth(80) | mat("sash", color=turb, roughness=0.95),
   _beltx | bind(p, ["chest","spine"]) | mat("leather", color="#3a2416", roughness=0.6),
   _shield | bind(p, "chest") | smooth(40) | mat("hide", color="#241712", roughness=0.42, wear=0.5),
   join(_bosses, _rim) | bind(p, "chest") | mat("brass", color="#a87b34", metallic=1, roughness=0.38),
   join(_scab) | bind(p, "hips") | mat("scabbard", color="#2a1a12", roughness=0.5),
   _grip | bind(p, "hips") | mat("brass", color="#a87b34", metallic=1, roughness=0.38),
-  join(_mst, _brow) | bind(p, "head") | mat("hair", color="#120d0a", roughness=0.7),
-  _eyew | bind(p, "head") | mat("eyewhite", color="#e9e0d2", roughness=0.2),
-  _eyep | bind(p, "head") | mat("pupil", color="#120b07", roughness=0.1)]
+  low(join(_mst, _brow)) | bind(p, "head") | mat("hair", color="#120d0a", roughness=0.7),
+  low(_eyew) | bind(p, "head") | mat("eyewhite", color="#e9e0d2", roughness=0.2),
+  low(_eyep) | bind(p, "head") | mat("pupil", color="#120b07", roughness=0.1)]
 # ---- climbing a rope ladder: rungs 0.35 m apart, one hand or foot moves two rungs at a time. u = cycles, the body rises 0.70 m a cycle
 RISE = 0.70
 def hold(u, ph) = RISE*(floor(u-ph)+ease(clamp((u-ph-floor(u-ph)-0.66)/0.34,0,1))+ph)
@@ -64,7 +67,23 @@ def climb(u, YL=-0.30, look=18) = reach(reach(reach(reach(
   "foot_r", (-0.105, YL+0.145+0.08*lift(u,0.05), 0.62+hold(u,0.05)), bend=(-0.55,-0.8,0.2), turn=(-8,0,-14))
 V = int(T0)
 p = climb(0.15+(T0-V)) if V > 2 else pose(rig)
-men = soldier(p, "#b9a37e", "#b5501c")
+_man = soldier(p, "#b9a37e", "#a5481a")
+man_frock = _man[0]
+man_skirt = _man[1]
+man_legs = _man[2]
+man_arms = _man[3]
+man_skull = _man[4]
+man_turban = _man[5]
+man_scarf = _man[6]
+man_sash = _man[7]
+man_belt = _man[8]
+man_shield = _man[9]
+man_brass = _man[10]
+man_scab = _man[11]
+man_grip = _man[12]
+man_hair = _man[13]
+man_eyew = _man[14]
+man_eyep = _man[15]
 ladder = join([tube([(s*0.19,-0.30,-1),(s*0.19,-0.30,4)], 0.013, segs=10) for s in (-1,1)]+[cyl(0.014,0.42,segs=12) | rot(0,90,0) | move(0,-0.30,0.35*k) for k in range(-2,12)]) | move(0, 0 if V > 2 else -9, 0) | mat("jute", color="#a8824f")
 camera([(0.5,-3.2,1.3),(-3.2,-0.4,1.2),(0.7,3.2,1.5),(1.1,3.0,2.3),(-3.1,0.4,1.4)][V], (0,0,1.25 if V > 2 else 0.92), fov=36)
 light("area", at=(-2,-2.5,3), look=(0,0,1), size=1.5, power=170)

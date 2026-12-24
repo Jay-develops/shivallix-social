@@ -7,6 +7,7 @@
 // Facebook gets the file as it is. A story is one picture or one video, without a caption, and has its own turn in a run.
 // fb: { caption, video } gives Facebook its own text and film (24 Dec 2026: a link in a text can be tapped there, a comment word works only on Instagram).
 // fb: false keeps a post on Instagram only.
+// set: 'name' on stories: all due stories of one set go out in the same run, in order (24 Dec 2026, for the highlights). When one fails, the rest waits for the next run.
 // Image URLs are this repo's public raw.githubusercontent.com files; reel videos are uploaded as bytes.
 //
 // Other brands: an item with brand 'curiositypop', 'ekthabharat' or 'invite' (the invitation shop) goes only to that brand's own Instagram account
@@ -291,7 +292,8 @@ const run = { at: new Date().toISOString(), due: 0, posted: 0, failed: 0, skippe
 if (!targets.some(t => t.token)) run.notes.push('Shivallix is not connected yet (social.shivallix.in → Connect Facebook & Instagram).');
 if (cfg.enabled !== true) run.notes.push('Auto-posting is off (settings/autopost.enabled), nothing was posted.');
 
-const doneBrand = new Set();
+const doneBrand = new Map();   // whose turn is over in this run, and the set of stories it went to
+const heldSet = new Set();
 const placesOf = p => (targetsOf[brandOf(p)] || []).filter(t => t.k !== 'fb' || p.fb !== false);
 const openOn = (p, st) => placesOf(p).filter(t => t.token && !st[t.k]?.postId);
 for (const p of due) {
@@ -301,7 +303,8 @@ for (const p of due) {
   if (wrongPage(p)) { run.skipped++; run.notes.push(`${p.id} skipped: invitations go out only on their own page.`); continue; }
   if (!ONLY && !awake(Date.now())) { run.skipped++; run.notes.push(`${p.id} waits: outside 9 am to 10 pm India time.`); continue; }
   if (!approved(p, ROOT)) { run.skipped++; run.notes.push(`${p.id} held: waiting for approval.`); continue; }
-  if (doneBrand.has(turnOf(p)) && !ONLY) { run.skipped++; continue; }
+  const set = p.format === 'story' && p.set || '';
+  if (!ONLY && (heldSet.has(set) || (doneBrand.has(turnOf(p)) && !(set && doneBrand.get(turnOf(p)) === set)))) { run.skipped++; continue; }
   if (priced(p)) { run.skipped++; run.notes.push(`${p.id} skipped: caption shows a price.`); continue; }
   let any = false;
   for (const t of placesOf(p)) {
@@ -321,11 +324,11 @@ for (const p of due) {
     } catch (e) {
       const cur = (await ref.get()).data()?.[t.k] || {};
       await ref.set({ id: p.id, market: p.market, format: p.format, [t.k]: { ...cur, error: String(e.message).slice(0, 300), tries: (prev.tries || 0) + 1, at: new Date().toISOString() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-      run.failed++;
+      run.failed++; if (set) heldSet.add(set);
       console.log(`  ${p.id} → ${t.k} FAILED: ${String(e.message).slice(0, 160)}`);
     }
   }
-  if (any) doneBrand.add(turnOf(p));
+  if (any) doneBrand.set(turnOf(p), set);
 }
 
 // Posts that got too old while they waited drop out of "due" without a word: name each one once, and let the run fail so GitHub sends its mail.

@@ -1342,5 +1342,506 @@
   "cover": "content/media/invite-reel-which-one/cover.jpg",
   "fb": false,
   "ok": "7c3d2c25c20037a2be4fcc8b"
+ },
+ {
+  "id": "invite-hl-how-0",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:00.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight how",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-how-0/story.jpg"
+  ],
+  "fb": false,
+  "ok": "9b228b4d7347e73a22eac15f"
+ },
+ {
+  "id": "invite-hl-how-1",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:01.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight how",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-how-1/story.jpg"
+  ],
+  "fb": false,
+  "ok": "ddd32cba6add2bc31b497738"
+ },
+ {
+  "id": "invite-hl-how-2",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:02.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight how",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-how-2/story.jpg"
+  ],
+  "fb": false,
+  "ok": "7414a60a49aa4aeff063ba3b"
+ },
+ {
+  "id": "invite-hl-how-3",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:03.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight how",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-how-3/story.jpg"
+  ],
+  "fb": false,
+  "ok": "fe142a59c76dff4534cacf1a"
+ },
+ {
+  "id": "invite-hl-how-4",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:04.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight how",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-how-4/story.jpg"
+  ],
+  "fb": false,
+  "ok": "53510a844d4bc5204d160d97"
+ },
+ {
+  "id": "invite-hl-wedding-0",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:05.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight wedding",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-wedding-0/story.jpg"
+  ],
+  "fb": false,
+  "ok": "357741bd5b5ae80d06eb8c00"
+ },
+ {
+  "id": "invite-hl-wedding-1",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:06.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight wedding",
+  "caption": "",
+  "video": "content/media/invite-hl-wedding-1/story.mp4",
+  "cover": "content/media/invite-hl-wedding-1/cover.jpg",
+  "fb": false,
+  "ok": "95132732c2a7ec2616028d83"
+ },
+ {
+  "id": "invite-hl-wedding-2",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:07.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight wedding",
+  "caption": "",
+  "video": "content/media/invite-hl-wedding-2/story.mp4",
+  "cover": "content/media/invite-hl-wedding-2/cover.jpg",
+  "fb": false,
+  "ok": "8a4f60f11d1a7d0b2429b1c6"
+ },
+ {
+  "id": "invite-hl-wedding-3",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:08.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight wedding",
+  "caption": "",
+  "video": "content/media/invite-hl-wedding-3/story.mp4",
+  "cover": "content/media/invite-hl-wedding-3/cover.jpg",
+  "fb": false,
+  "ok": "930d5eb2338d0c2584fa2d02"
+ },
+ {
+  "id": "invite-hl-wedding-9",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:09.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight wedding",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-wedding-9/story.jpg"
+  ],
+  "fb": false,
+  "ok": "2aefdb57bb8a64df0bdd2cfa"
+ },
+ {
+  "id": "invite-hl-engagement-0",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:10.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight engagement",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-engagement-0/story.jpg"
+  ],
+  "fb": false,
+  "ok": "2d891ab48b9595d99e6d633d"
+ },
+ {
+  "id": "invite-hl-engagement-1",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:11.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight engagement",
+  "caption": "",
+  "video": "content/media/invite-hl-engagement-1/story.mp4",
+  "cover": "content/media/invite-hl-engagement-1/cover.jpg",
+  "fb": false,
+  "ok": "a5e8cbf145f909ad453d5a9c"
+ },
+ {
+  "id": "invite-hl-engagement-9",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:12.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight engagement",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-engagement-9/story.jpg"
+  ],
+  "fb": false,
+  "ok": "f9f4a09ba1495c5f43e04aa6"
+ },
+ {
+  "id": "invite-hl-birthday-0",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:13.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight birthday",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-birthday-0/story.jpg"
+  ],
+  "fb": false,
+  "ok": "2325743f1611d004a35b99dc"
+ },
+ {
+  "id": "invite-hl-birthday-1",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:14.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight birthday",
+  "caption": "",
+  "video": "content/media/invite-hl-birthday-1/story.mp4",
+  "cover": "content/media/invite-hl-birthday-1/cover.jpg",
+  "fb": false,
+  "ok": "74215d3dac976d7fbfe1d45e"
+ },
+ {
+  "id": "invite-hl-birthday-2",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:15.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight birthday",
+  "caption": "",
+  "video": "content/media/invite-hl-birthday-2/story.mp4",
+  "cover": "content/media/invite-hl-birthday-2/cover.jpg",
+  "fb": false,
+  "ok": "3580595977dba5bfbaacfaec"
+ },
+ {
+  "id": "invite-hl-birthday-9",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T08:00:16.000Z",
+  "format": "story",
+  "set": "highlights-1",
+  "title": "Highlight birthday",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-birthday-9/story.jpg"
+  ],
+  "fb": false,
+  "ok": "57b6ac2f5e93e4f3a6217d60"
+ },
+ {
+  "id": "invite-hl-baby-0",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:00.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight baby",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-baby-0/story.jpg"
+  ],
+  "fb": false,
+  "ok": "f081eb451d063f3b587c62b3"
+ },
+ {
+  "id": "invite-hl-baby-1",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:01.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight baby",
+  "caption": "",
+  "video": "content/media/invite-hl-baby-1/story.mp4",
+  "cover": "content/media/invite-hl-baby-1/cover.jpg",
+  "fb": false,
+  "ok": "0560965c16fdc2e04d7b6865"
+ },
+ {
+  "id": "invite-hl-baby-2",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:02.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight baby",
+  "caption": "",
+  "video": "content/media/invite-hl-baby-2/story.mp4",
+  "cover": "content/media/invite-hl-baby-2/cover.jpg",
+  "fb": false,
+  "ok": "3f5241bb5775d2f3a2cc9c59"
+ },
+ {
+  "id": "invite-hl-baby-9",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:03.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight baby",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-baby-9/story.jpg"
+  ],
+  "fb": false,
+  "ok": "6b63c3c2a9e5e5b69535ae64"
+ },
+ {
+  "id": "invite-hl-home-0",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:04.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight home",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-home-0/story.jpg"
+  ],
+  "fb": false,
+  "ok": "714a74456df6434b54d1d5c3"
+ },
+ {
+  "id": "invite-hl-home-1",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:05.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight home",
+  "caption": "",
+  "video": "content/media/invite-hl-home-1/story.mp4",
+  "cover": "content/media/invite-hl-home-1/cover.jpg",
+  "fb": false,
+  "ok": "8e4f34b56381e320da7a3a47"
+ },
+ {
+  "id": "invite-hl-home-9",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:06.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight home",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-home-9/story.jpg"
+  ],
+  "fb": false,
+  "ok": "ae1fc58c8b714897d5452d00"
+ },
+ {
+  "id": "invite-hl-prices-0",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:07.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight prices",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-prices-0/story.jpg"
+  ],
+  "fb": false,
+  "ok": "d156c5bb29c3e120f2c1d8a5"
+ },
+ {
+  "id": "invite-hl-prices-1",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:08.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight prices",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-prices-1/story.jpg"
+  ],
+  "fb": false,
+  "ok": "b472de40f7bac821fcdd2adf"
+ },
+ {
+  "id": "invite-hl-prices-2",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:09.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight prices",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-prices-2/story.jpg"
+  ],
+  "fb": false,
+  "ok": "2a52c293471332a19873d2c9"
+ },
+ {
+  "id": "invite-hl-prices-3",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:10.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight prices",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-prices-3/story.jpg"
+  ],
+  "fb": false,
+  "ok": "c1a0ad4ea8dd23fb23b80b0d"
+ },
+ {
+  "id": "invite-hl-questions-0",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:11.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight questions",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-questions-0/story.jpg"
+  ],
+  "fb": false,
+  "ok": "6db7e2c3dd23942f9cac2abb"
+ },
+ {
+  "id": "invite-hl-questions-1",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:12.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight questions",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-questions-1/story.jpg"
+  ],
+  "fb": false,
+  "ok": "025080bda9f22225295121df"
+ },
+ {
+  "id": "invite-hl-questions-2",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:13.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight questions",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-questions-2/story.jpg"
+  ],
+  "fb": false,
+  "ok": "e6d07875edeaaef639ffffa3"
+ },
+ {
+  "id": "invite-hl-questions-3",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:14.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight questions",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-questions-3/story.jpg"
+  ],
+  "fb": false,
+  "ok": "acd2e6b14c280cf1a3cdb90d"
+ },
+ {
+  "id": "invite-hl-questions-4",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:15.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight questions",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-questions-4/story.jpg"
+  ],
+  "fb": false,
+  "ok": "eb5169cb711fa945f826877f"
+ },
+ {
+  "id": "invite-hl-questions-5",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-24T09:00:16.000Z",
+  "format": "story",
+  "set": "highlights-2",
+  "title": "Highlight questions",
+  "caption": "",
+  "slides": [
+   "content/media/invite-hl-questions-5/story.jpg"
+  ],
+  "fb": false,
+  "ok": "6516d2347622bb81e4748946"
  }
 ]

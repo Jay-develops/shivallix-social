@@ -153,6 +153,15 @@ test('a price goes out only on the invitation shop\'s own page', () => {
   assert.equal(run([item('p', '2026-12-25T14:00:00Z', { ...o, brand: 'invite' })], '2026-12-25T14:01:30Z', { data: shop() }).pub.length, 2);
   assert.equal(run([item('p', '2026-12-25T14:00:00Z', o)], '2026-12-25T14:01:30Z', { data: shop() }).pub.length, 0);
 });
+test('the stories of one set go out together and in order, other stories wait; after a failure the rest of the set waits', () => {
+  const T = i => '2026-12-22T07:30:0' + i + 'Z', S = (id, i, o = {}) => item(id, T(i), { format: 'story', caption: '', fb: false, ...o });
+  const q = () => [S('s2', 2, { set: 'h' }), S('other', 4), S('s1', 1, { set: 'h' }), S('s3', 3, { set: 'h' }), S('noyes', 0, { set: 'h', ok: '' }), item('post', T(0))], ids = r => [...r.out.matchAll(/(\S+) → ig posted/g)].map(m => m[1]);
+  let r = run(q(), '2026-12-22T07:31:30Z', { data: base() }); assert.deepEqual(ids(r), ['post', 's1', 's2', 's3']);
+  r = run(q(), '2026-12-22T08:01:30Z'); assert.deepEqual(ids(r), ['other']);
+  const one = q().filter(p => p.set && p.ok); one.find(p => p.id === 's2').slides = ['m/b.jpg']; put('m/b.jpg', 'b'); one.forEach(p => { p.ok = stamp(p, ROOT); });
+  r = run(one, '2026-12-22T07:31:30Z', { data: base(), rules: [['m%2Fb\\.jpg', { error: { message: 'no' } }]] }); assert.deepEqual(ids(r), ['s1']);
+  r = run(one, '2026-12-22T08:01:30Z'); assert.deepEqual(ids(r), ['s2', 's3']);
+});
 test('--dry names a wrong time, a double id and a time outside 9 am to 10 pm', () => {
   const q = [item('x', 'tomorrow'), item('y', '2099-01-01T00:30:00Z'), item('z', '2099-01-01T07:30:00Z'), item('z', '2099-01-01T08:30:00Z')];
   const o = run(q, '2026-12-22T07:31:30Z', { data: base(), args: ['--dry'] }).out;

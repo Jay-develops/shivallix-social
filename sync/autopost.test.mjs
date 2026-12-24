@@ -131,6 +131,12 @@ test('Facebook gets its own text and film where a post has them, Instagram the o
   assert.equal(r.pub.length, 2); assert.equal(r.code, 0); assert.ok(has(/IGI\/media /, 'Comment KITE')); assert.ok(!has(/FBI/, 'Comment KITE')); assert.ok(has(/FBI\/video_reels.*finish/, 'https://invite.shivallix.in/f/kite')); assert.ok(!r.calls.some(c => /\/IG\/|\/FB\//.test(c)), 'nothing on the Shivallix accounts');
   q[0].fb.caption = 'changed after the yes'; assert.equal(run(q, '2026-12-25T14:01:30Z', { data: shop() }).pub.length, 0);
 });
+test('fb: false keeps a post on Instagram only', () => {
+  const q = [item('o', '2026-12-25T07:00:00Z', { brand: 'invite', format: 'reel', fb: false })], r = run(q, '2026-12-25T07:01:30Z', { data: shop() });
+  assert.equal(r.pub.length, 1); assert.equal(r.code, 0); assert.ok(r.pub[0].includes('/IGI/media_publish')); assert.ok(!r.calls.some(c => /\/FBI\//.test(c)));
+  const s = run(q, '2026-12-25T07:31:30Z'); assert.equal(s.pub.length, 0); assert.equal(s.d['social_autopost/_status'].due, 0);
+  delete q[0].fb; assert.equal(run(q, '2026-12-25T07:31:30Z', { data: shop() }).pub.length, 0, 'the yes was for Instagram only');
+});
 test('a price goes out only on the invitation shop\'s own page', () => {
   const o = { caption: '₹399, no app needed' };
   assert.equal(run([item('p', '2026-12-25T14:00:00Z', { ...o, brand: 'invite' })], '2026-12-25T14:01:30Z', { data: shop() }).pub.length, 2);

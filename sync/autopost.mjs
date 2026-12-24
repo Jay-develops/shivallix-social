@@ -6,6 +6,7 @@
 // song: { id, title, artist } on a reel adds that song on Instagram (sync/songs.mjs lists them); our own music in the file is turned down.
 // Facebook gets the file as it is. A story is one picture or one video, without a caption, and has its own turn in a run.
 // fb: { caption, video } gives Facebook its own text and film (24 Dec 2026: a link in a text can be tapped there, a comment word works only on Instagram).
+// fb: false keeps a post on Instagram only.
 // Image URLs are this repo's public raw.githubusercontent.com files; reel videos are uploaded as bytes.
 //
 // Other brands: an item with brand 'curiositypop', 'ekthabharat' or 'invite' (the invitation shop) goes only to that brand's own Instagram account
@@ -287,7 +288,8 @@ if (!targets.some(t => t.token)) run.notes.push('Shivallix is not connected yet 
 if (cfg.enabled !== true) run.notes.push('Auto-posting is off (settings/autopost.enabled), nothing was posted.');
 
 const doneBrand = new Set();
-const openOn = (p, st) => (targetsOf[brandOf(p)] || []).filter(t => t.token && !st[t.k]?.postId);
+const placesOf = p => (targetsOf[brandOf(p)] || []).filter(t => t.k !== 'fb' || p.fb !== false);
+const openOn = (p, st) => placesOf(p).filter(t => t.token && !st[t.k]?.postId);
 for (const p of due) {
   const ref = db.doc(`social_autopost/${p.id}`);
   const st = (await ref.get()).data() || {};
@@ -297,7 +299,7 @@ for (const p of due) {
   if (doneBrand.has(turnOf(p)) && !ONLY) { run.skipped++; continue; }
   if (priced(p)) { run.skipped++; run.notes.push(`${p.id} skipped: caption shows a price.`); continue; }
   let any = false;
-  for (const t of targetsOf[brandOf(p)]) {
+  for (const t of placesOf(p)) {
     if (!t.token || cfg.enabled !== true) continue;
     const prev = st[t.k] || {};
     if (prev.publishing || prev.postId) continue;          // started or done before: never post twice

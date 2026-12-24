@@ -37,8 +37,8 @@ stake = join(cone(0.030, 0.022, 0.42, segs=20) | move(0,0,0.12), sphere(0.036, s
 _e1 = outer(0)
 _e2 = inner(0)
 def tuft(e, dx, n, sd) = join([tube([(e[0], e[1]+0.010*(rand(i,sd)-0.5), e[2]+0.010*(rand(i,sd+1)-0.5)), (e[0]+dx*0.020, e[1]+0.030*(rand(i,sd)-0.5), e[2]+0.030*(rand(i,sd+1)-0.5)), (e[0]+dx*(0.030+0.028*rand(i,sd+2)), e[1]+0.070*(rand(i,sd)-0.5), e[2]+0.070*(rand(i,sd+1)-0.5))], [0.0016,0.0012,0.0005], segs=6) for i in range(n)])
-if_cut = 1 if c > 0 else 0.001
-fibres = join(tuft(_e1, 1, 34, 3), tuft(_e2, -1, 34, 11)) | scale(1) | mat("fibre", color="#c9a267", roughness=0.9) if c > 0 else sphere(0.001, at=(0.5,0,-0.1)) | mat("fibre")
+_fib = join(tuft(_e1, 1, 34, 3), tuft(_e2, -1, 34, 11)) if c > 0 else sphere(0.001, at=(0.5,0,-0.1))
+fibres = _fib | mat("fibre", color="#c9a267", roughness=0.9)
 def fly(i) = (CUT+(rand(i,21)-0.5)*1.5*c, (rand(i,22)-0.6)*1.5*c, 0.03+(0.5+1.6*rand(i,23))*c-4.9*c*c*0.5)
 bits = join([tube([fly(i), (fly(i)[0]+0.016*(rand(i,24)-0.5), fly(i)[1]+0.016*(rand(i,25)-0.5), fly(i)[2]+0.016*(rand(i,26)-0.5))], 0.0011, segs=5) for i in range(60)]) | mat("fibre", color="#d8b173", roughness=0.9)
 def spk(i, q) = (CUT-0.03+(rand(i,31)-0.75)*2.6*q, -0.05+(rand(i,32)-0.62)*2.6*q, 0.012+(0.4+2.4*rand(i,33))*q-4.9*q*q)

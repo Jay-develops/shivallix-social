@@ -1,0 +1,72 @@
+# Fixed check pictures of the soldier: T0 0 front, 1 side, 2 back, 3 climbing from behind, 4 climbing from the side
+T0 = 0
+smooth(45)
+# ---- a Mavala soldier (1670): short frock, sash, turban, bare legs, shield on the back. Modelled at rest, facing -y.
+def both(m) = m | mirror(x)
+def ringz(z, y, rx, ry, n=28) = [(rx*cos(2*pi*i/n), y+ry*sin(2*pi*i/n), z) for i in range(n)]
+rig = skeleton("biped", 1.7, arm_l=(0.170,0.002,1.360), forearm_l=(0.275,0.007,1.115), hand_l=(0.335,-0.016,0.890), fingers_l=(0.360,-0.030,0.800))
+_trunk = loft([ringz(q[0],q[1],q[2],r) for q,r in zip(spline([(0.90,0.014,0.150),(0.96,0.008,0.156),(1.04,0,0.146),(1.13,0,0.158),(1.24,0.004,0.182),(1.33,0.010,0.176),(1.39,0.014,0.110),(1.435,0.012,0.066)],4),
+  [q[1] for q in spline([(0,0.108),(1,0.112),(2,0.106),(3,0.114),(4,0.126),(5,0.112),(6,0.084),(7,0.064)],4)])])
+_slv = tube([(0.165,0.003,1.338),(0.218,0.004,1.235),(0.272,0.007,1.120),(0.292,0.000,1.045)], [0.064,0.060,0.054,0.056], segs=20)
+_frock = join(_trunk, both(_slv), sphere(0.066, segs=24, rings=16, at=[(0.160,0.003,1.338),(-0.160,0.003,1.338)])) | remesh(0.020) | subsurf(1)
+# the skirt of the frock, with folds
+_skirt = loft([[((0.150+0.085*v+0.016*v*sin(9*2*pi*i/72))*cos(2*pi*i/72), 0.010+(0.112+0.075*v+0.016*v*sin(9*2*pi*i/72))*sin(2*pi*i/72), 0.975-0.40*v) for i in range(72)] for v in (0,0.15,0.35,0.55,0.75,0.9,1)]) | shell(0.008, open_top=false)
+_leg = tube([(0.086,0.006,0.88),(0.096,0.002,0.72),(0.090,-0.004,0.56),(0.088,-0.007,0.485),(0.091,0.012,0.38),(0.091,0.012,0.28),(0.092,0.012,0.12),(0.092,0.012,0.08)], [0.088,0.078,0.062,0.055,0.058,0.050,0.034,0.036], segs=24)
+_foot = join(tube([(0.092,0.030,0.045),(0.093,-0.040,0.045),(0.096,-0.115,0.026),(0.098,-0.165,0.020)], [0.036,0.036,0.034,0.020], segs=20), sphere(0.040, at=(0.092,0.014,0.080), segs=20, rings=12))
+_legs = both(join(_leg, _foot)) | remesh(0.012) | bisect(normal=(0,0,-1), offset=0)
+_arm = tube([(0.272,0.007,1.120),(0.292,0.000,1.045),(0.312,-0.006,0.975),(0.330,-0.014,0.905)], [0.044,0.043,0.036,0.028], segs=20)
+_hand = join(sphere(1, segs=20, rings=14) | scale(0.022,0.040,0.050) | rot(0,-12,0) | move(0.343,-0.020,0.850), [tube([(0.350,-0.046+0.018*k,0.825),(0.352,-0.050+0.018*k,0.785),(0.338,-0.050+0.018*k,0.755),(0.318,-0.050+0.018*k,0.752)], [0.0125,0.0120,0.0110,0.0095], segs=12) for k in range(4)],
+  tube([(0.336,-0.045,0.865),(0.322,-0.072,0.835),(0.312,-0.076,0.805)], [0.015,0.013,0.010], segs=12))
+_arms = both(join(_arm, _hand)) | remesh(0.0075)
+_skull = join(sphere(1, segs=32, rings=24) | scale(0.090,0.106,0.116) | move(0,-0.006,1.605), sphere(1, segs=24, rings=18) | scale(0.066,0.076,0.070) | move(0,-0.022,1.538), tube([(0,0.018,1.38),(0,0.006,1.54)], 0.056, segs=20),
+  tube([(0,-0.100,1.612),(0,-0.120,1.580),(0,-0.108,1.566)], [0.009,0.015,0.012], segs=12), both(sphere(1, segs=16, rings=12) | scale(0.012,0.024,0.032) | move(0.090,0.004,1.585)), both(sphere(0.024, at=(0.040,-0.076,1.622), segs=14, rings=10) | scale(1,1,1))) | remesh(0.0095) | subsurf(1)
+# turban: a rope of cloth wound round the head, a crown and a loose tail
+_coil = [(0.094*(1+0.05*sin(2.1*a))*cos(a)*(1.10-0.012*a), 0.004+0.108*sin(a)*(1.10-0.012*a), 1.655+0.0042*a+0.014*sin(a+0.7)) for a in [2*pi*4*i/110 for i in range(111)]]
+_pagdi = join(tube(_coil, [0.022+0.004*sin(5.3*i) for i in range(111)], segs=12), sphere(1, segs=28, rings=18) | scale(0.086,0.098,0.080) | move(0,0.004,1.690))
+_tail = sheet(rows=[[(0.030*v+0.010*sin(4*w), 0.112+0.040*sin(2.6*w)+0.004*v, 1.665-0.27*w) for v in (-1,-0.5,0,0.5,1)] for w in (0,0.2,0.4,0.6,0.8,1)], t=0.006)
+_sash = join([torus(0.150+0.002*i, 0.017, segs=48, rings=10) | scale(1,0.76,1) | move(0,0.006,0.965+0.024*i) for i in range(3)], tube([(0.110,-0.110,0.975),(0.125,-0.135,0.88),(0.120,-0.140,0.76)], [0.020,0.026,0.020], segs=12))
+_beltx = tube(spline([(0.130,0.080,1.400),(0.060,-0.100,1.330),(-0.060,-0.130,1.180),(-0.150,-0.060,1.020),(-0.120,0.110,1.050),(0.020,0.150,1.230),(0.130,0.080,1.400)],5), 0.0115, segs=10)
+_shield = revolve([(0,0.066),(0.06,0.060),(0.13,0.040),(0.19,0.008),(0.200,0.0),(0.196,-0.006),(0.185,0.0),(0.125,0.030),(0.055,0.050),(0,0.054)], segs=56) | rot(-90,0,0) | move(0,0.170,1.215)
+_bosses = [sphere(0.017, segs=16, rings=10) | move(0.080*cos(pi/4+pi/2*k), 0.226, 1.215+0.080*sin(pi/4+pi/2*k)) for k in range(4)]
+_rim = torus(0.197, 0.006, segs=64, rings=8) | rot(90,0,0) | move(0,0.170,1.215)
+_scab = tube([(0.165,-0.10,0.985),(0.185,0.10,0.90),(0.195,0.32,0.79),(0.195,0.50,0.72),(0.190,0.60,0.70)], [0.019,0.020,0.019,0.016,0.009], segs=14) | scale(1,1,1)
+_grip = join(tube([(0.164,-0.10,0.985),(0.158,-0.20,1.030)], [0.013,0.012], segs=14), cyl(0.032,0.006,segs=24) | rot(68,0,0) | move(0.157,-0.212,1.036), tube([(0.164,-0.115,0.945),(0.164,-0.105,0.985),(0.162,-0.095,1.030)], 0.008, segs=10))
+_mst = both(tube(spline([(0.002,-0.118,1.556),(0.022,-0.114,1.552),(0.046,-0.094,1.552),(0.064,-0.072,1.572)],4), [0.007,0.0085,0.009,0.009,0.0088,0.0085,0.008,0.007,0.006,0.005,0.004,0.003,0.002], segs=10))
+_brow = both(tube([(0.014,-0.104,1.632),(0.040,-0.098,1.638),(0.066,-0.074,1.628)], [0.0055,0.0065,0.0035], segs=8))
+_eyew = both(sphere(0.0135, segs=16, rings=12, at=(0.036,-0.0895,1.608)))
+_eyep = both(sphere(0.0068, segs=12, rings=8, at=(0.036,-0.0985,1.607)))
+def soldier(p, cloth, turb) = [
+  _frock | bind(p) | smooth(100) | mat("cloth_a", color=cloth, color2="#5a4632", shader="noise", scale=26, bump=0.6, roughness=0.95, sheen=0.3),
+  _skirt | bind(p, ["hips","thigh_l","thigh_r"]) | smooth(80) | mat("cloth_a", color=cloth, color2="#5a4632", shader="noise", scale=26, bump=0.6, roughness=0.95, sheen=0.3),
+  join(_legs) | bind(p, ["hips","thigh_l","shin_l","foot_l","toes_l","thigh_r","shin_r","foot_r","toes_r"]) | smooth(100) | mat("skin", color="#7d4e32", roughness=0.55),
+  _arms | bind(p, ["arm_l","forearm_l","hand_l","arm_r","forearm_r","hand_r"]) | smooth(100) | mat("skin", color="#7d4e32", roughness=0.55),
+  _skull | bind(p, ["head","neck"]) | smooth(120) | mat("skin", color="#7d4e32", roughness=0.55),
+  join(_pagdi, _tail) | bind(p, "head") | smooth(80) | mat("turban", color=turb, roughness=0.95, sheen=0.4),
+  _sash | bind(p, ["spine","hips"]) | smooth(80) | mat("sash", color=turb, roughness=0.95),
+  _beltx | bind(p, ["chest","spine"]) | mat("leather", color="#3a2416", roughness=0.6),
+  _shield | bind(p, "chest") | smooth(40) | mat("hide", color="#241712", roughness=0.42, wear=0.5),
+  join(_bosses, _rim) | bind(p, "chest") | mat("brass", color="#a87b34", metallic=1, roughness=0.38),
+  join(_scab) | bind(p, "hips") | mat("scabbard", color="#2a1a12", roughness=0.5),
+  _grip | bind(p, "hips") | mat("brass", color="#a87b34", metallic=1, roughness=0.38),
+  join(_mst, _brow) | bind(p, "head") | mat("hair", color="#120d0a", roughness=0.7),
+  _eyew | bind(p, "head") | mat("eyewhite", color="#e9e0d2", roughness=0.2),
+  _eyep | bind(p, "head") | mat("pupil", color="#120b07", roughness=0.1)]
+# ---- climbing a rope ladder: rungs 0.35 m apart, one hand or foot moves two rungs at a time. u = cycles, the body rises 0.70 m a cycle
+RISE = 0.70
+def hold(u, ph) = RISE*(floor(u-ph)+ease(clamp((u-ph-floor(u-ph)-0.66)/0.34,0,1))+ph)
+def lift(u, ph) = sin(pi*clamp((u-ph-floor(u-ph)-0.66)/0.34,0,1))
+# YL = where the ladder hangs in front of him, z0 = height of the feet at u=0
+def climb(u, YL=-0.30, look=18) = reach(reach(reach(reach(
+  pose(rig, move=(0.030*sin(2*pi*u),0,RISE*u), hips=(-6,4*sin(2*pi*u),0), spine=(4,-3*sin(2*pi*u),3*sin(2*pi*u)), chest=(3,-4*sin(2*pi*u),4*sin(2*pi*u)), neck=(-look*0.5,0,0), head=(-look,0,6*sin(2*pi*u)), shoulder_l=(0,-18,0), shoulder_r=(0,18,0), toes_l=(-12,0,0), toes_r=(-12,0,0)),
+  "hand_l", (0.150, YL+0.045+0.07*lift(u,0.0), 1.70+hold(u,0.0)-0.02), bend=(0.7,0.5,-0.5)),
+  "hand_r", (-0.150, YL+0.045+0.07*lift(u,0.5), 1.70+hold(u,0.5)-0.02), bend=(-0.7,0.5,-0.5)),
+  "foot_l", (0.105, YL+0.145+0.08*lift(u,0.55), 0.62+hold(u,0.55)), bend=(0.55,-0.8,0.2), turn=(-8,0,14)),
+  "foot_r", (-0.105, YL+0.145+0.08*lift(u,0.05), 0.62+hold(u,0.05)), bend=(-0.55,-0.8,0.2), turn=(-8,0,-14))
+V = int(T0)
+p = climb(0.15+(T0-V)) if V > 2 else pose(rig)
+men = soldier(p, "#b9a37e", "#b5501c")
+ladder = join([tube([(s*0.19,-0.30,-1),(s*0.19,-0.30,4)], 0.013, segs=10) for s in (-1,1)]+[cyl(0.014,0.42,segs=12) | rot(0,90,0) | move(0,-0.30,0.35*k) for k in range(-2,12)]) | move(0, 0 if V > 2 else -9, 0) | mat("jute", color="#a8824f")
+camera([(0.5,-3.2,1.3),(-3.2,-0.4,1.2),(0.7,3.2,1.5),(1.1,3.0,2.3),(-3.1,0.4,1.4)][V], (0,0,1.25 if V > 2 else 0.92), fov=36)
+light("area", at=(-2,-2.5,3), look=(0,0,1), size=1.5, power=170)
+light("area", at=(2,2.8,3), look=(0,0,1), size=1.2, power=190, color="#ffd9b0")
+render(size=(540,960), spp=40, exposure=0)

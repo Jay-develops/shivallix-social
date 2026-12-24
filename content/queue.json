@@ -1840,5 +1840,17 @@
    "content/media/invite-hl-questions-5/story.jpg"
   ],
   "ok": "9a4f78764f12927a5dba0c76"
+ },
+ {
+  "id": "whatsapp-cinema",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-24T14:30:00.000Z",
+  "format": "reel",
+  "title": "Aapki WhatsApp chat kaun padh raha hai?",
+  "caption": "WhatsApp ke linked devices kaise check karein?\n\nAman ne boss ko bola: bukhaar hai.\nDost ko bola: Goa hai.\nAur office ka computer sab padh raha tha.\n\nAbhi apne phone mein dekho:\n1. Android: WhatsApp > upar teen dot > Linked devices\n2. iPhone: WhatsApp > Settings > Linked devices\n3. Jo device aapka nahi, us par tap karo > Log out\n\nYeh reel us dost ko bhejo, jise har Monday bukhaar aata hai.\n\n#whatsapptips #onlinesafety #officelife #phonetips #shivallix",
+  "video": "content/media/whatsapp-cinema/reel.mp4",
+  "cover": "content/media/whatsapp-cinema/cover.jpg",
+  "ok": "e37fdcd8d9d445f17295cbbb"
  }
 ]

@@ -4,12 +4,12 @@ export const FPS=24,P=(x,y,z=0)=>[x,z,-y],ss=M.ss,cl=M.cl,mix=M.mix,k=(t,a,b)=>M
 export const COT=['#d2c19c','#bfae8a','#ccb994','#a8977a','#c6b28a'],TUR=['#b9703a','#8c2c18','#c9b58e','#a4581f','#7d2418'];
 export const mav=(i,o)=>({look:'man',cloth:COT[i%5],wrap:TUR[(i*3)%5],tint:['#f2ece6','#e2d6cc','#ffffff'][i%3],seed:i+1,...o});
 export const foe=(i,o)=>({look:'man',cloth:['#4c5a43','#3f4a58','#5a4a3a'][i%3],wrap:['#39425a','#5a2f2a','#4a4a3a'][i%3],helmet:true,tint:'#efe2d8',seed:i+20,hide:'#2a2a2e',...o});
-export const NIGHT=(f=.006,s=.5)=>`world(top="#070c18", horizon="#22314c", bottom="#0b111e", strength=${s}, fog=${f}, fog_color="#31456a")\n`;
+export const NIGHT=(f=.006,s=.5,sky='night',rot=0)=>`world(hdri="tex/${sky}.hdr", strength=${(s*2).toFixed(2)}, rotation=${rot}, fog=${f}, fog_color="#2a3c5c")\n`;
 export const MOON=(d='(0.62,0.45,-0.64)',p=1.6)=>`sun(dir=${d}, strength=${p}, color="#a4c0f8")\n`;
 export const head=(s=45)=>`T0 = 0\nsmooth(${s})\n#MEN\n#LIGHTS\n`;
 export const cam=(p,q,fov,ap,foc)=>`camera(${n(...p)}, ${n(...q)}, fov=${fov}, aperture=${ap}, focus=${foc.toFixed(3)})\n`;
-export const out=(ex=.4,o='')=>`render(size=(1080,1920), spp=48, tonemap="agx", exposure=${ex}, bloom=0.32, lens=0.4, ground=false${o})\n`;
-export const STONE=(c='#5d554b')=>`mat("stonework", shader="brick", color="${c}", color2="#2a2622", scale=3.2, bump=1.8, grime=0.8, dirt=0.7, roughness=0.95)`,ROCK=(c='#6a645f',s=5)=>`mat("rock", color="${c}", color2="#33302f", shader="noise", scale=${s}, bump=3, roughness=0.9, dirt=0.6)`;
+export const out=(ex=.4,o='')=>`render(size=(1080,1920), spp=48, tonemap="agx", exposure=${ex}, bloom=0.16, lens=0.4, ground=false${o})\n`;
+export const STONE=(c='#d9cdbb')=>`mat("stonewall", texture="tex/wall.png", bump_tex="tex/wallb.png", tscale=2.4, bump=3.2, color="${c}", roughness=0.94, rough_var=0.3)`,CLIFF=(c='#c9c2ba')=>`smooth(70) | mat("basalt", texture="tex/rock.png", bump_tex="tex/rockb.png", bump=4, color="${c}", roughness=0.92, rough_var=0.4)`,ROCK=(c='#6a645f',s=5)=>`mat("rock", color="${c}", color2="#33302f", shader="noise", scale=${s}, bump=3, roughness=0.9, dirt=0.6)`;
 // worn slabs, wet in places
 export const FLOOR=(x0,x1,y0,y1,c='#57504a')=>`_fx = range(${Math.round((x1-x0)/.92)})\n_fy = range(${Math.round((y1-y0)/.62)})\nfloor = join([box(0.905, 0.605, 0.2) | bevel(all, 0.016, segs=2) | rot(1.3*(rand(i*57+j,4)-0.5), 1.3*(rand(i*57+j,5)-0.5), 0.6*(rand(i*57+j,6)-0.5)) | move(${x0}+0.92*i+(0.46 if j % 2 else 0), ${y0}+0.62*j, -0.1+0.012*(rand(i*57+j,7)-0.5)) for i in _fx for j in _fy]) | mat("basalt", color="${c}", color2="#2d2a29", shader="noise", scale=9, bump=1.8, roughness=0.62, rough_var=0.9, dirt=0.7, vary=0.6)\nunder = box(${x1-x0+4}, ${y1-y0+4}, 0.3) | move(${(x0+x1)/2}, ${(y0+y1)/2}, -0.29) | mat("soil", color="#191512", roughness=1)\n`;
 export const MERLON=`_mer = extrude2d([(-0.42,0),(0.42,0),(0.42,0.62),(0.33,0.84),(0.16,1.0),(0,1.08),(-0.16,1.0),(-0.33,0.84),(-0.42,0.62)], 0.55) | bevel(all, 0.02, segs=2) | rot(90,0,0)\n`;

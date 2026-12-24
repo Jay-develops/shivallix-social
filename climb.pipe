@@ -45,7 +45,7 @@ def soldier(p, cloth, turb) = [
   join(_legs) | bind(p, ["hips","thigh_l","shin_l","foot_l","toes_l","thigh_r","shin_r","foot_r","toes_r"]) | smooth(100) | mat("skin", color="#7d4e32", roughness=0.55),
   _arms | bind(p, ["arm_l","forearm_l","hand_l","arm_r","forearm_r","hand_r"]) | smooth(100) | mat("skin", color="#7d4e32", roughness=0.55),
   low(_skull) | bind(p, ["head","neck"]) | smooth(120) | mat("skin", color="#7d4e32", roughness=0.55),
-  low(join(_pagdi, _tail)) | bind(p, "head") | smooth(80) | mat("turban", color=turb, roughness=0.95, sheen=0.4),
+  low(join(_pagdi, _tail)) | bind(p, "head") | smooth(80) | mat("cloth_t", color=turb, color2="#4a2413", shader="noise", scale=70, bump=0.5, roughness=1, sheen=0.25),
   _scarf | bind(p, ["neck","chest"]) | smooth(80) | mat("scarf", color=turb, roughness=0.95),
   _sash | bind(p, ["spine","hips"]) | smooth(80) | mat("sash", color=turb, roughness=0.95),
   _beltx | bind(p, ["chest","spine"]) | mat("leather", color="#3a2416", roughness=0.6),
@@ -74,7 +74,7 @@ def dn(l, z) = [m | move(0,0,z) for m in l]
 pa = climb(U, look=26)
 pb = climb(U+0.37, look=24)
 pc = climb(U+0.81, look=20)
-_a = soldier(pa, "#a8916b", "#a5481a")
+_a = soldier(pa, "#a8916b", "#8f3d18")
 a_frock = _a[0]
 a_skirt = _a[1]
 a_legs = _a[2]
@@ -132,9 +132,9 @@ _rp = [(0.0, -0.30+0.012*sin(0.9*k), 7-0.35*k) for k in range(78)]
 def side(sg) = join([tube([(sg*0.19+0.0095*cos(2.2*k+2.094*j), p[1]+0.0095*sin(2.2*k+2.094*j), p[2]) for k, p in zip(range(78), _rp)], 0.0095, segs=8) for j in range(3)])
 ropes = join(side(1), side(-1)) | mat("jute", color="#a8824f", color2="#6d4f2a", shader="noise", scale=60, bump=1, roughness=0.95)
 rungs = join([cyl(0.0155, 0.43, segs=14) | rot(0,90+4*(rand(k,2)-0.5),0) | move(0, p[1], p[2]) for k, p in zip(range(78), _rp)]+[torus(0.017, 0.009, segs=14, rings=8) | rot(0,90,0) | move(sg*0.178, p[1], p[2]) for k, p in zip(range(78), _rp) for sg in (-1,1)]) | mat("bamboo", color="#8f6f3e", color2="#5c4322", shader="noise", scale=20, roughness=0.7)
-rock = terrain(26, 90, 2.6, res=230, seed=12, octaves=7, ridged=true, scale=5) | rot(-90, 0, 0) | move(2, -2.72, -36) | mat("rock", color="#4b4744", color2="#232226", shader="noise", scale=2.2, bump=2.4, roughness=0.88, dirt=0.6)
+rock = terrain(26, 90, 2.6, res=230, seed=12, octaves=7, ridged=true, scale=5) | rot(-90, 0, 0) | move(2, -2.72, -36) | mat("rock", color="#6a645f", color2="#33302f", shader="noise", scale=5, bump=3, roughness=0.88, dirt=0.6)
 _led = [(-2.6+5.4*rand(i,1), -2.2-38*rand(i,2)*rand(i,3)+3.5) for i in range(70)]
-ledges = join([box(0.5+1.3*rand(i,4), 0.5+0.5*rand(i,5), 0.10+0.35*rand(i,6)) | bevel(all, 0.03, segs=2) | rot(14*(rand(i,7)-0.5), 10*(rand(i,8)-0.5), 40*(rand(i,9)-0.5)) | move(q[0]+(0.9 if q[0] > 0 else -0.9), -0.95-0.25*rand(i,10), q[1]) for i, q in zip(range(70), _led)]) | mat("rock", color="#4b4744", color2="#232226", shader="noise", scale=2.2, bump=2.4, roughness=0.88, dirt=0.6)
+ledges = join([box(0.5+1.3*rand(i,4), 0.5+0.5*rand(i,5), 0.10+0.35*rand(i,6)) | bevel(all, 0.03, segs=2) | rot(14*(rand(i,7)-0.5), 10*(rand(i,8)-0.5), 40*(rand(i,9)-0.5)) | move(q[0]+(0.9 if q[0] > 0 else -0.9), -0.95-0.25*rand(i,10), q[1]) for i, q in zip(range(70), _led)]) | mat("rock", color="#6a645f", color2="#33302f", shader="noise", scale=7, bump=3, roughness=0.88, dirt=0.6)
 _tu = [(-1.9+3.8*rand(i,41), -0.80, 2.4-16*rand(i,42)) for i in range(26)]
 grass = join([tube([(q[0],q[1],q[2]), (q[0]+0.10*(rand(j,i)-0.5), q[1]+0.10+0.05*rand(j,i+50), q[2]+0.10), (q[0]+0.34*(rand(j,i)-0.5), q[1]+0.20+0.12*rand(j,i+50), q[2]+0.06-0.10*rand(j,i+90))], [0.0045,0.0035,0.0008], segs=5) for i, q in zip(range(26), _tu) for j in range(16)]) | mat("drygrass", color="#8a7a45", roughness=0.9)
 # pebbles knocked loose by a foot
@@ -142,15 +142,17 @@ def peb(i, q) = (0.12+0.5*(rand(i,61)-0.5)*(0.4+q), -0.34+0.35*rand(i,62)*(0.3+q
 _pt = s-0.35
 pebbles = join([icosphere(0.010+0.022*rand(i,64), 1) | scale(1,0.7,0.8) | rot(400*s*rand(i,65),300*s,0) | move(peb(i, max(_pt-0.25*rand(i,66),0))[0], peb(i, max(_pt-0.25*rand(i,66),0))[1], peb(i, max(_pt-0.25*rand(i,66),0))[2]-(0 if _pt > 0.25*rand(i,66) else 90)) for i in range(16)]) | mat("rock", color="#5a5552", roughness=0.9)
 # ---- the valley, 70 m down
-valley = terrain(700, 700, 60, res=220, seed=5, octaves=7, ridged=true, flat=(0,60,70)) | move(0, 180, -92) | mat("alpine", color="#1c2b22", color2="#20262c", snow=999, roughness=1)
-_tr = [(150*(rand(i,71)-0.5), 6+130*rand(i,72)) for i in range(520)]
-trees = join([icosphere(1.6+2.2*rand(i,74), 1) | scale(1,1,0.8) | move(q[0], q[1], -89) for i, q in zip(range(520), _tr)]) | mat("leaf", color="#1a2c1c", roughness=1)
-fires = join([sphere(0.30, segs=10, rings=8) | move(-22+30*rand(i,81), 38+40*rand(i,82), -85) for i in range(9)]) | mat("fire", color="#ffb060", emissive="#ff8c30", emission=40)
+valley = terrain(900, 900, 70, res=230, seed=5, octaves=7, ridged=true, flat=(0,-60,120)) | move(0, 150, -84) | mat("alpine", color="#56654c", color2="#4d5257", snow=999, roughness=1)
+_riv = resample(spline([(-160,0),(-70,-25),(-28,10),(6,-10),(34,32),(20,70),(60,110),(150,130)],6), 90)
+river = sheet(rows=[[(q[0], q[1]+w, -84+0.35) for w in (-3.2,-1,1,3.2)] for q in _riv], t=0.1) | mat("river", color="#c4d6f4", emissive="#9db8e6", emission=0.55, roughness=0.15)
+_tr = [(190*(rand(i,71)-0.5), -35+170*rand(i,72)) for i in range(900)]
+trees = join([icosphere(1.3+2.4*rand(i,74), 1) | scale(1,1,0.9) | move(q[0], q[1], -84+1.2) for i, q in zip(range(900), _tr)]) | mat("leaf", color="#33472f", roughness=1)
+fires = join([sphere(0.42, segs=10, rings=8) | move(-34+46*rand(i,81), 0+60*rand(i,82), -84+2) for i in range(12)]) | mat("fire", color="#ffb060", emissive="#ff8c30", emission=60)
 
-sun(dir=(0.75,-0.42,-0.62), strength=0.75, color="#a9c4f5")
-light("area", at=(-1.2, 2.0, 5.2), look=(0,0,1.5), size=1.4, power=26, color="#8fb0ea")
-light("area", at=(0.9, -0.1, 6.0), look=(0,-0.1,2.0), size=0.5, power=42, color="#ff9444")
-world(top="#0a1222", horizon="#2b3f60", bottom="#101a2c", strength=0.55, fog=0.011, fog_color="#3a5278")
+sun(dir=(0.70,-0.52,-0.50), strength=2.3, color="#b4cbf7")
+light("area", at=(-1.2, 2.0, 5.2), look=(0,0,1.5), size=1.4, power=75, color="#8fb0ea")
+light("area", at=(0.9, -0.1, 6.0), look=(0,-0.1,2.0), size=0.5, power=55, color="#ff9444")
+world(top="#0a1222", horizon="#2b3f60", bottom="#101a2c", strength=0.55, fog=0.0065, fog_color="#48659a")
 _m = s/3
 camera((0.62-0.22*_m, 0.98-0.12*_m, 4.55+0.10*_m+0.010*sin(5*s)), (-0.02, 0.02, 1.35+0.35*_m), fov=52, aperture=0.007, focus=2.65)
-render(size=(1080,1920), spp=48, tonemap="agx", exposure=0.6, bloom=0.3, lens=0.35, ground=false)
+render(size=(1080,1920), spp=48, tonemap="agx", exposure=0.9, bloom=0.3, lens=0.35, ground=false)

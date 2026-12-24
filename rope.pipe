@@ -22,10 +22,10 @@ STAKE = 0.86
 def strand(path, r, k, turns) = tube([(p[0]+r*0.62*cos(2*pi*(turns*i/len(path)+k/3))*0.5, p[1]+r*0.62*cos(2*pi*(turns*i/len(path)+k/3)), p[2]+r*0.62*sin(2*pi*(turns*i/len(path)+k/3))) for i, p in zip(range(len(path)), path)], r*0.62, segs=10)
 def rope(path, turns, r=0.0165) = join([strand(path, r, k, turns) for k in range(3)])
 # the outer piece slides away over the lip after the cut, first with a jump
-_slide = 0.9*c + 5.5*c*c
+_slide = 0.9*c + 6.5*c*c
 def over(d) = (0.0+d, 0, 0.020) if d > 0 else (-0.028+0.028*cos(min(-d/0.05,1.57)), 0, 0.020-0.05*sin(min(-d/0.05,1.57))-max(-d-0.078,0))
-def outer(u) = (over(CUT-u-_slide)[0], 0.02*sin(9*u+20*c)*min(c*5,1)*exp(-3*u), over(CUT-u-_slide)[2]+0.10*sin(min(c*9,3.1))*exp(-7*u))
-ropeA = rope([outer(2.4*i/110) for i in range(111)], 26) | mat("jute", color="#a8824f", color2="#6d4f2a", shader="noise", scale=90, bump=1.2, roughness=0.95)
+def outer(u) = (over(CUT-u-_slide)[0], (0.02*sin(9*u+20*c)*exp(-3*u)+0.10*min(c,0.8)*sin(1.7*u-6*c))*min(c*5,1), over(CUT-u-_slide)[2]+0.10*sin(min(c*9,3.1))*exp(-7*u))
+ropeA = rope([outer(16*i/520) for i in range(521)], 175) | mat("jute", color="#a8824f", color2="#6d4f2a", shader="noise", scale=90, bump=1.2, roughness=0.95)
 # the inner piece springs back and falls in a curl
 _k = 1-exp(-7*c)
 def inner(u) = (CUT+(STAKE-CUT)*u+0.20*_k*(1-u)*(1-u)*(1+0.4*sin(7*c)), 0.10*_k*sin(5*u)*(1-u), 0.020+0.045*u+(0.16*sin(min(c*7,3.14))+0.05*_k)*(1-u)*(1-u)*sin(3.0*(1-u)))
@@ -72,7 +72,7 @@ _sa = (lerp(_w[0],_el[0],0.60), lerp(_w[1],_el[1],0.60), lerp(_w[2],_el[2],0.60)
 _sb = (_el[0]+0.02,_el[1]+0.02,_el[2]+0.04)
 _sc = (_el[0]+0.15,_el[1]+0.14,_el[2]+0.50)
 _sp = resample(spline([_sa,_sb,(lerp(_sb[0],_sc[0],0.5),lerp(_sb[1],_sc[1],0.5),lerp(_sb[2],_sc[2],0.5)),_sc],6), 40)
-sleeve = tube(_sp, [0.052+0.034*(i/40)+0.0050*sin(1.9*i+1.3*sin(0.7*i))*(1 if i > 1 else 2)+0.0025*sin(4.1*i) for i in range(41)], segs=36) | subsurf(1) | mat("cloth", color="#7a4a26", color2="#3f2413", shader="noise", scale=34, bump=1.4, roughness=0.97, sheen=0.5)
+sleeve = tube(_sp, [0.052+0.034*(i/40)+0.0050*sin(1.9*i+1.3*sin(0.7*i))*(1 if i > 1 else 2)+0.0025*sin(4.1*i) for i in range(41)], segs=36) | subsurf(1) | mat("cloth", color="#9a7646", color2="#7c5a32", shader="noise", scale=120, bump=0.25, roughness=0.97, sheen=0.5)
 cuff = torus(0.0535, 0.0055, segs=40, rings=10) | rot(0, 50, 28) | move(_sa[0], _sa[1], _sa[2]) | mat("cloth", color="#c98a3a", roughness=0.9)
 
 # ---- the fort behind: wall with rounded merlons, torches, hills far below
@@ -85,15 +85,22 @@ poles = join([tube([(q[0]+0.05,q[1],q[2]-1.4),(q[0],q[1],q[2]-0.12)], [0.020,0.0
 flames = join([join(sphere(1, segs=18, rings=12) | scale(0.055,0.055,0.10*f) | move(q[0],q[1],q[2]), sphere(1, segs=14, rings=10) | scale(0.030,0.030,0.085*f) | move(q[0]+0.018*f,q[1],q[2]+0.12)) for q, f in zip(_tq, _fl)]) | mat("flame", color="#ffb050", emissive="#ff8a2a", emission=26)
 light("point", at=(_tq[0][0]-0.02,_tq[0][1]-0.16,_tq[0][2]+0.12), color="#ff8f3c", power=95*_fl[0], radius=0.07)
 light("point", at=(_tq[1][0],_tq[1][1]-0.2,_tq[1][2]+0.12), color="#ff8f3c", power=130*_fl[1], radius=0.07)
-hills = terrain(500, 420, 95, res=200, seed=9, octaves=7, ridged=true) | move(-190, 150, -165) | mat("alpine", color="#1d2a26", color2="#1b2027", snow=999, roughness=1)
+valley = terrain(900, 900, 70, res=230, seed=5, octaves=7, ridged=true, flat=(0,-60,120)) | move(0, 150, -84) | mat("alpine", color="#56654c", color2="#4d5257", snow=999, roughness=1)
+_riv = resample(spline([(-160,0),(-70,-25),(-28,10),(6,-10),(34,32),(20,70),(60,110),(150,130)],6), 90)
+river = sheet(rows=[[(q[0], q[1]+w, -84+0.35) for w in (-3.2,-1,1,3.2)] for q in _riv], t=0.1) | mat("river", color="#c4d6f4", emissive="#9db8e6", emission=0.55, roughness=0.15)
+_tr = [(190*(rand(i,71)-0.5), -35+170*rand(i,72)) for i in range(900)]
+trees = join([icosphere(1.3+2.4*rand(i,74), 1) | scale(1,1,0.9) | move(q[0], q[1], -84+1.2) for i, q in zip(range(900), _tr)]) | mat("leaf", color="#33472f", roughness=1)
+fires = join([sphere(0.42, segs=10, rings=8) | move(-34+46*rand(i,81), 0+60*rand(i,82), -84+2) for i in range(12)]) | mat("fire", color="#ffb060", emissive="#ff8c30", emission=60)
 moon = sphere(5.2, segs=40, rings=24) | move(-190, 330, 92) | mat("moon", color="#e8eefc", emissive="#dfe8ff", emission=5)
 
+sun(dir=(0.62,-0.45,-0.64), strength=0.9, color="#a9c4f5")
 light("area", at=(-1.5, 1.6, 2.0), look=(0.25,0,0.05), size=1.1, power=95, color="#9dbcf0")      # moon, from behind the drop
 light("area", at=(-0.9, 0.7, 1.3), look=(0.15,0.1,0.05), size=0.5, power=16, color="#b9d0ff")
 light("area", at=(-0.5, -1.6, 0.9), look=(0.3,0,0.05), size=0.8, power=5, color="#8fb0e8")
 light("area", at=(1.5, -0.8, 0.8), look=(0.4,0.1,0.1), size=0.35, power=11, color="#ff9a4a")     # a torch beside the lens
-world(top="#070b16", horizon="#22324c", bottom="#0b1120", strength=0.55, fog=0.0055, fog_color="#33486a")
+world(top="#070b16", horizon="#22324c", bottom="#0b1120", strength=0.55, fog=0.0065, fog_color="#3b5480")
 _j = 0.010*exp(-7*c)*sin(70*c) if c > 0 else 0
 _m = ease(clamp(s/2.4,0,1))
-camera((lerp(-0.62,-0.50,_m), lerp(-1.02,-0.86,_m), lerp(0.50,0.42,_m)+_j), (lerp(0.17,0.11,_m), 0.16, lerp(0.10,0.045,_m)+_j), fov=44, aperture=0.009, focus=lerp(1.36,1.16,_m))
+_d = ease(clamp((s-0.98)/0.95,0,1))
+camera((lerp(-0.62,-0.50,_m)-0.42*_d, lerp(-1.02,-0.86,_m)+0.42*_d, lerp(0.50,0.42,_m)+_j+0.42*_d), (lerp(0.17,0.11,_m)-0.30*_d, 0.16+0.10*_d, lerp(0.10,0.045,_m)+_j-2.1*_d), fov=44+8*_d, aperture=0.009*(1-0.8*_d), focus=lerp(1.36,1.16,_m)+1.6*_d)
 render(size=(1080,1920), spp=48, tonemap="agx", exposure=0.5, bloom=0.35, lens=0.35, ground=false)

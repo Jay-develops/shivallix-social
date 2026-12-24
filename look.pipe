@@ -43,7 +43,7 @@ def soldier(p, cloth, turb) = [
   join(_legs) | bind(p, ["hips","thigh_l","shin_l","foot_l","toes_l","thigh_r","shin_r","foot_r","toes_r"]) | smooth(100) | mat("skin", color="#7d4e32", roughness=0.55),
   _arms | bind(p, ["arm_l","forearm_l","hand_l","arm_r","forearm_r","hand_r"]) | smooth(100) | mat("skin", color="#7d4e32", roughness=0.55),
   low(_skull) | bind(p, ["head","neck"]) | smooth(120) | mat("skin", color="#7d4e32", roughness=0.55),
-  low(join(_pagdi, _tail)) | bind(p, "head") | smooth(80) | mat("turban", color=turb, roughness=0.95, sheen=0.4),
+  low(join(_pagdi, _tail)) | bind(p, "head") | smooth(80) | mat("cloth_t", color=turb, color2="#4a2413", shader="noise", scale=70, bump=0.5, roughness=1, sheen=0.25),
   _scarf | bind(p, ["neck","chest"]) | smooth(80) | mat("scarf", color=turb, roughness=0.95),
   _sash | bind(p, ["spine","hips"]) | smooth(80) | mat("sash", color=turb, roughness=0.95),
   _beltx | bind(p, ["chest","spine"]) | mat("leather", color="#3a2416", roughness=0.6),

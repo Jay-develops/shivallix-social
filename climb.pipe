@@ -44,7 +44,7 @@ fires = join([sphere(0.75, segs=10, rings=8) | move(-60+95*rand(i,81), -20+120*r
 
 sun(dir=(0.70,-0.52,-0.50), strength=2.6, color="#a4c0f8")
 light("area", at=(-1.2, 2.0, 5.2), look=(0,0,1.5), size=1.4, power=75, color="#8fb0ea")
-light("area", at=(0.9, -0.1, 6.0), look=(0,-0.1,2.0), size=0.5, power=55, color="#ff9444")
+light("area", at=(0.9, -0.1, 6.0), look=(0,-0.1,2.0), size=0.5, power=40, color="#ffb476")
 world(top="#0a1222", horizon="#2b3f60", bottom="#101a2c", strength=0.55, fog=0.0036, fog_color="#3f5988")
 _m = s/3
 camera((0.60-0.20*_m, 0.86-0.08*_m, 4.42+0.16*_m+0.010*sin(5*s)), (-0.03, -0.03, 1.55+0.38*_m), fov=49, aperture=0.006, focus=2.2)

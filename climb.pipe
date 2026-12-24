@@ -142,17 +142,17 @@ def peb(i, q) = (0.12+0.5*(rand(i,61)-0.5)*(0.4+q), -0.34+0.35*rand(i,62)*(0.3+q
 _pt = s-0.35
 pebbles = join([icosphere(0.010+0.022*rand(i,64), 1) | scale(1,0.7,0.8) | rot(400*s*rand(i,65),300*s,0) | move(peb(i, max(_pt-0.25*rand(i,66),0))[0], peb(i, max(_pt-0.25*rand(i,66),0))[1], peb(i, max(_pt-0.25*rand(i,66),0))[2]-(0 if _pt > 0.25*rand(i,66) else 90)) for i in range(16)]) | mat("rock", color="#5a5552", roughness=0.9)
 # ---- the valley, 70 m down
-valley = terrain(900, 900, 70, res=230, seed=5, octaves=7, ridged=true, flat=(0,-60,120)) | move(0, 150, -84) | mat("alpine", color="#56654c", color2="#4d5257", snow=999, roughness=1)
-_riv = resample(spline([(-160,0),(-70,-25),(-28,10),(6,-10),(34,32),(20,70),(60,110),(150,130)],6), 90)
-river = sheet(rows=[[(q[0], q[1]+w, -84+0.35) for w in (-3.2,-1,1,3.2)] for q in _riv], t=0.1) | mat("river", color="#c4d6f4", emissive="#9db8e6", emission=0.55, roughness=0.15)
-_tr = [(190*(rand(i,71)-0.5), -35+170*rand(i,72)) for i in range(900)]
-trees = join([icosphere(1.3+2.4*rand(i,74), 1) | scale(1,1,0.9) | move(q[0], q[1], -84+1.2) for i, q in zip(range(900), _tr)]) | mat("leaf", color="#33472f", roughness=1)
-fires = join([sphere(0.42, segs=10, rings=8) | move(-34+46*rand(i,81), 0+60*rand(i,82), -84+2) for i in range(12)]) | mat("fire", color="#ffb060", emissive="#ff8c30", emission=60)
+valley = terrain(1500, 1500, 120, res=240, seed=5, octaves=7, ridged=true, flat=(0,-60,200)) | move(0, 150, -210) | mat("alpine", color="#5d6b4e", color2="#4d5257", snow=999, roughness=1)
+_riv = resample(spline([(-330,-20),(-150,-34),(-70,16),(-12,-10),(40,44),(26,96),(110,150),(300,190)],6), 120)
+river = sheet(rows=[[(q[0], q[1]+w, -210+0.35) for w in (-3.5,-1,1,3.5)] for q in _riv], t=0.1) | mat("river", color="#aebfdc", emissive="#7f9ac8", emission=0.35, roughness=0.15)
+def tr(i) = (330*(rand(i,71)-0.5)+16*(rand(i,75)-0.5), -60+300*rand(int(i/9),72)+26*(rand(i,76)-0.5))
+trees = join([icosphere(1.0+2.0*rand(i,74), 1) | scale(1,1.15,0.9) | rot(0,0,360*rand(i,77)) | move(tr(i)[0], tr(i)[1], -210+1) for i in range(3800)]) | mat("leaf", color="#2c3d2a", color2="#46573a", shader="noise", scale=0.9, bump=4, roughness=1)
+fires = join([sphere(0.75, segs=10, rings=8) | move(-60+95*rand(i,81), -20+120*rand(i,82), -210+3) for i in range(16)]) | mat("fire", color="#ffb060", emissive="#ff8c30", emission=70)
 
-sun(dir=(0.70,-0.52,-0.50), strength=2.3, color="#b4cbf7")
+sun(dir=(0.70,-0.52,-0.50), strength=2.6, color="#a4c0f8")
 light("area", at=(-1.2, 2.0, 5.2), look=(0,0,1.5), size=1.4, power=75, color="#8fb0ea")
 light("area", at=(0.9, -0.1, 6.0), look=(0,-0.1,2.0), size=0.5, power=55, color="#ff9444")
-world(top="#0a1222", horizon="#2b3f60", bottom="#101a2c", strength=0.55, fog=0.0065, fog_color="#48659a")
+world(top="#0a1222", horizon="#2b3f60", bottom="#101a2c", strength=0.55, fog=0.0036, fog_color="#3f5988")
 _m = s/3
 camera((0.62-0.22*_m, 0.98-0.12*_m, 4.55+0.10*_m+0.010*sin(5*s)), (-0.02, 0.02, 1.35+0.35*_m), fov=52, aperture=0.007, focus=2.65)
-render(size=(1080,1920), spp=48, tonemap="agx", exposure=0.9, bloom=0.3, lens=0.35, ground=false)
+render(size=(1080,1920), spp=48, tonemap="agx", exposure=0.45, bloom=0.3, lens=0.35, ground=false)

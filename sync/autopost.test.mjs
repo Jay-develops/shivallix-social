@@ -137,6 +137,17 @@ test('fb: false keeps a post on Instagram only', () => {
   const s = run(q, '2026-12-25T07:31:30Z'); assert.equal(s.pub.length, 0); assert.equal(s.d['social_autopost/_status'].due, 0);
   delete q[0].fb; assert.equal(run(q, '2026-12-25T07:31:30Z', { data: shop() }).pub.length, 0, 'the yes was for Instagram only');
 });
+test('nothing about invitations goes out on the Shivallix page any more, not even by hand', () => {
+  const now = '2026-12-25T07:01:30Z', at = '2026-12-25T07:00:00Z', link = { caption: 'Make yours: https://invite.shivallix.in' };
+  for (const q of [[item('invite-kites', at, { format: 'reel' })], [item('invite-story-s7a', at, { format: 'story' })], [item('kankotri', at, link)]]) {
+    const r = run(q, now, { data: base() }); assert.equal(r.pub.length, 0, q[0].id); assert.equal(r.code, 0); assert.ok(r.out.includes('invitations go out only on their own page'));
+    assert.equal(run(q, now, { data: base(), args: ['--only=' + q[0].id] }).pub.length, 0, q[0].id + ' by hand');
+    assert.equal(run(q, '2026-12-27T07:01:30Z').code, 0, 'and it is not reported as missed');
+  }
+  const r = run([item('invite-kites', at, { format: 'reel' }), item('ramesh', '2026-12-25T07:00:01Z')], now, { data: base() }); assert.equal(r.pub.length, 2); assert.ok(posted(r, 'ramesh') && !posted(r, 'invite-kites'), 'the other post still has its turn');
+  assert.equal(run([item('invite-reel-x', at, { ...link, brand: 'invite', format: 'reel' })], now, { data: shop() }).pub.length, 2, 'the shop has its own page');
+  assert.match(run([item('invite-kites', at)], '2026-12-25T06:00:00Z', { args: ['--dry'] }).out, /AN INVITATION POST FOR THE SHIVALLIX PAGE/);
+});
 test('a price goes out only on the invitation shop\'s own page', () => {
   const o = { caption: '₹399, no app needed' };
   assert.equal(run([item('p', '2026-12-25T14:00:00Z', { ...o, brand: 'invite' })], '2026-12-25T14:01:30Z', { data: shop() }).pub.length, 2);

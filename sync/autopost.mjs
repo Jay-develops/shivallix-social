@@ -15,6 +15,7 @@
 //
 // Safety:
 // - Jay sees everything first (his rule, 8 Dec 2026): a post without a valid `ok` stamp (ok.mjs) is never posted, not even with ONLY_ID.
+// - Nothing about invitations goes out on the Shivallix page any more, whoever queues it (Jay, 24 Dec 2026): the shop has its own page, brand 'invite'.
 // - Shivallix items go ONLY to the two accounts in Firestore settings/autopost (igId, fbPageId). With autopost.enabled not true, it only says what it would post.
 // - Each post is recorded in social_autopost/{postId} per platform BEFORE the publish call, so a crash or a
 //   re-run can never post the same thing twice (a failed publish is not retried; it is shown in the panel).
@@ -47,6 +48,8 @@ const priced = p => (p.brand || 'shivallix') !== 'invite' && [p.caption, p.title
 const BRANDS = { curiositypop: '@curiositypoptv', ekthabharat: '@ekthabharat', invite: '@invite.shivallix' };
 const brandOf = p => p.brand || 'shivallix';
 const forPlace = (p, k) => k === 'fb' && p.fb ? { ...p, ...p.fb } : p;   // what this place gets
+// Jay, 24 Dec 2026: "Shivallix page jo hai purana uske abse invite ki koi video nhi post honi chahiye" (no more invitation posts on the old Shivallix page).
+const wrongPage = p => brandOf(p) === 'shivallix' && /^invite-|invite\.shivallix\.in/i.test(`${p.id} ${p.caption || ''} ${p.fb?.caption || ''}`);
 const turnOf = p => brandOf(p) + (p.format === 'story' ? ' story' : '');   // a post and a story may go out in the same run
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -224,6 +227,7 @@ if (DRY) {
     if (Math.max((p.caption || '').length, (p.fb?.caption || '').length) > 2200) console.log(`  ${p.id}: caption too long`);
     if (brandOf(p) !== 'shivallix' && !BRANDS[brandOf(p)]) console.log(`  ${p.id}: UNKNOWN BRAND ${p.brand}`);
     if (priced(p)) console.log(`  ${p.id}: HAS A PRICE (not allowed)`);
+    if (wrongPage(p) && at > now) console.log(`  ${p.id}: AN INVITATION POST FOR THE SHIVALLIX PAGE (not allowed, use brand "invite")`);
     if (p.format === 'carousel' && (p.slides.length < 2 || p.slides.length > 10)) console.log(`  ${p.id}: needs 2-10 slides`);
   }
   process.exit(0);
@@ -294,6 +298,7 @@ for (const p of due) {
   const ref = db.doc(`social_autopost/${p.id}`);
   const st = (await ref.get()).data() || {};
   if (openOn(p, st).length || !targetsOf[brandOf(p)].length) run.due++; else continue;     // already out everywhere
+  if (wrongPage(p)) { run.skipped++; run.notes.push(`${p.id} skipped: invitations go out only on their own page.`); continue; }
   if (!ONLY && !awake(Date.now())) { run.skipped++; run.notes.push(`${p.id} waits: outside 9 am to 10 pm India time.`); continue; }
   if (!approved(p, ROOT)) { run.skipped++; run.notes.push(`${p.id} held: waiting for approval.`); continue; }
   if (doneBrand.has(turnOf(p)) && !ONLY) { run.skipped++; continue; }
@@ -327,7 +332,7 @@ for (const p of due) {
 const MISSED_H = 96;
 if (cfg.enabled === true && !ONLY) for (const p of queue) {
   const age = now - Date.parse(p.at);
-  if (!(age >= MAX_AGE_H * 3600e3 && age < MISSED_H * 3600e3) || brandOf(p) !== 'shivallix' || !approved(p, ROOT)) continue;
+  if (!(age >= MAX_AGE_H * 3600e3 && age < MISSED_H * 3600e3) || brandOf(p) !== 'shivallix' || wrongPage(p) || !approved(p, ROOT)) continue;
   const ref = db.doc(`social_autopost/${p.id}`), st = (await ref.get()).data() || {};
   const never = openOn(p, st).filter(t => !st[t.k]?.error).map(t => t.k);
   if (!never.length || st.missed) continue;

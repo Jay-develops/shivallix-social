@@ -1,0 +1,1 @@
+export const pipe=t=>{const s=t>=4?'night':'dawn',a=(t%4)*90*Math.PI/180;return`T0 = 0\nb = box(1) | move(0,0,-60)\nworld(hdri="tex/${s}.hdr", strength=1)\ncamera((0,0,50),(${(100*Math.sin(a)).toFixed(3)},${(100*Math.cos(a)).toFixed(3)},62), fov=95)\nrender(size=(400,400), spp=8, ground=false, tonemap="agx", exposure=${s==='night'?1.2:0})\n`};

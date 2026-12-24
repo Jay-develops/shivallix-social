@@ -6,5 +6,5 @@ export const men=t=>{const r=k(t,.1,.8);return[{pose:me(t),look:'suryaji',lod:0,
 export const pipe=t=>{const q=k(t,0,3.6);return head()+FLOOR(-6,6,-9,.55)+`lip = join([box(0.50+0.3*rand(i,1), 0.5, 0.26) | bevel(all, 0.03, segs=3) | rot(3*(rand(i,4)-0.5),3*(rand(i,5)-0.5),6*(rand(i,6)-0.5)) | move(-6+0.62*i, 0.72, -0.10+0.05*rand(i,8)) for i in range(20)]) | ${ROCK('#5d564e',5)}
 far = terrain(900, 300, 110, res=200, seed=9, octaves=7, ridged=true) | move(0, 420, -150) | mat("alpine", color="#39465a", color2="#2f3a4c", snow=999, roughness=1)
 `+VALLEY(-150,190)+`light("area", at=(0.8,2.4,2.9), look=(0,0,1.2), size=1.2, power=90, color="#a9c2f5")
-light("area", at=(-2.4,-2.4,2.4), look=(0,0,1.3), size=0.6, power=46, color="#ffa662")
-`+NIGHT(0,.8)+cam([mix(-.38,-.12,q),mix(-4.3,-3.5,q),mix(1.12,1.24,q)],[mix(.02,.04,q),0,mix(1.34,1.42,q)],44,.007,mix(4.2,3.4,q))+out(.5)};
+light("area", at=(-2.4,-2.4,2.4), look=(0,0,1.3), size=0.7, power=120, color="#ffa662")
+`+NIGHT(0,.8)+cam([mix(-.38,-.12,q),mix(-4.2,-3.15,q),mix(1.12,1.24,q)],[mix(.02,.04,q),0,mix(1.34,1.42,q)],44,.007,mix(4.1,3.05,q))+out(.5)};

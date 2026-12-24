@@ -95,12 +95,21 @@ const gpost = (p, params, token) => call('POST', G + p, params, token);
 /** Wait for an Instagram container to finish processing (images: seconds, reels: up to ~5 minutes). */
 async function igReady(id, token, maxS) {
   for (let s = 0; s < maxS; s += 5) {
-    const r = await gget(`/${id}`, { fields: 'status_code,status' }, token);
+    let r; try { r = await gget(`/${id}`, { fields: 'status_code,status' }, token); } catch (e) { if (!NOT_YET.test(e.message) || s > 60) throw e; r = {}; }
     if (r.status_code === 'FINISHED') return;
     if (r.status_code === 'ERROR' || r.status_code === 'EXPIRED') throw new Error(`Instagram processing ${r.status_code}: ${r.status || ''}`.slice(0, 200));
     await sleep(5000);
   }
   throw new Error('Instagram processing timed out');
+}
+
+// 24 Dec 2026: Instagram said "The media cannot be found" (2207006) for a picture it had just called finished. That answer is clear: nothing was published, so wait and ask again.
+const NOT_YET = /\b2207006\b/;
+async function igPublish(ig, id, token) {
+  for (let i = 0; ; i++) {
+    try { return (await gpost(`/${ig}/media_publish`, { creation_id: id }, token)).id; }
+    catch (e) { if (!NOT_YET.test(e.message) || i >= 5) throw e; await sleep(10000); }
+  }
 }
 
 const url = rel => RAW + rel.replace(/^\/+/, '');
@@ -115,14 +124,14 @@ async function igCarousel(p, ig, token, mark) {
   const box = await gpost(`/${ig}/media`, { media_type: 'CAROUSEL', children: kids.join(','), caption: p.caption }, token);
   await igReady(box.id, token, 120);
   await mark();                                             // from here on, never again for this post
-  return (await gpost(`/${ig}/media_publish`, { creation_id: box.id }, token)).id;
+  return igPublish(ig, box.id, token);
 }
 
 async function igSingle(p, ig, token, mark) {
   const box = await gpost(`/${ig}/media`, { image_url: url(p.slides[0]), caption: p.caption }, token);
   await igReady(box.id, token, 120);
   await mark();
-  return (await gpost(`/${ig}/media_publish`, { creation_id: box.id }, token)).id;
+  return igPublish(ig, box.id, token);
 }
 
 async function igReel(p, ig, token, mark) {
@@ -149,7 +158,7 @@ async function igReel(p, ig, token, mark) {
   }
   await igReady(id, token, 600);
   await mark();
-  return (await gpost(`/${ig}/media_publish`, { creation_id: id }, token)).id;
+  return igPublish(ig, id, token);
 }
 
 async function igStory(p, ig, token, mark) {
@@ -157,7 +166,7 @@ async function igStory(p, ig, token, mark) {
   const box = await gpost(`/${ig}/media`, { media_type: 'STORIES', image_url: url(p.slides[0]) }, token);
   await igReady(box.id, token, 120);
   await mark();
-  return (await gpost(`/${ig}/media_publish`, { creation_id: box.id }, token)).id;
+  return igPublish(ig, box.id, token);
 }
 
 /* ---------------- Facebook Page ---------------- */
@@ -323,7 +332,7 @@ for (const p of due) {
       console.log(`  ${p.id} → ${t.k} posted`);
     } catch (e) {
       const cur = (await ref.get()).data()?.[t.k] || {};
-      await ref.set({ id: p.id, market: p.market, format: p.format, [t.k]: { ...cur, error: String(e.message).slice(0, 300), tries: (prev.tries || 0) + 1, at: new Date().toISOString() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      await ref.set({ id: p.id, market: p.market, format: p.format, [t.k]: { ...cur, ...(NOT_YET.test(e.message) ? { publishing: false } : {}), error: String(e.message).slice(0, 300), tries: (prev.tries || 0) + 1, at: new Date().toISOString() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       run.failed++; if (set) heldSet.add(set);
       console.log(`  ${p.id} → ${t.k} FAILED: ${String(e.message).slice(0, 160)}`);
     }

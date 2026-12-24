@@ -162,6 +162,11 @@ test('the stories of one set go out together and in order, other stories wait; a
   r = run(one, '2026-12-22T07:31:30Z', { data: base(), rules: [['m%2Fb\\.jpg', { error: { message: 'no' } }]] }); assert.deepEqual(ids(r), ['s1']);
   r = run(one, '2026-12-22T08:01:30Z'); assert.deepEqual(ids(r), ['s2', 's3']);
 });
+test('"the media cannot be found" is asked again, and a post that never gets through stays open for the next run', () => {
+  const q = [item('s1', '2026-12-22T07:30:00Z', { format: 'story', caption: '', fb: false, set: 'h' })], no = [['media_publish', { error: { message: 'The media with ID 1 cannot be found.', code: 24, error_subcode: 2207006 } }]];
+  const r = run(q, '2026-12-22T07:31:30Z', { data: base(), rules: no }); assert.equal(r.pub.length, 6); assert.equal(posted(r, 's1'), false); assert.equal(r.code, 1);
+  assert.equal(posted(run(q, '2026-12-22T08:01:30Z'), 's1'), true);
+});
 test('--dry names a wrong time, a double id and a time outside 9 am to 10 pm', () => {
   const q = [item('x', 'tomorrow'), item('y', '2099-01-01T00:30:00Z'), item('z', '2099-01-01T07:30:00Z'), item('z', '2099-01-01T08:30:00Z')];
   const o = run(q, '2026-12-22T07:31:30Z', { data: base(), args: ['--dry'] }).out;

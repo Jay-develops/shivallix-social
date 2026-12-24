@@ -7,4 +7,5 @@ for t in ${T//,/ }; do cp mm/$i/s.pipe s.pipe
   [ $i = 0 ] && ./bob eval s.pipe 2>&1 | cut -c1-200 >"$O/report_$kind.txt"
   [ "$kind" = sf ] && f="$O/f_$(printf %04d $(($5+i))).png" || f="$O/s_$t.png"
   ./bob eval -q --size $3 --spp $4 --render "$f" s.pipe >>"$L" 2>&1; rm -rf mm/$i; i=$((i+1)); done
+if [ "$kind" = sf ]; then command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) >/dev/null 2>&1; if command -v ffmpeg >/dev/null; then for p in "$O"/f_*.png; do ffmpeg -v error -y -i "$p" -qmin 1 -q:v 1 -pix_fmt yuvj444p "${p%.png}.jpg" && rm "$p"; done; fi; fi
 echo "TIME $(( $(date +%s)-a )) s :: $*" >>"$L"; tail -5 "$L"; exit 0

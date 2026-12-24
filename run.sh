@@ -5,6 +5,7 @@
 #   glb     s.pipe                        model for three.js
 set -- $1; kind=$1; s=$2; n=$(basename "$s" .pipe); O=out/$n; mkdir -p "$O" tmp; L="$O/log_$kind${6:+_$5}.txt"
 now() { date +%s; }; a=$(now)
+[ "$n" = rope ] && { node man/obj.mjs tex tex; node man/obj.mjs hand h; }
 case "$kind" in
   stills) ./bob eval "$s" >"$O/report.txt" 2>&1; for t in ${5//,/ }; do ./bob eval -q --size $3 --spp $4 --set "T0=$t" --render "$O/s_$t.png" "$s" >>"$L" 2>&1; done ;;
   frames) ./bob eval -q --size $3 --spp $4 --frames $6 --fps 24 --set "T0=$5/24" --render tmp/x.png "$s" >>"$L" 2>&1

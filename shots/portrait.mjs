@@ -1,5 +1,5 @@
 import*as M from'../man/man.mjs';
-export const men=t=>[{pose:M.stand({head:[-14,-9,2],turn:8,back:true,sheathed:true}),look:'tanaji',lod:-1,cloth:'#d8c8a6',wrap:'#c9601f',gaze:[-.05,.12]}];
+export const men=t=>[{pose:M.stand({head:[-14,-9,2],turn:8,back:true,sheathed:true}),look:'tanaji',lod:-1,cloth:'#d8c8a6',wrap:'#b9703a',gaze:[-.05,.12]}];
 export const pipe=`T0 = 0
 smooth(45)
 #MEN

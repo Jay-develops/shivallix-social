@@ -4,7 +4,7 @@ export const FPS=24,P=(x,y,z=0)=>[x,z,-y],ss=M.ss,cl=M.cl,mix=M.mix,k=(t,a,b)=>M
 export const COT=['#d2c19c','#bfae8a','#ccb994','#a8977a','#c6b28a'],TUR=['#b9703a','#8c2c18','#c9b58e','#a4581f','#7d2418'];
 export const mav=(i,o)=>({look:'man',cloth:COT[i%5],wrap:TUR[(i*3)%5],tint:['#f2ece6','#e2d6cc','#ffffff'][i%3],seed:i+1,...o});
 export const foe=(i,o)=>({look:'man',cloth:['#4c5a43','#3f4a58','#5a4a3a'][i%3],wrap:['#39425a','#5a2f2a','#4a4a3a'][i%3],helmet:true,tint:'#efe2d8',seed:i+20,hide:'#2a2a2e',...o});
-export const NIGHT=(f=.006,s=.5,sky='night',rot=0)=>`world(hdri="tex/${sky}.hdr", strength=${(s*2).toFixed(2)}, rotation=${rot}, fog=${f}, fog_color="#2a3c5c")\n`;
+export const NIGHT=(f=.006,s=.5,sky='night',rot=0)=>`world(hdri="tex/${sky}.hdr", strength=${s.toFixed(2)}, rotation=${rot}${f?`, fog=${f}, fog_color="#22324e"`:""})\n`;
 export const MOON=(d='(0.62,0.45,-0.64)',p=1.6)=>`sun(dir=${d}, strength=${p}, color="#a4c0f8")\n`;
 export const head=(s=45)=>`T0 = 0\nsmooth(${s})\n#MEN\n#LIGHTS\n`;
 export const cam=(p,q,fov,ap,foc)=>`camera(${n(...p)}, ${n(...q)}, fov=${fov}, aperture=${ap}, focus=${foc.toFixed(3)})\n`;

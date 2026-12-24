@@ -6,4 +6,4 @@ export const pipe=t=>{const q=k(t,-.2,4.8);return head()+`far = terrain(900, 300
 light("area", at=(-1.0,-1.2,2.0), look=(0,0,1.6), size=0.36, power=${(19*(1+.12*Math.sin(t*15)+.08*Math.sin(t*29))).toFixed(2)}, color="#ffa05a")
 light("area", at=(1.1,0.95,2.3), look=(0,0,1.6), size=0.7, power=44, color="#a9c2f5")
 light("area", at=(1.2,-1.6,1.3), look=(0,0,1.6), size=1.0, power=2.6, color="#8fa6d0")
-`+NIGHT(.0028,1.2)+cam([mix(.26,.06,q)+.004*Math.sin(t*31),mix(-1.42,-1.02,q),mix(1.52,1.56,q)],[mix(-.02,.0,q),-.03,mix(1.55,1.60,q)],36,.009,mix(1.36,.96,q))+out(.5)};
+`+NIGHT(0,.8)+cam([mix(.26,.06,q)+.004*Math.sin(t*31),mix(-1.42,-1.02,q),mix(1.52,1.56,q)],[mix(-.02,.0,q),-.03,mix(1.55,1.60,q)],36,.009,mix(1.36,.96,q))+out(.5)};

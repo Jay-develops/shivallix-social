@@ -6,4 +6,4 @@ light("area", at=(1.25,0.80,2.3), look=(0,0,1.6), size=0.6, power=34, color="#9d
 light("area", at=(0.9,-1.6,1.2), look=(0,0,1.6), size=1.0, power=2.2, color="#8fa6d0")
 light("point", at=(-1.7,2.5,1.4), power=30, color="#ff8a3c", radius=0.08)
 light("area", at=(2.2,2.0,4.2), look=(0.5,4,2), size=0.8, power=70, color="#7f9fdc")
-`+NIGHT(.004,1.1)+cam([mix(.22,.10,q),mix(-1.12,-.86,q),mix(1.545,1.58,q)],[.0,-.02,1.605],33,.010,mix(1.03,.78,q))+out(.5)};
+`+NIGHT(0,.8)+cam([mix(.22,.10,q),mix(-1.12,-.86,q),mix(1.545,1.58,q)],[.0,-.02,1.605],33,.010,mix(1.03,.78,q))+out(.5)};

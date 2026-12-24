@@ -23,7 +23,7 @@ def strand(path, r, k, turns) = tube([(p[0]+r*0.62*cos(2*pi*(turns*i/len(path)+k
 def rope(path, turns, r=0.0165) = join([strand(path, r, k, turns) for k in range(3)])
 # the outer piece slides away over the lip after the cut, first with a jump
 _slide = 0.9*c + 6.5*c*c
-def over(d) = (0.0+d, 0, 0.020) if d > 0 else (-0.028+0.028*cos(min(-d/0.05,1.57)), 0, 0.020-0.05*sin(min(-d/0.05,1.57))-max(-d-0.078,0))
+def over(d) = (d, 0, 0.020) if d > -0.060 else (-0.060-0.040*sin(min(-(d+0.060)/0.04,1.5708)), 0, 0.020-0.040*(1-cos(min(-(d+0.060)/0.04,1.5708)))-max(-(d+0.060)-0.0628,0))
 def outer(u) = (over(CUT-u-_slide)[0], (0.02*sin(9*u+20*c)*exp(-3*u)+0.10*min(c,0.8)*sin(1.7*u-6*c))*min(c*5,1), over(CUT-u-_slide)[2]+0.10*sin(min(c*9,3.1))*exp(-7*u))
 ropeA = rope([outer(16*i/520) for i in range(521)], 175) | mat("jute", color="#a8824f", color2="#6d4f2a", shader="noise", scale=90, bump=1.2, roughness=0.95)
 # the inner piece springs back and falls in a curl

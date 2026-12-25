@@ -1,0 +1,3 @@
+2.9583333333333335 63 parts
+models 23 s
+TIME 92 s :: sf s08shield 720x1280 40 71 1

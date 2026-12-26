@@ -1079,7 +1079,7 @@
   "id": "invite-film-golden-courtyard",
   "brand": "invite",
   "market": "IN",
-  "at": "2026-12-28T14:00:00.000Z",
+  "at": "2027-01-09T14:00:00.000Z",
   "format": "reel",
   "title": "Golden courtyard",
   "caption": "Golden domes, a dhol, dancing guests: an Anand Karaj invitation with your two names.\n\nA curtain with phulkari stars opens: \"The dhol is ready, so are we\".\n\nMake the video on your phone in our invitation maker, and see all of it before you pay. The first line is yours, such as \"With the grace of Waheguru\". The letters are English, Hindi or Gujarati, not Gurmukhi.\n\n₹399, and you usually have the file a few minutes later.\n\nThe link is on our page: open it and choose Golden courtyard. Or comment LINK, and check your message requests.\n\nThe names are samples.\n\n#anandkaraj #sikhweddinginvitation",
@@ -1095,7 +1095,7 @@
   "id": "invite-film-ring-box",
   "brand": "invite",
   "market": "IN",
-  "at": "2026-12-29T14:00:00.000Z",
+  "at": "2027-01-10T14:00:00.000Z",
   "format": "reel",
   "title": "Ring box",
   "caption": "Two gold rings in a red velvet box: a ring ceremony invitation that waits for your two names.\n\nThe rings sparkle, petals fall, and both families meet in a garden: \"Two rings, one promise\".\n\nCall it sagai, shagun or ring ceremony, as you do at home. You type it on your phone, in our invitation maker, and watch the video to the end before you pay.\n\n₹199 for an engagement video, usually ready a few minutes after paying.\n\nThe link is on our page, and the design is Ring box. Or comment ENGAGEMENT, and open your message requests.\n\nThe names are samples.\n\n#ringceremony #sagai #engagementinvitation",
@@ -1887,7 +1887,7 @@
   "id": "invite-date-bhai-ki-shaadi",
   "brand": "invite",
   "market": "IN",
-  "at": "2026-12-26T14:00:00.000Z",
+  "at": "2026-12-27T14:00:00.000Z",
   "format": "reel",
   "title": "Bhai ki shaadi",
   "caption": "Bhai ki shaadi hai! Bhai aur bhabhi ko tag karo, aur shaadi ki tareekh comment mein likho.\n\n#bhaikishaadi #weddingsoon #shaadi2027",
@@ -1917,7 +1917,7 @@
   "id": "invite-date-behen-ki-shaadi",
   "brand": "invite",
   "market": "IN",
-  "at": "2026-12-27T14:00:00.000Z",
+  "at": "2026-12-28T14:00:00.000Z",
   "format": "reel",
   "title": "Behen ki shaadi",
   "caption": "Meri behen ki shaadi hai. Apni behen ko tag karo, aur tareekh comment mein likho.\n\n#behenkishaadi #weddingsoon #shaadi2027",
@@ -1942,5 +1942,110 @@
    "caption": "Nikah ki tareekh pakki! Apni tareekh comment mein likhiye.\n\n#nikah #nikahinvitation #muslimwedding"
   },
   "ok": "2c01768016ab08fd7b702999"
+ },
+ {
+  "id": "invite-date-website-hi",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-26T14:00:00.000Z",
+  "format": "reel",
+  "title": "Wedding website Hindi",
+  "caption": "ये शादी का कार्ड खुलता है! हर मेहमान के लिए उसके नाम का दरवाज़ा, हर फंक्शन का रास्ता, और जवाब सीधे परिवार को। ₹999 में पूरी वेबसाइट, वीडियो इनविटेशन और कार्ड साथ में। देखने के लिए LINK कमेंट कीजिए।\n\n#weddingwebsite #weddinginvitation #shaadi2027",
+  "video": "content/media/invite-date-website-hi/ig.mp4",
+  "cover": "content/media/invite-date-website-hi/cover.jpg",
+  "fb": {
+   "caption": "ये शादी का कार्ड खुलता है! हर मेहमान के लिए उसके नाम का दरवाज़ा, हर फंक्शन का रास्ता, और जवाब सीधे परिवार को। ₹999 में पूरी वेबसाइट, वीडियो इनविटेशन और कार्ड साथ में। देखने के लिए LINK कमेंट कीजिए।\n\n#weddingwebsite #weddinginvitation #shaadi2027"
+  },
+  "ok": "190318f959fa08916b14ade2"
+ },
+ {
+  "id": "invite-date-website-gu",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-29T14:00:00.000Z",
+  "format": "reel",
+  "title": "Wedding website Gujarati",
+  "caption": "આ કંકોત્રી ખૂલે છે! દરેક મહેમાન માટે એના નામનો દરવાજો, દરેક પ્રસંગનો રસ્તો, અને જવાબ સીધો પરિવારને. ₹999માં આખી વેબસાઇટ, વીડિયો કંકોત્રી અને કાર્ડ સાથે. જોવા માટે LINK કોમેન્ટ કરો.\n\n#kankotri #weddingwebsite #gujaratiwedding",
+  "video": "content/media/invite-date-website-gu/ig.mp4",
+  "cover": "content/media/invite-date-website-gu/cover.jpg",
+  "fb": {
+   "caption": "આ કંકોત્રી ખૂલે છે! દરેક મહેમાન માટે એના નામનો દરવાજો, દરેક પ્રસંગનો રસ્તો, અને જવાબ સીધો પરિવારને. ₹999માં આખી વેબસાઇટ, વીડિયો કંકોત્રી અને કાર્ડ સાથે. જોવા માટે LINK કોમેન્ટ કરો.\n\n#kankotri #weddingwebsite #gujaratiwedding"
+  },
+  "ok": "e8ab7f30fd0db30ed9bc8069"
+ },
+ {
+  "id": "invite-date-march",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2027-01-01T07:00:00.000Z",
+  "format": "reel",
+  "title": "March mein shaadi",
+  "caption": "मार्च में शादी है? अपनी तारीख कमेंट में लिखिए, और उसे टैग कीजिए जिसकी शादी है।\n\n#shaadi2027 #marchwedding #savethedate",
+  "video": "content/media/invite-date-march/ig.mp4",
+  "cover": "content/media/invite-date-march/cover.jpg",
+  "fb": {
+   "caption": "मार्च में शादी है? अपनी तारीख कमेंट में लिखिए, और उसे टैग कीजिए जिसकी शादी है।\n\n#shaadi2027 #marchwedding #savethedate"
+  },
+  "ok": "6dd34a08cd316799b4c654d9"
+ },
+ {
+  "id": "invite-date-bahen-gujarati",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2027-01-02T07:00:00.000Z",
+  "format": "reel",
+  "title": "Bahen na lagna",
+  "caption": "બહેનના લગ્ન છે. બહેનને ટેગ કરો, અને તારીખ કોમેન્ટમાં લખો.\n\n#bahennalagna #gujaratiwedding #lagna",
+  "video": "content/media/invite-date-bahen-gujarati/ig.mp4",
+  "cover": "content/media/invite-date-bahen-gujarati/cover.jpg",
+  "fb": {
+   "caption": "બહેનના લગ્ન છે. બહેનને ટેગ કરો, અને તારીખ કોમેન્ટમાં લખો.\n\n#bahennalagna #gujaratiwedding #lagna"
+  },
+  "ok": "35de4f8887b862d1947d1e6b"
+ },
+ {
+  "id": "invite-date-sagai",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2027-01-03T07:00:00.000Z",
+  "format": "reel",
+  "title": "Sagai ho gayi",
+  "caption": "सगाई हो गई! अब सब पूछ रहे हैं, शादी कब है? तारीख कमेंट में लिखिए।\n\n#sagai #engaged #shaadi2027",
+  "video": "content/media/invite-date-sagai/ig.mp4",
+  "cover": "content/media/invite-date-sagai/cover.jpg",
+  "fb": {
+   "caption": "सगाई हो गई! अब सब पूछ रहे हैं, शादी कब है? तारीख कमेंट में लिखिए।\n\n#sagai #engaged #shaadi2027"
+  },
+  "ok": "2c12f615014ba0008465d028"
+ },
+ {
+  "id": "invite-date-english-date",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2027-01-04T07:00:00.000Z",
+  "format": "reel",
+  "title": "The date is fixed",
+  "caption": "The date is fixed! Write yours below, and tag the one who is getting married.\n\n#savethedate #indianwedding #wedding2027",
+  "video": "content/media/invite-date-english-date/ig.mp4",
+  "cover": "content/media/invite-date-english-date/cover.jpg",
+  "fb": {
+   "caption": "The date is fixed! Write yours below, and tag the one who is getting married.\n\n#savethedate #indianwedding #wedding2027"
+  },
+  "ok": "ccedce26c72b389de3833a07"
+ },
+ {
+  "id": "invite-date-bhai-gujarati",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2027-01-05T07:00:00.000Z",
+  "format": "reel",
+  "title": "Bhai na lagna",
+  "caption": "ભાઈના લગ્ન છે! ભાઈ અને ભાભીને ટેગ કરો, અને લગ્નની તારીખ કોમેન્ટમાં લખો.\n\n#bhainalagna #gujaratiwedding #lagna",
+  "video": "content/media/invite-date-bhai-gujarati/ig.mp4",
+  "cover": "content/media/invite-date-bhai-gujarati/cover.jpg",
+  "fb": {
+   "caption": "ભાઈના લગ્ન છે! ભાઈ અને ભાભીને ટેગ કરો, અને લગ્નની તારીખ કોમેન્ટમાં લખો.\n\n#bhainalagna #gujaratiwedding #lagna"
+  },
+  "ok": "5ea75cca60bf0c40c5ad27b2"
  }
 ]

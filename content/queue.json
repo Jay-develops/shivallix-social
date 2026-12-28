@@ -1347,7 +1347,7 @@
   "id": "invite-reel-14-february",
   "brand": "invite",
   "market": "IN",
-  "at": "2026-12-29T07:00:00.000Z",
+  "at": "2027-01-06T07:00:00.000Z",
   "format": "reel",
   "title": "14 february",
   "caption": "Muhurat in New Delhi for the 14th: from 4:46 the next morning. Put tea on the wedding invitation.\n\nWhich of the 13 dates is yours? The number is enough.\n\nLists differ, so ask your pandit. The kites are from our invitation maker. You type your names, pick your date and watch your whole wedding invitation video on the phone before you pay ₹399. The file is usually ready a few minutes later. The link is on our page.\n\n#shubhmuhurat #weddingdate #valentinesday #indianwedding",
@@ -2071,5 +2071,20 @@
   "video": "content/media/invite-reel-ba-nu-naam/ig.mp4",
   "cover": "content/media/invite-reel-ba-nu-naam/cover.jpg",
   "ok": "6e0cfcfda3c7bd6bf7256bec"
+ },
+ {
+  "id": "invite-date-kai-tarikhe",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2026-12-29T07:00:00.000Z",
+  "format": "reel",
+  "title": "Lagna kai tarikhe",
+  "caption": "તમારા લગ્ન કઈ તારીખે છે? જાન્યુઆરી, ફેબ્રુઆરી, માર્ચ, એપ્રિલ કે મે? તમારી તારીખ કોમેન્ટમાં લખો.\n\n#lagna #kankotri #gujaratiwedding",
+  "video": "content/media/invite-date-kai-tarikhe/ig.mp4",
+  "cover": "content/media/invite-date-kai-tarikhe/cover.jpg",
+  "fb": {
+   "caption": "તમારા લગ્ન કઈ તારીખે છે? જાન્યુઆરી, ફેબ્રુઆરી, માર્ચ, એપ્રિલ કે મે? તમારી તારીખ કોમેન્ટમાં લખો.\n\n#lagna #kankotri #gujaratiwedding"
+  },
+  "ok": "1e1bbbb03d920ceab7015f08"
  }
 ]

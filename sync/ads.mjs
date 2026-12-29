@@ -20,6 +20,9 @@ admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.F
 const db = admin.firestore();
 db.settings({ ignoreUndefinedProperties: true });
 const OUT = db.doc('social_sync/ads');
+// The log of this repo is public: only the state goes there, never money, names or account numbers.
+const clean = (t) => String(t).replace(/\d{6,}/g, '#').replace(/[\r\n]+/g, ' ');
+const say = (t) => console.log(`::notice title=Ads::${clean(t)}`);
 
 const graph = (path, params, token) => {
   const u = new URL(G + path);
@@ -60,12 +63,12 @@ async function main() {
   const secret = (await db.doc('social_private/ads_user').get()).data();
   if (!secret?.userToken) {
     await OUT.set({ state: 'not_connected', message: 'Not connected yet. Press "Connect the ad account" once.', at: Date.now() }, { merge: true });
-    console.log('No ads key yet.'); return;
+    say('No ads key saved yet.'); return;
   }
   const ACCOUNT = String((await db.doc('social_config/ads').get()).data()?.account || process.env.AD_ACCOUNT || '').replace(/\D/g, '');
-  if (!ACCOUNT) { await OUT.set({ state: 'not_connected', message: 'No ad account chosen yet. Press "Connect the ad account" once.', at: Date.now() }, { merge: true }); console.log('No ad account chosen.'); return; }
+  if (!ACCOUNT) { await OUT.set({ state: 'not_connected', message: 'No ad account chosen yet. Press "Connect the ad account" once.', at: Date.now() }, { merge: true }); say('Key saved, but no ad account chosen.'); return; }
   const token = secret.userToken, id = `act_${ACCOUNT}`, warnings = [];
-  const safe = async (label, fn, fallback) => { try { return await fn(); } catch (e) { warnings.push(`${label}: ${short(e)}`); console.error(label, short(e)); return fallback; } };
+  const safe = async (label, fn, fallback) => { try { return await fn(); } catch (e) { warnings.push(`${label}: ${short(e)}`); say(`${label} failed: ${short(e)}`); return fallback; } };
 
   let account;
   try {
@@ -73,7 +76,7 @@ async function main() {
   } catch (e) {
     const gone = e.status === 400 || e.status === 401 || /OAuth|token|session/i.test(String(e.message));
     await OUT.set({ state: gone ? 'expired' : 'error', message: gone ? 'The connection has ended. Press "Connect the ad account" again.' : short(e), at: Date.now() }, { merge: true });
-    console.error('Account read failed:', short(e)); process.exit(gone ? 0 : 1);
+    say(`Account read failed: ${short(e)}`); process.exit(gone ? 0 : 1);
   }
 
   const [campaigns, adsets, ads, total, today, daily] = await Promise.all([
@@ -113,7 +116,7 @@ async function main() {
     days: [...daily.map((r) => ({ day: r.date_start, ...numbers(r) })).filter((r) => r.day !== istDay), { day: istDay, ...sum(Object.values(D)) }].slice(-31),
   };
   await OUT.set(doc);
-  console.log(`Ads: ${doc.ads.length} ad(s), spent ${doc.total.spend} in all, ${doc.today.spend} today.${warnings.length ? ' Warnings: ' + warnings.join(' | ') : ''}`);
+  say(`Numbers written: ${doc.ads.length} ad(s), ${doc.campaigns.length} campaign(s), ${warnings.length} warning(s).`);
 }
 
-main().catch(async (e) => { console.error(e); try { await OUT.set({ state: 'error', message: short(e), at: Date.now() }, { merge: true }); } catch { /* nothing more to do */ } process.exit(1); });
+main().catch(async (e) => { say(`Stopped: ${short(e)}`); try { await OUT.set({ state: 'error', message: short(e), at: Date.now() }, { merge: true }); } catch { /* nothing more to do */ } process.exit(1); });

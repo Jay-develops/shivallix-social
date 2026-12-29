@@ -2086,5 +2086,59 @@
    "caption": "તમારા લગ્ન કઈ તારીખે છે? જાન્યુઆરી, ફેબ્રુઆરી, માર્ચ, એપ્રિલ કે મે? તમારી તારીખ કોમેન્ટમાં લખો.\n\n#lagna #kankotri #gujaratiwedding"
   },
   "ok": "1e1bbbb03d920ceab7015f08"
+ },
+ {
+  "id": "invite-pin-prices",
+  "brand": "invite",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-29T13:16:23.509Z",
+  "format": "carousel",
+  "title": "Pinned: prices",
+  "caption": "One payment, no subscription. You see your whole invitation with your own names before you pay.\nWedding, Roka, engagement, anniversary, birthday, baby shower, naming ceremony and house warming.\nStart from the link in our bio.\n#weddinginvitation #birthdayinvitation #engagementinvitation #housewarminginvitation #indianwedding",
+  "slides": [
+   "content/media/invite-pin-prices/01.jpg",
+   "content/media/invite-pin-prices/02.jpg",
+   "content/media/invite-pin-prices/03.jpg",
+   "content/media/invite-pin-prices/04.jpg"
+  ],
+  "fb": false,
+  "ok": "41fea7ed49fb680187b97d0b"
+ },
+ {
+  "id": "invite-pin-website",
+  "brand": "invite",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-29T13:16:24.509Z",
+  "format": "carousel",
+  "title": "Pinned: wedding websites",
+  "caption": "One link for all your guests: every function with its map, a countdown, your video and their reply.\nComment WEBSITE to know more, or see yours free from the link in our bio.\nThe names shown here are samples.\n#weddingwebsite #indianwedding #einvite #weddinginvitation #shaadi2027",
+  "slides": [
+   "content/media/invite-pin-website/01.jpg",
+   "content/media/invite-pin-website/02.jpg",
+   "content/media/invite-pin-website/03.jpg",
+   "content/media/invite-pin-website/04.jpg"
+  ],
+  "fb": false,
+  "ok": "9de15f770161e8207e9febca"
+ },
+ {
+  "id": "invite-pin-videos",
+  "brand": "invite",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-29T13:16:25.509Z",
+  "format": "carousel",
+  "title": "Pinned: invitation videos",
+  "caption": "Your names, your functions, your music, in one painted invitation video.\nPick a design, type your names and watch the whole video free before you pay. In English, Hindi or Gujarati.\nThe names shown here are samples. Start from the link in our bio.\n#weddinginvitation #invitationvideo #indianwedding #kankotri #shaadi2027",
+  "slides": [
+   "content/media/invite-pin-videos/01.jpg",
+   "content/media/invite-pin-videos/02.jpg",
+   "content/media/invite-pin-videos/03.jpg",
+   "content/media/invite-pin-videos/04.jpg"
+  ],
+  "fb": false,
+  "ok": "9b66906cce9f3cda63d4e4c2"
  }
 ]

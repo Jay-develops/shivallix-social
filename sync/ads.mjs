@@ -79,41 +79,41 @@ async function main() {
     say(`Account read failed: ${short(e)}`); process.exit(gone ? 0 : 1);
   }
 
-  const [campaigns, adsets, ads, total, today, daily] = await Promise.all([
-    safe('Campaigns', () => all(`/${id}/campaigns`, { fields: 'name,objective,effective_status,lifetime_budget,daily_budget,budget_remaining,start_time,stop_time', limit: 50, effective_status: JSON.stringify(['ACTIVE', 'PAUSED', 'IN_PROCESS', 'WITH_ISSUES', 'PENDING_REVIEW', 'PREAPPROVED', 'PENDING_BILLING_INFO', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED', 'DISAPPROVED']) }, token), []),
-    safe('Ad sets', () => all(`/${id}/adsets`, { fields: 'name,campaign_id,effective_status,start_time,end_time,optimization_goal', limit: 100 }, token), []),
-    safe('Ads', () => all(`/${id}/ads`, { fields: 'name,campaign_id,adset_id,effective_status,issues_info,ad_review_feedback,created_time,creative{thumbnail_url}', limit: 100 }, token), []),
-    safe('Numbers, all days', () => all(`/${id}/insights`, { level: 'ad', fields: `ad_id,${FIELDS}`, date_preset: 'maximum', limit: 200 }, token), []),
-    safe('Numbers, today', () => all(`/${id}/insights`, { level: 'ad', fields: `ad_id,${FIELDS}`, date_preset: 'today', limit: 200 }, token), []),
-    safe('Numbers, day by day', () => all(`/${id}/insights`, { level: 'account', fields: FIELDS, date_preset: 'last_30d', time_increment: 1, limit: 100 }, token), []),
+  const ins = (label, more, fields = FIELDS) => safe(label, () => all(`/${id}/insights`, { level: 'ad', fields: `ad_id,${fields}`, limit: 200, ...more }, token, 3000), []);
+  const SPLIT = 'spend,impressions,inline_link_clicks,actions';
+  const [campaigns, adsets, ads, total, today, daily, place, region, age] = await Promise.all([
+    safe('Campaigns', () => all(`/${id}/campaigns`, { fields: 'name,objective,effective_status,lifetime_budget,daily_budget,budget_remaining,start_time,stop_time', limit: 50 }, token), []),
+    safe('Ad sets', () => all(`/${id}/adsets`, { fields: 'name,campaign_id,effective_status,start_time,end_time,daily_budget,lifetime_budget', limit: 100 }, token), []),
+    safe('Ads', () => all(`/${id}/ads`, { fields: 'name,campaign_id,adset_id,effective_status,issues_info,ad_review_feedback,created_time,creative.thumbnail_width(240).thumbnail_height(240){thumbnail_url}', limit: 100 }, token), []),
+    ins('Numbers, all days', { date_preset: 'maximum' }),
+    ins('Numbers, today', { date_preset: 'today' }),
+    ins('Numbers, day by day', { date_preset: 'last_90d', time_increment: 1 }), // Facebook leaves today out here
+    ins('Places', { date_preset: 'maximum', breakdowns: 'publisher_platform,platform_position' }, SPLIT),
+    ins('States', { date_preset: 'maximum', breakdowns: 'region' }, SPLIT),
+    ins('Age', { date_preset: 'maximum', breakdowns: 'age,gender' }, SPLIT),
   ]);
-  // "last_30d" leaves today out, so today's account row is added from the per-ad rows below.
   const byAd = (rows) => Object.fromEntries(rows.map((r) => [r.ad_id, numbers(r)]));
-  const T = byAd(total), D = byAd(today), setOf = Object.fromEntries(adsets.map((s) => [s.id, s])), campOf = Object.fromEntries(campaigns.map((c) => [c.id, c]));
-  const sum = (list) => list.reduce((a, x) => { for (const k of Object.keys(x)) a[k] = (a[k] || 0) + (x[k] || 0); return a; }, numbers());
+  const T = byAd(total), setOf = Object.fromEntries(adsets.map((x) => [x.id, x])), campOf = Object.fromEntries(campaigns.map((c) => [c.id, c]));
   const istDay = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const split = (rows, name) => rows.map((r) => { const x = numbers(r); return { ad: r.ad_id, name: name(r), spend: x.spend, shown: x.shown, clicks: x.clicks, sawFilm: x.sawFilm, paid: x.paid }; }).sort((x, y) => y.spend - x.spend).slice(0, 600);
 
+  // Every ad with its own days, so the page can filter by itself. Nothing is added up here.
   const doc = {
-    state: 'ok', message: '', at: Date.now(), warnings,
+    v: 2, state: 'ok', message: '', at: Date.now(), today: istDay, warnings,
     keyEnds: secret.expiresAt || null,
-    account: {
-      id: ACCOUNT, name: account.name || '', status: n(account.account_status), reason: n(account.disable_reason), currency: account.currency || 'INR',
-      prepaid: account.is_prepay_account === true, owed: minor(account.balance), spentEver: minor(account.amount_spent),
-      funds: account.funding_source_details?.display_string || '',
-    },
+    account: { id: ACCOUNT, name: account.name || '', status: n(account.account_status), prepaid: account.is_prepay_account === true, funds: account.funding_source_details?.display_string || '' },
     campaigns: campaigns.map((c) => ({
       id: c.id, name: c.name, status: c.effective_status, goal: c.objective,
-      budget: minor(c.lifetime_budget), perDay: minor(c.daily_budget), left: minor(c.budget_remaining), start: c.start_time || null, stop: c.stop_time || null,
+      budget: minor(c.lifetime_budget) || null, perDay: minor(c.daily_budget) || null, left: minor(c.budget_remaining), start: c.start_time || null, stop: c.stop_time || null,
     })),
-    ads: ads.map((a) => ({
-      id: a.id, name: a.name, status: a.effective_status, campaign: campOf[a.campaign_id]?.name || '', campaignId: a.campaign_id,
-      set: setOf[a.adset_id]?.name || '', setStatus: setOf[a.adset_id]?.effective_status || '', start: setOf[a.adset_id]?.start_time || null, end: setOf[a.adset_id]?.end_time || null,
-      picture: a.creative?.thumbnail_url || '',
-      problem: (a.issues_info || []).map((i) => i.error_summary || i.error_message).filter(Boolean).join(' ') || Object.keys(a.ad_review_feedback?.global || {}).join(', ') || '',
-      all: T[a.id] || numbers(), today: D[a.id] || numbers(),
-    })).sort((x, y) => (y.all.spend - x.all.spend) || x.name.localeCompare(y.name)),
-    total: sum(Object.values(T)), today: sum(Object.values(D)),
-    days: [...daily.map((r) => ({ day: r.date_start, ...numbers(r) })).filter((r) => r.day !== istDay), { day: istDay, ...sum(Object.values(D)) }].slice(-31),
+    ads: ads.map((x) => ({
+      id: x.id, name: x.name, status: x.effective_status, campaignId: x.campaign_id, campaign: campOf[x.campaign_id]?.name || '', set: setOf[x.adset_id]?.name || '',
+      start: setOf[x.adset_id]?.start_time || null, end: setOf[x.adset_id]?.end_time || null, made: x.created_time || null, picture: x.creative?.thumbnail_url || '',
+      problem: (x.issues_info || []).map((i) => i.error_summary || i.error_message).filter(Boolean).join(' ') || Object.keys(x.ad_review_feedback?.global || {}).join(', ') || '',
+      all: T[x.id] || numbers(),
+    })),
+    days: [...daily.filter((r) => r.date_start !== istDay), ...today.map((r) => ({ ...r, date_start: istDay }))].map((r) => ({ ad: r.ad_id, day: r.date_start, ...numbers(r) })),
+    places: split(place, (r) => `${r.publisher_platform}|${r.platform_position}`), states: split(region, (r) => r.region), ages: split(age, (r) => `${r.age}|${r.gender}`),
   };
   await OUT.set(doc);
   say(`Numbers written: ${doc.ads.length} ad(s), ${doc.campaigns.length} campaign(s), ${warnings.length} warning(s).`);

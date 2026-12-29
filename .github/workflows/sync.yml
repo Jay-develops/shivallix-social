@@ -45,3 +45,10 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '141745666145-cldik6ip8f0vi4al1ci9h50h99nrgs5a.apps.googleusercontent.com' }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GRAPH_VERSION: v23.0
+      # A run started by the "Connect the ad account" button brings the first ad numbers at once (sync/ads.mjs, read only).
+      - run: node ads.mjs
+        if: always()
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GRAPH_VERSION: v23.0

@@ -70,6 +70,13 @@ export async function connectMeta(code, redirectUri) {
   }, longTok.access_token);
 
   const accounts = [];
+  // The "Ads read" connection (permission ads_read) comes through the same door: keep its personal key for sync/ads.mjs.
+  try {
+    const granted = (await graph('/me/permissions', {}, longTok.access_token)).data || [];
+    if (granted.some((g) => g.permission === 'ads_read' && g.status === 'granted')) {
+      accounts.ads = { userToken: longTok.access_token, expiresAt: longTok.expires_in ? Date.now() + longTok.expires_in * 1000 : null };
+    }
+  } catch { /* the pages below still connect */ }
   for (const p of pages) {
     accounts.push({
       id: `fb_${p.id}`,

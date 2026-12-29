@@ -43,7 +43,12 @@ async function processPending(warnings) {
       const accounts = type === 'meta' ? await connectMeta(code, redirectUri)
         : type === 'youtube' ? await connectYouTube(code, redirectUri)
           : [];
-      if (type === 'meta' && !accounts.length) {
+      if (accounts.ads) {
+        await db.doc('social_private/ads_user').set({ ...accounts.ads, updatedAt: FieldValue.serverTimestamp() });
+        await db.doc('social_sync/ads').set({ state: 'connected', message: 'Connected. The first numbers come in a minute.', at: Date.now() }, { merge: true });
+        console.log('Ad account connected (read only).');
+      }
+      if (type === 'meta' && !accounts.length && !accounts.ads) {
         warnings.push('Facebook login worked but no Pages were shared. Reconnect and tick your Pages and Instagram accounts.');
       }
       for (const { secret, ...acct } of accounts) {

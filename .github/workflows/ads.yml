@@ -1,0 +1,37 @@
+name: Read the ad numbers
+
+# For the Ads tab of tools.shivallix.in/invitations. Only reads the ad account (sync/ads.mjs); it cannot change an ad.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sync/ads.mjs', '.github/workflows/ads.yml']
+
+concurrency:
+  group: social-ads
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: sync/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: node ads.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GRAPH_VERSION: v23.0

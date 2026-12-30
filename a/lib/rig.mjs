@@ -57,12 +57,12 @@ export function scene(P,frames,opt={}){const X=film(P),{F,C,T,D:DUR}=X,pal=PAL[F
  const TAR={rest:[-28,-20],up:[62,62],one:[-20,68],wave:[-20,60],show:[10,10],hip:[-52,-52],think:[-30,40]};
  A('TAL',t=>{const[a,b,u]=track(TA,t,'rest');return mix(TAR[a][0],TAR[b][0],ss(u))+(b==='wave'?0:3*sin(t*3))+16*smooth(x=>spk('T',x),t)*sin(t*5.3)});A('TAR',t=>{const[a,b,u]=track(TA,t,'rest');return mix(TAR[a][1],TAR[b][1],ss(u))+(b==='wave'?26*sin(t*13):3*sin(t*3+1))+16*smooth(x=>spk('T',x),t)*sin(t*5.3+1.4)});
  // camera
- const S=F.shots.map(s=>({...s,a:T(s.at)})).sort((a,b)=>a.a-b.a);S[0].a=0;const CAMS={board:[[.585,-1.62,.30],[.585,0,.245],27.5],lap:[[.055,-1.92,.50],[.040,0,.318],28.5],tagu2:[[-.02,-1.27,.205],[.190,-.13,.118],23.5],phone:[[.020,-1.74,.235],[.048,-.10,.105],25],wide:[[.03,-2.55,.52],[.012,0,.330],28],two:[[.05,-2.22,.53],[.035,0,.372],27.5],meera:[[-.06,-1.74,.55],[-.012,.1,.452],24.5],meeraS:[[-.40,-1.64,.53],[.0,.1,.452],24.5],tagu:[[-.02,-1.24,.205],[.195,-.10,.118],23.5],taguL:[[.10,-1.35,.24],[.150,-.12,.135],25],table:[[.0,-1.45,.34],[.0,-.12,.120],29],tableL:[[-.18,-1.35,.30],[-.05,-.14,.110],27],top:[[.0,-1.15,.85],[.0,-.13,.05],30],face:[[-.03,-1.30,.51],[-.005,.1,.470],20]};
+ const S=F.shots.map(s=>({...s,a:T(s.at)})).sort((a,b)=>a.a-b.a);S[0].a=0;const CAMS={board:[[.585,-1.62,.30],[.585,0,.245],27.5],lap:[[.055,-1.92,.50],[.040,0,.318],28.5],tagu2:[[-.02,-1.27,.205],[.190,-.13,.118],23.5],phone:[[.050,-1.86,.27],[.062,-.10,.150],25],wide:[[.03,-2.55,.52],[.012,0,.330],28],two:[[.05,-2.22,.53],[.035,0,.372],27.5],meera:[[-.06,-1.74,.55],[-.012,.1,.452],24.5],meeraS:[[-.40,-1.64,.53],[.0,.1,.452],24.5],tagu:[[-.02,-1.24,.205],[.195,-.10,.118],23.5],taguL:[[.10,-1.35,.24],[.150,-.12,.135],25],table:[[.0,-1.45,.34],[.0,-.12,.120],29],tableL:[[-.18,-1.35,.30],[-.05,-.14,.110],27],top:[[.0,-1.15,.85],[.0,-.13,.05],30],face:[[-.03,-1.30,.51],[-.005,.1,.470],20]};
  const cam=t=>{const i=S.findLastIndex(s=>t>=s.a-1e-6),s=S[max(0,i)],e=S[i+1]?.a??DUR,u=cl((t-s.a)/(e-s.a)),k=CAMS[s.cam],z=s.push??.06,o=s.off||[0,0,0],tg=add(k[1],o),ps=add(tg,mul(sub(k[0],k[1]),(s.dist||1)*1));return{ps,tg,fov:k[2]}};
  A('CP',t=>cam(t).ps);A('CT',t=>cam(t).tg);A('CF',t=>cam(t).fov);A('FO',t=>{const c=cam(t);return hypot(...sub(c.ps,c.tg))*.985});
- const hidden=t=>({board:'tagu'})[S[max(0,S.findLastIndex(s=>t>=s.a-1e-6))].cam];const solo=hidden(frames[0]/FPS);
+ const hidden=t=>({board:'tagu',phone:'tagu'})[S[max(0,S.findLastIndex(s=>t>=s.a-1e-6))].cam];const solo=hidden(frames[0]/FPS);
  // props
- const props=(F.props||[]).map((p,i)=>{const a=p.in==null?-9:T(p.in),b=p.out==null?null:T(p.out);if(frames.every(k=>k/FPS<a-.01)||b!=null&&frames.every(k=>k/FPS>b+.2))return'';A('PS'+i,t=>max(.001,pop(t,a)*gone(t,b)));const to=p.move?[T(p.move[0]),p.move[1],p.move[2]||.5]:null;A('PP'+i,t=>to?mix(p.p,to[1],ss((t-to[0])/to[2])):p.p);A('PR'+i,t=>(p.r||0)+(p.spin?p.spin*max(0,t-a):0)+(p.wob?p.wob*sin(t*2.4+i):0));return PROPS[p.k](i,p,{A,T,frames,pal,opt})}).join('\n');
+ const props=(F.props||[]).map((p,i)=>{const a=p.in==null?-9:T(p.in),b=p.out==null?null:T(p.out);if(frames.every(k=>k/FPS<a-.01)||b!=null&&frames.every(k=>k/FPS>b+.2))return'';A('PS'+i,t=>max(.001,pop(t,a)*gone(t,b))*(p.s||1));const to=p.move?[T(p.move[0]),p.move[1],p.move[2]||.5]:null;A('PP'+i,t=>to?mix(p.p,to[1],ss((t-to[0])/to[2])):p.p);A('PR'+i,t=>(p.r||0)+(p.spin?p.spin*max(0,t-a):0)+(p.wob?p.wob*sin(t*2.4+i):0));return PROPS[p.k](i,p,{A,T,frames,pal,opt})}).join('\n');
  const HAIR='mat("hairm", color="#3b242c", roughness=0.40)',SKIN='mat("skin", color="#d98a5f", roughness=0.55)',CREAM=`mat("cream", color="${pal.apron}", roughness=0.8)`,EYE='mat("eye", color="#2a1b22", roughness=0.12, clearcoat=1)',e=PT.eye,root=opt.root||'../../';
  const meera=solo?'':`
 def hd(m) = m | move(0, -0.010, 0.105) | rot(HR[0], HR[1], HR[2]) | move(SW[0], ${HY+.010}, ${HZ-.105}+SW[2])
@@ -125,7 +125,7 @@ world(color="${pal.arch}", strength=0.60)
 camera((CP[0], CP[1], CP[2]), (CT[0], CT[1], CT[2]), fov=CF, aperture=0)
 photo(size=(${size}), spp=${spp}, ground=false, tonemap=filmic, exposure=0.20, lens=0, bounces=3, frames=${frames.length}, fps=${FPS})
 `;
- return L.join('\n')+'\n'+set+meera+tagu+props}
+ return (L.join('\n')+'\n'+set+meera+tagu+props).replace(/\b(ATL|ATR|HML|HMR)\b/g,'_$1')}
 // ---- props: every one gets PSi (size), PPi (place), PRi (turn)
 const at=i=>`scale(PS${i}) | rot(0, 0, PR${i}) | move(PP${i}[0], PP${i}[1], PP${i}[2])`,ma=(n,c,r=.55,x='')=>`mat("${n}", color="${c}", roughness=${r}${x})`;
 const seqtex=(i,p,{opt,A,T})=>{const q=p.seq.map(([a,n])=>[T(a),n]);A('SX'+i,t=>{let n=q[0][1];for(const[a,m]of q)if(t>=a)n=m;return`"${opt.root||'../../'}tex/${n}.png"`})};

@@ -21,7 +21,7 @@ jobs:
   render:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 25
     permissions: { contents: read }
     strategy:
       fail-fast: false
@@ -32,11 +32,12 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - name: Get Bob 1.4 and check it is the official file
+        timeout-minutes: 6
         run: |
-          curl -fsSL --retry 5 -o bob https://github.com/bndrwe/bob/releases/download/v1.4/bob-linux-x86_64
+          cp a/bob bob
           echo "2a3dd9dfe9662a1d1102e6c570ca616c8ec1fc40fb0a387c3bdc3e0955964b2f  bob" | sha256sum -c -
           chmod +x bob
-          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          for i in 1 2 3; do which ffmpeg && break; (timeout 70 sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq --no-install-recommends ffmpeg) || true; done; which ffmpeg
       - name: Render
         env:
           JOB: ${{ matrix.job }}

@@ -2152,5 +2152,47 @@
   "video": "content/media/knock-night-shop/reel.mp4",
   "cover": "content/media/knock-night-shop/cover.jpg",
   "ok": "5807282fe6765f3dd3dc927c"
+ },
+ {
+  "id": "trial-incrementality",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-30T13:00:00.000Z",
+  "format": "reel",
+  "trial": true,
+  "fb": false,
+  "title": "Your ad did not cause 100 sales",
+  "caption": "What is incrementality in marketing?\n\nYour report counts every sale the ad touched. It cannot tell you which of those people would have bought anyway.\n\nHow to test it:\n1. Split your audience at random into two groups.\n2. Show the ad to one group. Hold it back from the other.\n3. Compare the sales of both groups, not the clicks.\n4. The difference is what the ad really caused.\n\nStart with retargeting and ads on your own brand name. That is where the gap is often biggest.\n\nThe numbers in this video are an example.\n\nSend this to the person who reads your ad reports.\n\n#incrementality #performancemarketing #marketinganalytics #digitalmarketing #shivallix",
+  "video": "content/media/trial-incrementality/reel.mp4",
+  "cover": "content/media/trial-incrementality/cover.jpg",
+  "ok": "1426a6c909be204941cffac1"
+ },
+ {
+  "id": "trial-marginal-return",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-30T13:30:00.000Z",
+  "format": "reel",
+  "trial": true,
+  "fb": false,
+  "title": "4x return, and losing money?",
+  "caption": "Average ROAS vs marginal ROAS: which one should decide your budget?\n\nIn this example, 400 was spent and 1,600 came back. That is a 4x return.\n\nNow look at each step of 100:\n1st step: 800 back\n2nd step: 450 back\n3rd step: 250 back\n4th step: 100 back\n\nThe average still says 4x. The last step only returned what it cost, and the product still has to be paid for.\n\nBefore the next raise, divide the extra sales by the extra spend. That is your marginal return.\n\nSave this for your next budget meeting.\n\n#roas #performancemarketing #mediabuying #marketingstrategy #shivallix",
+  "video": "content/media/trial-marginal-return/reel.mp4",
+  "cover": "content/media/trial-marginal-return/cover.jpg",
+  "ok": "4fc90c3d92527d3cb92db32b"
+ },
+ {
+  "id": "trial-peeking",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-30T15:30:00.000Z",
+  "format": "reel",
+  "trial": true,
+  "fb": false,
+  "title": "40% ahead. And it means nothing.",
+  "caption": "Why do A/B test winners stop winning?\n\nOften there was no winner. Someone looked early and stopped the test on a lucky day.\n\nWe simulated 10,000 tests of two identical pages, 14 days each, with a check every day at 95% confidence. In 23 of 100, one of those checks showed a \"winner\". With a single check at the end, it was about 5 of 100.\n\nWhat to do:\n1. Fix the sample size before you start.\n2. Do not stop on a good day.\n3. Judge once, at the end.\n\nThe day by day race in this video is one example.\n\nSend this to someone who just found a winning page.\n\n#abtesting #conversionrateoptimization #marketinganalytics #growthmarketing #shivallix",
+  "video": "content/media/trial-peeking/reel.mp4",
+  "cover": "content/media/trial-peeking/cover.jpg",
+  "ok": "f5af80f30fd8fa793a79c8b7"
  }
 ]

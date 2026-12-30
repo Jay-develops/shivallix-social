@@ -1,6 +1,8 @@
 {
  "trial": true,
  "ids": [
-  "knock-night-shop"
+  "trial-incrementality",
+  "trial-marginal-return",
+  "trial-peeking"
  ]
 }

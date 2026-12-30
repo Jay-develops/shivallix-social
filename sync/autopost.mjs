@@ -134,7 +134,19 @@ async function igSingle(p, ig, token, mark) {
   return igPublish(ig, box.id, token);
 }
 
+// Trial reel (Jay, 30 Dec 2026): `trial: true` shows the reel only to people who do not follow us, and it goes to Instagram only. It becomes a
+// normal post only when Jay shares it with everyone in the Instagram app (MANUAL). Meta documents this for a video_url container, so there is no
+// byte upload here, and no fallback: a trial that Instagram refuses fails, it never goes out as a normal reel.
+const TRIAL = { graduation_strategy: 'MANUAL' };
+async function igTrial(p, ig, token, mark, trial_params = TRIAL) {
+  const box = await gpost(`/${ig}/media`, { media_type: 'REELS', caption: p.caption, video_url: url(p.video), ...(p.cover ? { cover_url: url(p.cover) } : {}), trial_params }, token);
+  await igReady(box.id, token, 600);
+  await mark();
+  return igPublish(ig, box.id, token);
+}
+
 async function igReel(p, ig, token, mark) {
+  if (p.trial) return igTrial(p, ig, token, mark);
   const bytes = file(p.video), story = p.format === 'story';
   const what = story ? { media_type: 'STORIES' } : {
     media_type: 'REELS', caption: p.caption, share_to_feed: true, ...(p.cover ? { cover_url: url(p.cover) } : {}),
@@ -275,10 +287,16 @@ if (process.argv.includes('--check')) {
   if (b) { const key = hit.pageId && await tokenOf(`fb_${hit.pageId}`); console.log(`  ${b}: Facebook page ${key && (await gget(`/${hit.pageId}`, { fields: 'can_post' }, key)).can_post ? 'may be posted to' : 'NOT ready'}`); }
   const STOP = 'stopped before publishing'; let bad = 0;
   for (const id of want.ids) {
-    const p = queue.find(x => x.id === id); if (!p) { bad++; console.log(`  ${id}: not in the queue`); continue; }
+    const q = queue.find(x => x.id === id), p = q && (want.trial ? { ...q, trial: true } : q); if (!p) { bad++; console.log(`  ${id}: not in the queue`); continue; }
     const stop = () => { throw new Error(STOP); };
+    if (p.trial) {   // a wrong value must be refused: proof that Instagram reads the trial setting and does not skip it
+      try { await igTrial(p, t.id, t.token, stop, { graduation_strategy: 'NOT_A_STRATEGY' }); } catch (e) {
+        if (e.message === STOP) { bad++; console.log(`  ${id}: Instagram IGNORES the trial setting, do not post trials`); continue; }
+        console.log(`  ${id}: a wrong trial setting is refused (${String(e.message).slice(0, 200)})`);
+      }
+    }
     try { await (p.format === 'story' ? igStory : p.format === 'reel' ? igReel : p.slides.length > 1 ? igCarousel : igSingle)(p, t.id, t.token, stop); }
-    catch (e) { if (e.message === STOP) console.log(`  ${id}: Instagram accepts it`); else { bad++; console.log(`  ${id}: REFUSED ${e.message}`); } }
+    catch (e) { if (e.message === STOP) console.log(`  ${id}: Instagram accepts it${p.trial ? ' as a trial reel' : ''}`); else { bad++; console.log(`  ${id}: REFUSED ${e.message}`); } }
   }
   process.exit(bad ? 1 : 0);
 }
@@ -303,7 +321,7 @@ if (cfg.enabled !== true) run.notes.push('Auto-posting is off (settings/autopost
 
 const doneBrand = new Map();   // whose turn is over in this run, and the set of stories it went to
 const heldSet = new Set();
-const placesOf = p => (targetsOf[brandOf(p)] || []).filter(t => t.k !== 'fb' || p.fb !== false);
+const placesOf = p => (targetsOf[brandOf(p)] || []).filter(t => t.k !== 'fb' || (p.fb !== false && !p.trial));
 const openOn = (p, st) => placesOf(p).filter(t => t.token && !st[t.k]?.postId);
 for (const p of due) {
   const ref = db.doc(`social_autopost/${p.id}`);

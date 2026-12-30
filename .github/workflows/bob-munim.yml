@@ -1,0 +1,66 @@
+name: Bob films (publishes nothing)
+# Renders 3D scenes with the free tool Bob on its own branch. The job that runs Bob has no secrets and no write access.
+on:
+  push:
+    branches: [bob-munim]
+permissions: {}
+concurrency:
+  group: bob-munim
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: p
+        run: echo "jobs=$(jq -c . jobs.json)" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Get Bob 1.4 and check it is the official file
+        run: |
+          curl -fsSL --retry 5 -o bob https://github.com/bndrwe/bob/releases/download/v1.4/bob-linux-x86_64
+          echo "2a3dd9dfe9662a1d1102e6c570ca616c8ec1fc40fb0a387c3bdc3e0955964b2f  bob" | sha256sum -c -
+          chmod +x bob
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Render
+        env:
+          JOB: ${{ matrix.job }}
+        run: bash run.sh "$JOB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: f${{ strategy.job-index }}
+          path: out/
+          retention-days: 5
+  save:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: res, merge-multiple: true }
+      - name: Put the pictures on the bob-munim-out branch
+        run: |
+          git checkout --orphan bob-munim-out
+          git rm -rfq --cached .
+          echo "${GITHUB_SHA}" > res/sha.txt
+          git add -f res
+          git -c user.name=bob -c user.email=bob@users.noreply.github.com commit -qm "Results of ${GITHUB_SHA::7}"
+          git push -f origin bob-munim-out

@@ -1,0 +1,21 @@
+name: Join stored video frames (publishes nothing)
+on:
+  push:
+    branches: [vid-rescue]
+permissions: {}
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: res, merge-multiple: true, run-id: 53039810322, github-token: "${{ github.token }}" }
+      - run: |
+          (sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends ffmpeg) || true
+          mkdir -p back; n=ektha-jaivana; d=res/$n/; ls "$d" | sed 's/.jpg//' > back/$n.txt; wc -l back/$n.txt
+          for q in 13 16 19 22; do ffmpeg -v error -y -framerate 24 -pattern_type glob -i "$d*.jpg" -c:v libx264 -preset medium -crf $q -pix_fmt yuv420p back/$n.mp4; ls -la back; [ $(stat -c %s back/$n.mp4) -lt 95000000 ] && break; done
+          git checkout -q --orphan vid-out-ektha-jaivana; git rm -rfq --cached .
+          echo "326bef4bfac5dd4c2750645771d59b6b70d7c60e" > back/sha.txt
+          git add -f back; git -c user.name=bob -c user.email=bob@users.noreply.github.com commit -qm "Frames of ektha-jaivana"; git push -f origin vid-out-ektha-jaivana

@@ -1977,7 +1977,7 @@
   "id": "invite-date-march",
   "brand": "invite",
   "market": "IN",
-  "at": "2027-01-01T07:00:00.000Z",
+  "at": "2027-01-07T07:00:00.000Z",
   "format": "reel",
   "title": "March mein shaadi",
   "caption": "मार्च में शादी है? अपनी तारीख कमेंट में लिखिए, और उसे टैग कीजिए जिसकी शादी है।\n\n#shaadi2027 #marchwedding #savethedate",
@@ -2007,7 +2007,7 @@
   "id": "invite-date-sagai",
   "brand": "invite",
   "market": "IN",
-  "at": "2027-01-03T07:00:00.000Z",
+  "at": "2027-01-08T07:00:00.000Z",
   "format": "reel",
   "title": "Sagai ho gayi",
   "caption": "सगाई हो गई! अब सब पूछ रहे हैं, शादी कब है? तारीख कमेंट में लिखिए।\n\n#sagai #engaged #shaadi2027",
@@ -2037,7 +2037,7 @@
   "id": "invite-date-bhai-gujarati",
   "brand": "invite",
   "market": "IN",
-  "at": "2027-01-05T07:00:00.000Z",
+  "at": "2027-01-09T07:00:00.000Z",
   "format": "reel",
   "title": "Bhai na lagna",
   "caption": "ભાઈના લગ્ન છે! ભાઈ અને ભાભીને ટેગ કરો, અને લગ્નની તારીખ કોમેન્ટમાં લખો.\n\n#bhainalagna #gujaratiwedding #lagna",
@@ -2287,5 +2287,53 @@
   "video": "content/media/trial-logo/reel.mp4",
   "cover": "content/media/trial-logo/cover.jpg",
   "ok": "1d3ea300ae9c22842d81755e"
+ },
+ {
+  "id": "invite-film-tahuko-didi-bhai",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2027-01-01T07:00:00.000Z",
+  "format": "reel",
+  "title": "Tahuko didi-bhai",
+  "caption": "કોમેન્ટમાં “ટહુકો” લખો, બધા ૨૦ ટહુકાની લિંક મેસેજમાં મોકલીશું. મફત છે.\n\nદીદી, બહેન કે ભાઈ: તમારા ઘરમાં કોના લગ્ન છે?\n\nકંકોત્રી માટે પાંચ નવા ટહુકા.\n\nઆ એમને મોકલો, જેમની કંકોત્રી હજી છપાવાની બાકી છે.\n\n#કંકોત્રી #ટહુકો #ગુજરાતી #gujaratiwedding #kankotri",
+  "video": "content/media/invite-film-tahuko-didi-bhai/ig.mp4",
+  "cover": "content/media/invite-film-tahuko-didi-bhai/cover.jpg",
+  "fb": {
+   "caption": "દીદી, બહેન કે ભાઈ: તમારા ઘરમાં કોના લગ્ન છે?\n\nકંકોત્રી માટે પાંચ નવા ટહુકા. આવા ૨૦ ટહુકા અમારી વેબસાઇટ પર મફત છે, સરનામું વીડિયોના અંતે છે.\n\nઆ એમને મોકલો, જેમની કંકોત્રી હજી છપાવાની બાકી છે.\n\n#કંકોત્રી #ટહુકો #ગુજરાતી #gujaratiwedding #kankotri",
+   "video": "content/media/invite-film-tahuko-didi-bhai/fb.mp4"
+  },
+  "ok": "fa149505c404a9c168a4c198"
+ },
+ {
+  "id": "invite-film-tahuko-mama-kaka",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2027-01-03T07:00:00.000Z",
+  "format": "reel",
+  "title": "Tahuko mama-kaka",
+  "caption": "કોમેન્ટમાં “ટહુકો” લખો, બધા ૨૦ ટહુકાની લિંક મેસેજમાં મોકલીશું. મફત છે.\n\nમામા કે કાકા: તમારા ઘરમાં કોના લગ્ન છે?\n\nકંકોત્રી માટે પાંચ નવા ટહુકા.\n\nઆ એમને મોકલો, જેમની કંકોત્રી હજી છપાવાની બાકી છે.\n\n#કંકોત્રી #ટહુકો #ગુજરાતી #gujaratiwedding #kankotri",
+  "video": "content/media/invite-film-tahuko-mama-kaka/ig.mp4",
+  "cover": "content/media/invite-film-tahuko-mama-kaka/cover.jpg",
+  "fb": {
+   "caption": "મામા કે કાકા: તમારા ઘરમાં કોના લગ્ન છે?\n\nકંકોત્રી માટે પાંચ નવા ટહુકા. આવા ૨૦ ટહુકા અમારી વેબસાઇટ પર મફત છે, સરનામું વીડિયોના અંતે છે.\n\nઆ એમને મોકલો, જેમની કંકોત્રી હજી છપાવાની બાકી છે.\n\n#કંકોત્રી #ટહુકો #ગુજરાતી #gujaratiwedding #kankotri",
+   "video": "content/media/invite-film-tahuko-mama-kaka/fb.mp4"
+  },
+  "ok": "6645ba692876448917a59455"
+ },
+ {
+  "id": "invite-film-tahuko-foi-masi",
+  "brand": "invite",
+  "market": "IN",
+  "at": "2027-01-05T07:00:00.000Z",
+  "format": "reel",
+  "title": "Tahuko foi-masi",
+  "caption": "કોમેન્ટમાં “ટહુકો” લખો, બધા ૨૦ ટહુકાની લિંક મેસેજમાં મોકલીશું. મફત છે.\n\nફોઈ કે માસી: તમારા ઘરમાં કોના લગ્ન છે?\n\nકંકોત્રી માટે ચાર નવા ટહુકા.\n\nઆ એમને મોકલો, જેમની કંકોત્રી હજી છપાવાની બાકી છે.\n\n#કંકોત્રી #ટહુકો #ગુજરાતી #gujaratiwedding #kankotri",
+  "video": "content/media/invite-film-tahuko-foi-masi/ig.mp4",
+  "cover": "content/media/invite-film-tahuko-foi-masi/cover.jpg",
+  "fb": {
+   "caption": "ફોઈ કે માસી: તમારા ઘરમાં કોના લગ્ન છે?\n\nકંકોત્રી માટે ચાર નવા ટહુકા. આવા ૨૦ ટહુકા અમારી વેબસાઇટ પર મફત છે, સરનામું વીડિયોના અંતે છે.\n\nઆ એમને મોકલો, જેમની કંકોત્રી હજી છપાવાની બાકી છે.\n\n#કંકોત્રી #ટહુકો #ગુજરાતી #gujaratiwedding #kankotri",
+   "video": "content/media/invite-film-tahuko-foi-masi/fb.mp4"
+  },
+  "ok": "8d18df48c28d00e8b5d5ee55"
  }
 ]

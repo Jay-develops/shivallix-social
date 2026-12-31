@@ -64,7 +64,7 @@ jobs:
         run: |
           (sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends ffmpeg) || true
           mkdir -p back
-          for d in res/*/; do n=$(basename "$d"); ls "$d" | sed 's/.jpg//' > "back/$n.txt"; ffmpeg -v error -y -framerate 24 -pattern_type glob -i "$d*.jpg" -c:v libx264 -preset slow -crf 9 -pix_fmt yuv444p "back/$n.mp4"; done
+          for d in res/*/; do n=$(basename "$d"); ls "$d" | sed 's/.jpg//' > "back/$n.txt"; ffmpeg -v error -y -framerate 24 -pattern_type glob -i "$d*.jpg" -c:v libx264 -preset medium -crf 13 -pix_fmt yuv420p "back/$n.mp4"; for q in 16 19 22; do [ $(stat -c %s "back/$n.mp4") -lt 95000000 ] && break; ffmpeg -v error -y -framerate 24 -pattern_type glob -i "$d*.jpg" -c:v libx264 -preset medium -crf $q -pix_fmt yuv420p "back/$n.mp4"; done; done
           ls -la back
           git checkout -q --orphan "vid-out-$TAG"
           git rm -rfq --cached .

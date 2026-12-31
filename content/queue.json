@@ -2206,5 +2206,47 @@
   "video": "content/media/phone-paise/reel.mp4",
   "cover": "content/media/phone-paise/cover.jpg",
   "ok": "8e8b08fb3d03c7ce6909ec7a"
+ },
+ {
+  "id": "trial-tagu",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-31T08:30:00.000Z",
+  "format": "reel",
+  "trial": true,
+  "fb": false,
+  "title": "Tagu phone mein phas gaya!",
+  "caption": "Followers 500, views 12. Kyun?\n\nInstagram reel ko pehle thode logon ko dikhata hai. Woh rukte hain, toh aage aur logon ko.\n\nIsliye shuruaat \"Namaskar doston\" se mat karo.\nPehle second mein kuch aisa dikhao ki ungli ruk jaaye. Namaste baad mein.\n\nYeh reel us dost ko bhejo jo har video \"Hello guys\" se shuru karta hai.\nFollow karo, Tagu ki kahani baaki hai.\n\n#instagramgrowth #reelstips #smallbusinessindia #digitalmarketinghindi #shivallix",
+  "video": "content/media/trial-tagu/reel.mp4",
+  "cover": "content/media/trial-tagu/cover.jpg",
+  "ok": "1ff50eb1938cd0d0833cf3f4"
+ },
+ {
+  "id": "trial-joote",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-31T09:00:00.000Z",
+  "format": "reel",
+  "trial": true,
+  "fb": false,
+  "title": "Joote peecha kar rahe hain!",
+  "caption": "Ek baar joote dekhe, ab har jagah wahi joote. Kyun?\n\nJab aap website pe \"Accept all\" dabate ho, toh ek chhoti si parchi lag sakti hai. Usko cookie kehte hain.\nDoosri websites aur ads us parchi ko padh ke wahi cheez dobara dikhate hain.\n\nKya karein?\n1. Reject ka button dabao, jahan mile\n2. Browser ki settings mein jaake purani cookies mita do\n\nYeh reel usko bhejo jisko joote do hafte se follow kar rahe hain.\nFollow karo, kahani baaki hai.\n\n#onlineshoppingindia #digitalmarketinghindi #cookies #smallbusinessindia #shivallix",
+  "video": "content/media/trial-joote/reel.mp4",
+  "cover": "content/media/trial-joote/cover.jpg",
+  "ok": "33837638a6240d8ef80695d6"
+ },
+ {
+  "id": "trial-logo",
+  "market": "IN",
+  "keep": true,
+  "at": "2026-12-31T09:30:00.000Z",
+  "format": "reel",
+  "trial": true,
+  "fb": false,
+  "title": "Logo itna bada, dukaan gayab!",
+  "caption": "\"Logo thoda aur bada karo.\"\n\nGrahak website pe logo dekhne nahi aata. Woh kuch lene aata hai.\n\nWebsite ke sabse upar yeh teen cheezein dikhao:\n1. Aap kya bechte ho\n2. Kitne ka hai\n3. Order kaise karein\n\nLogo chhota bhi pyaara lagta hai.\n\nYeh reel us client ko bhejo jo kehta hai \"bas thoda sa aur\". Ya us designer ko jo yeh roz sunta hai.\nFollow karo, kahani baaki hai.\n\n#webdesign #logodesign #designerlife #smallbusinessindia #shivallix",
+  "video": "content/media/trial-logo/reel.mp4",
+  "cover": "content/media/trial-logo/cover.jpg",
+  "ok": "1bf1e5cca2d134e3fd8a9965"
  }
 ]

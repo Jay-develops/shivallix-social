@@ -46,7 +46,7 @@ const MAX_AGE_H = 36;
 const PRICE = /[₹$]\s?\d|\b(?:rs\.?|inr|usd)\s?\d|\d\s?(?:rs|inr|usd|rupees|dollars)\b/i;
 // The invitation shop has fixed prices, and Jay approved its texts with the price in them (24 Dec 2026). Every other brand keeps the rule.
 const priced = p => (p.brand || 'shivallix') !== 'invite' && [p.caption, p.title, p.fb?.caption].some(s => PRICE.test(s || ''));
-const BRANDS = { curiositypop: '@curiositypoptv', ekthabharat: '@ekthabharat', invite: '@invite.shivallix' };
+const BRANDS = { curiositypop: '@curiositypoptv', ekthabharat: '@ekthabharat', invite: '@invite.shivallix', worldtoscale: '@theworldtoscale', pickfast: '@pickfastplay', toonnest: '@toonnestjungle' };
 const brandOf = p => p.brand || 'shivallix';
 const forPlace = (p, k) => k === 'fb' && p.fb ? { ...p, ...p.fb } : p;   // what this place gets
 // Jay, 24 Dec 2026: "Shivallix page jo hai purana uske abse invite ki koi video nhi post honi chahiye" (no more invitation posts on the old Shivallix page).

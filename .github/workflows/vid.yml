@@ -1,0 +1,74 @@
+name: Video frames (publishes nothing)
+# Renders 3D frames with the free tool Bob. The jobs that run Bob have no secrets and no write access.
+on:
+  push:
+    branches: [vid-render]
+permissions: {}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+      tag: ${{ steps.p.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: p
+        run: |
+          echo "jobs=$(jq -c .jobs jobs.json)" >> "$GITHUB_OUTPUT"
+          echo "tag=$(jq -r .tag jobs.json | tr -cd 'a-z0-9-')" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Bob 1.4, checked
+        timeout-minutes: 6
+        run: |
+          cp a/bob bob
+          echo "2a3dd9dfe9662a1d1102e6c570ca616c8ec1fc40fb0a387c3bdc3e0955964b2f  bob" | sha256sum -c -
+          chmod +x bob
+          for i in 1 2 3; do which ffmpeg && break; (timeout 70 sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq --no-install-recommends ffmpeg) || true; done; which ffmpeg
+      - name: Render
+        env:
+          JOB: ${{ matrix.job }}
+        run: node run.mjs "$JOB"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f${{ strategy.job-index }}
+          path: out/
+          retention-days: 3
+  save:
+    needs: [plan, render]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: res, merge-multiple: true }
+      - name: Join the frames and put the film on its own branch
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          (sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends ffmpeg) || true
+          mkdir -p back
+          for d in res/*/; do n=$(basename "$d"); ls "$d" | sed 's/.jpg//' > "back/$n.txt"; ffmpeg -v error -y -framerate 24 -pattern_type glob -i "$d*.jpg" -c:v libx264 -preset slow -crf 9 -pix_fmt yuv444p "back/$n.mp4"; done
+          ls -la back
+          git checkout -q --orphan "vid-out-$TAG"
+          git rm -rfq --cached .
+          echo "${GITHUB_SHA}" > back/sha.txt
+          git add -f back
+          git -c user.name=bob -c user.email=bob@users.noreply.github.com commit -qm "Frames of $TAG"
+          git push -f origin "vid-out-$TAG"

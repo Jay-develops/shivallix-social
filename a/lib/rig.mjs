@@ -29,7 +29,7 @@ function arm(side,p0,p1,u){const a=ARM[p0],b=ARM[p1],k=ss(u),lift=.022*sin(PI*k)
  const M=(a,b,u)=>mix(a,b,u),C=[[...S,.040],[...M(S,E,.55),.0405],[...add(E,mul(e,-.010)),.0370],[...M(E,w,.5),.0345],[...w,.0305]].map(q=>[...fl(q.slice(0,3)),q[3]]),fd=nrm(sub(w,E)),eh=euler(fl(P.d),fl(P.p)),ec=euler(fl(nrm(add(fd,mul(P.d,.35)))),fl(P.p));
  return{tube:`${ct(C,36,5)} + sphere(0.0400,segs=44,rings=28,at=${pt(fl(S))}) + sphere(0.0305,segs=36,rings=24,at=${pt(fl(w))})`,h:P.h,w:fl(add(w,mul(P.d,.012))),eh,cu:fl(add(w,mul(fd,.006))),ec,br:fl(add(w,mul(P.d,.020)))}}
 // ---- the film
-export function film(P){const dir=ROOT+'films/'+P+'/',F=JSON.parse(fs.readFileSync(dir+'film.json')),C=JSON.parse(fs.readFileSync(dir+'audio/cues.json')),Q=Object.fromEntries(C.cues.map(c=>[c.id,c]));
+export function film(P){const dir=ROOT+'films/'+P+'/',F=JSON.parse(fs.readFileSync(dir+'film.json')),C=JSON.parse(fs.readFileSync(dir+(process.env.TIGHT&&fs.existsSync(dir+'audio/cues.t.json')?'audio/cues.t.json':'audio/cues.json'))),Q=Object.fromEntries(C.cues.map(c=>[c.id,c]));
  const W=(id,w,k=0)=>{const c=Q[id];if(!w)return c.s;const m=c.words.filter(x=>x.t.toLowerCase().startsWith(w.toLowerCase()))[k];if(!m)throw Error(`${P}: ${id} has no word ${w}`);return m.s},T=v=>typeof v==='number'?v:Array.isArray(v)?W(v[0],typeof v[1]==='string'?v[1]:null)+(v.find((q,i)=>i>0&&typeof q==='number')||0):W(v);
  return{F,C,Q,W,T,D:C.dur,mouth:C.mouth,dir}}
 const track=(K,t,d)=>{let i=-1;for(let j=0;j<K.length&&K[j][0]<=t;j++)i=j;const b=i<0?d:K[i][1],a=i<1?d:K[i-1][1],u=i<0?1:(t-K[i][0])/(K[i][2]||.34);return[a,b,cl(u)]};

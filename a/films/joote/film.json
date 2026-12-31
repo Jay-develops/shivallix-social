@@ -2,6 +2,35 @@
  "label": "",
  "no": "",
  "gold": {},
+ "punch": [
+  [
+   "o1",
+   "LO"
+  ],
+  [
+   "m2",
+   "baar"
+  ],
+  [
+   "c2",
+   "ACCEPT"
+  ],
+  [
+   "t4",
+   "REJECT"
+  ],
+  [
+   "m5",
+   "ki"
+  ]
+ ],
+ "hits": [
+  [
+   "c3",
+   "Matlab",
+   0.6
+  ]
+ ],
  "pal": "butter",
  "tagu": [
   0.185,

@@ -1,8 +1,5 @@
 {
- "trial": true,
  "ids": [
-  "trial-incrementality",
-  "trial-marginal-return",
-  "trial-peeking"
+  "phone-paise"
  ]
 }

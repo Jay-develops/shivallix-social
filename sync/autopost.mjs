@@ -6,7 +6,7 @@
 // song: { id, title, artist } on a reel adds that song on Instagram (sync/songs.mjs lists them); our own music in the file is turned down.
 // Facebook gets the file as it is. A story is one picture or one video, without a caption, and has its own turn in a run.
 // fb: { caption, video } gives Facebook its own text and film (24 Dec 2026: a link in a text can be tapped there, a comment word works only on Instagram).
-// fb: false keeps a post on Instagram only.
+// fb: false keeps a post on Instagram only, ig: false keeps it on Facebook only (31 Dec 2026: films that run as Instagram trials).
 // set: 'name' on stories: all due stories of one set go out in the same run, in order (24 Dec 2026, for the highlights). When one fails, the rest waits for the next run.
 // Image URLs are this repo's public raw.githubusercontent.com files; reel videos are uploaded as bytes.
 //
@@ -321,7 +321,7 @@ if (cfg.enabled !== true) run.notes.push('Auto-posting is off (settings/autopost
 
 const doneBrand = new Map();   // whose turn is over in this run, and the set of stories it went to
 const heldSet = new Set();
-const placesOf = p => (targetsOf[brandOf(p)] || []).filter(t => t.k !== 'fb' || (p.fb !== false && !p.trial));
+const placesOf = p => (targetsOf[brandOf(p)] || []).filter(t => t.k === 'fb' ? p.fb !== false && !p.trial : p.ig !== false);
 const openOn = (p, st) => placesOf(p).filter(t => t.token && !st[t.k]?.postId);
 for (const p of due) {
   const ref = db.doc(`social_autopost/${p.id}`);

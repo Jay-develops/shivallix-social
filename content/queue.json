@@ -2407,5 +2407,148 @@
   "video": "content/media/curiositypop-gullu-gas/reel.mp4",
   "cover": "content/media/curiositypop-gullu-gas/cover.jpg",
   "ok": "20b5f4d2da081a4bd624737e"
+ },
+ {
+  "id": "worldtoscale-story-lava-quiz",
+  "brand": "worldtoscale",
+  "market": "worldtoscale",
+  "format": "story",
+  "title": "You fall onto a river of lava.",
+  "caption": "",
+  "at": "2027-01-02T05:30:00.000Z",
+  "slides": [
+   "content/media/worldtoscale-story-lava-quiz/story.jpg"
+  ],
+  "ok": "a35f6f1efeb56ceface43421"
+ },
+ {
+  "id": "worldtoscale-story-lava-heat",
+  "brand": "worldtoscale",
+  "market": "worldtoscale",
+  "format": "story",
+  "title": "This lava: 1,170°C Your oven: 250°C",
+  "caption": "",
+  "at": "2027-01-04T05:30:00.000Z",
+  "slides": [
+   "content/media/worldtoscale-story-lava-heat/story.jpg"
+  ],
+  "ok": "da73e9c32b26b4f01df56ee3"
+ },
+ {
+  "id": "curiositypop-story-lighter-quiz",
+  "brand": "curiositypop",
+  "market": "curiositypop",
+  "format": "story",
+  "title": "गैस लाइटर में बैटरी नहीं होती तो चिंगारी कहाँ से?",
+  "caption": "",
+  "at": "2027-01-02T06:30:00.000Z",
+  "slides": [
+   "content/media/curiositypop-story-lighter-quiz/story.jpg"
+  ],
+  "ok": "b31f5f5a585740bd17a79854"
+ },
+ {
+  "id": "curiositypop-story-gas-1906",
+  "brand": "curiositypop",
+  "market": "curiositypop",
+  "format": "story",
+  "title": "गैस लीक हो तो बाहर जाकर फ़ोन करो: 1906",
+  "caption": "",
+  "at": "2027-01-03T06:30:00.000Z",
+  "slides": [
+   "content/media/curiositypop-story-gas-1906/story.jpg"
+  ],
+  "ok": "1e03e1fd3d330fa603ddf06c"
+ },
+ {
+  "id": "curiositypop-story-gas-steps",
+  "brand": "curiositypop",
+  "market": "curiositypop",
+  "format": "story",
+  "title": "गैस की बदबू आए तो: 1. रेगुलेटर बंद 2. खिड़की खोलो 3. सब बाहर",
+  "caption": "",
+  "at": "2027-01-05T06:30:00.000Z",
+  "slides": [
+   "content/media/curiositypop-story-gas-steps/story.jpg"
+  ],
+  "ok": "5ba08a85efc75012ccfc6308"
+ },
+ {
+  "id": "ekthabharat-story-top-quiz",
+  "brand": "ekthabharat",
+  "market": "ekthabharat",
+  "format": "story",
+  "title": "जयगढ़ की तोप जयवाण कितनी भारी है?",
+  "caption": "",
+  "at": "2027-01-02T07:30:00.000Z",
+  "slides": [
+   "content/media/ekthabharat-story-top-quiz/story.jpg"
+  ],
+  "ok": "e3b2c07ba68ea46e17624d1c"
+ },
+ {
+  "id": "ekthabharat-story-top-once",
+  "brand": "ekthabharat",
+  "market": "ekthabharat",
+  "format": "story",
+  "title": "50 टन की तोप चली सिर्फ़ एक बार",
+  "caption": "",
+  "at": "2027-01-04T07:30:00.000Z",
+  "slides": [
+   "content/media/ekthabharat-story-top-once/story.jpg"
+  ],
+  "ok": "80540eae27e9645bef99d3b4"
+ },
+ {
+  "id": "ekthabharat-story-top-pond",
+  "brand": "ekthabharat",
+  "market": "ekthabharat",
+  "format": "story",
+  "title": "कहते हैं गोला गिरा और तालाब बन गया",
+  "caption": "",
+  "at": "2027-01-06T07:30:00.000Z",
+  "slides": [
+   "content/media/ekthabharat-story-top-pond/story.jpg"
+  ],
+  "ok": "6d909e1c067d9b8e7b7aaf73"
+ },
+ {
+  "id": "pickfast-story-domino-pick",
+  "brand": "pickfast",
+  "market": "pickfast",
+  "format": "story",
+  "title": "Same dominoes. Which lane wins?",
+  "caption": "",
+  "at": "2027-01-02T08:30:00.000Z",
+  "slides": [
+   "content/media/pickfast-story-domino-pick/story.jpg"
+  ],
+  "ok": "0dccbd2436085b26adc235e7"
+ },
+ {
+  "id": "pickfast-story-domino-today",
+  "brand": "pickfast",
+  "market": "pickfast",
+  "format": "story",
+  "title": "Last chance to pick your lane",
+  "caption": "",
+  "at": "2027-01-03T05:30:00.000Z",
+  "slides": [
+   "content/media/pickfast-story-domino-today/story.jpg"
+  ],
+  "ok": "e0311eaf7c2543af368ba29f"
+ },
+ {
+  "id": "pickfast-story-walls-quiz",
+  "brand": "pickfast",
+  "market": "pickfast",
+  "format": "story",
+  "title": "How many walls will it break?",
+  "caption": "",
+  "at": "2027-01-05T08:30:00.000Z",
+  "slides": [
+   "content/media/pickfast-story-walls-quiz/story.jpg"
+  ],
+  "ok": "a96d8bde172fffeadd0132f1"
  }
 ]

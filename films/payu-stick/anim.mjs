@@ -1,0 +1,7 @@
+export const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lin = (t, a, b) => cl((t - a) / (b - a)), ss = x => x * x * (3 - 2 * x), io = (t, a, b) => ss(lin(t, a, b)), out = (t, a, b) => 1 - (1 - lin(t, a, b)) ** 3, mix = (a, b, k) => a + (b - a) * k, mx = (a, b, k) => a.map((v, i) => mix(v, b[i], k)), PI = Math.PI;
+export function make(C) { const Q = C.cues, c = Q.map(q => q.s), e = Q.map(q => q.e), T = C.dur, w = (i, n) => Q[i].words[n].s;
+  const S = [['hook', 0], ['water', c[1] - .1], ['d1', c[2] - .05], ['d2', w(2, 2) - .05], ['d10', w(2, 4) - .05], ['none', c[3] - .1], ['tease', c[4] - .1], ['rain', c[5] - .1], ['rain2', w(5, 5) - .1], ['hot', c[6] - .1], ['drink', w(6, 4) - .1], ['ask', c[7] - .1], ['sleep', c[8] - .1], ['bud', e[8] + .15], ['wake', c[9] - .1], ['shade', c[10] - .05], ['who', c[11] - .1], ['mine', c[12] - .1], ['end', c[13] - .1]];
+  const shot = t => { let k = 0; while (k < S.length - 1 && t >= S[k + 1][1]) k++; return [S[k][0], S[k][1], k < S.length - 1 ? S[k + 1][1] : T] };
+  const BL = [1.35, 4.4, 9.0, 11.2, 20.9, 30.6, 33.6, 36.4, 39.9], blink = (t, o = 0) => Math.max(0, ...BL.map(b => 1 - Math.abs(t - o - b - .07) / .09));
+  const talk = (t, i) => { const q = Q[i]; if (t < q.s - .05 || t > q.e + .05) return 0; let v = 0; for (const z of q.words) if (t >= z.s && t <= z.e) { const u = (t - z.s) / (z.e - z.s), syl = Math.max(1, Math.round((z.e - z.s) / .17)); v = .35 + .65 * Math.abs(Math.sin(PI * syl * u)) } return v };
+  return { c, e, T, w, S, shot, blink, talk } }

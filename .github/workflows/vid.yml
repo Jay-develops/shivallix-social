@@ -21,7 +21,7 @@ jobs:
   render:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     permissions: { contents: read }
     strategy:
       fail-fast: false
@@ -32,12 +32,15 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - name: Bob 1.4, checked
-        timeout-minutes: 6
+        timeout-minutes: 14
         run: |
           cp a/bob bob
           echo "2a3dd9dfe9662a1d1102e6c570ca616c8ec1fc40fb0a387c3bdc3e0955964b2f  bob" | sha256sum -c -
           chmod +x bob
-          for i in 1 2 3; do which ffmpeg && break; (timeout 70 sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq --no-install-recommends ffmpeg) || true; done; which ffmpeg
+          cp a/bob2 bob2
+          echo "71af3b9499a7317d2fe7a54bc8fb4265aeacd762840e30ea9346f1578d1b3aae  bob2" | sha256sum -c -
+          chmod +x bob2
+          for i in 1 2 3 4 5; do which ffmpeg && break; (timeout 70 sudo apt-get update -qq; timeout 100 sudo apt-get install -y -qq --no-install-recommends ffmpeg) || true; done; which ffmpeg
       - name: Render
         env:
           JOB: ${{ matrix.job }}

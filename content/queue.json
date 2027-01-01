@@ -2550,5 +2550,80 @@
    "content/media/pickfast-story-walls-quiz/story.jpg"
   ],
   "ok": "a96d8bde172fffeadd0132f1"
+ },
+ {
+  "id": "shivallix-story-joote-quiz",
+  "market": "IN",
+  "format": "story",
+  "title": "Ek baar joote dekhe, ab har jagah wahi. Kyun?",
+  "caption": "",
+  "at": "2027-01-02T04:30:00.000Z",
+  "slides": [
+   "content/media/shivallix-story-joote-quiz/story.jpg"
+  ],
+  "ok": "031ecee4b3b639de53b122c3"
+ },
+ {
+  "id": "shivallix-story-logo-quiz",
+  "market": "IN",
+  "format": "story",
+  "title": "Website pe sabse upar kya hona chahiye?",
+  "caption": "",
+  "at": "2027-01-04T04:30:00.000Z",
+  "slides": [
+   "content/media/shivallix-story-logo-quiz/story.jpg"
+  ],
+  "ok": "5cd451c2f13ba902c7dd03d4"
+ },
+ {
+  "id": "shivallix-story-ads-click",
+  "market": "IN",
+  "format": "story",
+  "title": "Search ad: har click ke paise. Chahe woh kharide ya nahi.",
+  "caption": "",
+  "at": "2027-01-06T04:30:00.000Z",
+  "slides": [
+   "content/media/shivallix-story-ads-click/story.jpg"
+  ],
+  "ok": "92b5beb3a9aa060a63f1e420"
+ },
+ {
+  "id": "invite-story-mama-kaka",
+  "brand": "invite",
+  "market": "invite",
+  "format": "story",
+  "title": "મામા કે કાકા: તમારા ઘરમાં કોના લગ્ન છે?",
+  "caption": "",
+  "at": "2027-01-02T12:30:00.000Z",
+  "slides": [
+   "content/media/invite-story-mama-kaka/story.jpg"
+  ],
+  "ok": "488a58f70d09ccc7dbea7fc3"
+ },
+ {
+  "id": "invite-story-pehle-kya",
+  "brand": "invite",
+  "market": "invite",
+  "format": "story",
+  "title": "सगाई के बाद सबसे पहले क्या तय होता है?",
+  "caption": "",
+  "at": "2027-01-04T12:30:00.000Z",
+  "slides": [
+   "content/media/invite-story-pehle-kya/story.jpg"
+  ],
+  "ok": "253720a0f0a36ebfdcbdc7f1"
+ },
+ {
+  "id": "invite-story-kevi-rite",
+  "brand": "invite",
+  "market": "invite",
+  "format": "story",
+  "title": "તમે કંકોત્રી કેવી રીતે મોકલશો?",
+  "caption": "",
+  "at": "2027-01-06T12:30:00.000Z",
+  "slides": [
+   "content/media/invite-story-kevi-rite/story.jpg"
+  ],
+  "ok": "8ef115f60f0d0166865aa504"
  }
 ]

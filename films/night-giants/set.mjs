@@ -42,6 +42,7 @@ _jw = sphere(1,segs=64,rings=44) | scale(0.60,1.38,0.27) | move(0,-1.22,-0.20)
 _jb = sphere(0.5,segs=48,rings=32) | scale(1.15,0.9,0.75) | move(0,-0.05,-0.05)
 rjaw = _jw | smooth_add(_jb,0.25,voxel_size=0.05) | smooth(60) | rot(${n(ja)},0,0) | ${M}
 rgum = sphere(1,segs=56,rings=36) | scale(0.50,1.22,0.16) | move(0,-1.22,0.02) | rot(${n(ja)},0,0) | mat("gum", color="#8c3a36", roughness=0.35, clearcoat=0.5)
+rpal = sphere(1,segs=56,rings=36) | scale(0.40,1.00,0.09) | move(0,-1.22,-0.06) | mat("gum", color="#8c3a36", roughness=0.35, clearcoat=0.5)
 rtee = join([cone(0.052,0.008,0.20,segs=16) | rot(180,0,0) | move(q*(0.50-0.030*i*i*0.55),-1.05-0.27*i,-0.02) for q in (-1,1) for i in range(6)]) | mat("tooth", color="#f4e8cc", roughness=0.25, clearcoat=0.6)
 rtel = join([cone(0.045,0.008,0.17,segs=16) | move(q*(0.44-0.028*i*i*0.5),-1.10-0.26*i,0.05) for q in (-1,1) for i in range(5)]) | rot(${n(ja)},0,0) | mat("tooth", color="#f4e8cc", roughness=0.25, clearcoat=0.6)
 ` + eye('r', [-.50, -.86, .98], .285, look, lid, -tilt, M, '', { pup: .84, iris: '#d9962a', pupil: .62, glint }) + eye('s', [.50, -.86, .98], .285, look, lid, tilt, M, '', { pup: .84, iris: '#d9962a', pupil: .62, glint });

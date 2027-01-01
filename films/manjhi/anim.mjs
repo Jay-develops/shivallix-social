@@ -1,0 +1,8 @@
+export const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lin = (t, a, b) => cl((t - a) / (b - a)), ss = x => x * x * (3 - 2 * x), io = (t, a, b) => ss(lin(t, a, b)), out = (t, a, b) => 1 - (1 - lin(t, a, b)) ** 3, mix = (a, b, k) => a + (b - a) * k, mx = (a, b, k) => a.map((v, i) => mix(v, b[i], k)), PI = Math.PI;
+export function make(C) { const Q = C.cues, c = Q.map(q => q.s), e = Q.map(q => q.e), T = C.dur, w = (i, n) => Q[i].words[n].s;
+  const S = [['goat', 0], ['lift', w(0, 7) - .15], ['face', c[1] - .1], ['map', c[2] - .1], ['pot', c[3] - .1], ['kneel', w(3, 6) - .15], ['first', c[4] - .1], ['hit', w(4, 7) - .25], ['y1', c[5] - .1], ['y5', w(5, 2) - .1], ['y10', w(5, 4) - .1], ['old', c[6] - .1], ['hands', w(6, 4) - .15], ['last', c[7] - .1], ['road', c[8] - .15], ['walk', c[9] - .1], ['him', c[10] - .1], ['wide', c[11] - .1]];
+  const shot = t => { let k = 0; while (k < S.length - 1 && t >= S[k + 1][1]) k++; return [S[k][0], S[k][1], k < S.length - 1 ? S[k + 1][1] : T] };
+  const BL = [1.9, 3.6, 16.9, 18.6, 25.9, 27.0, 38.4, 39.7], blink = (t, o = 0) => Math.max(0, ...BL.map(b => 1 - Math.abs(t - o - b - .07) / .09));
+  // one swing of the hammer every P seconds: 0 raised, 1 on the chisel. returns [swing, seconds since the last hit]
+  const swing = (t, t0, P = .62) => { const u = (((t - t0) % P) + P) % P; return [u < .11 ? 1 - u / .11 * .25 : u < P - .16 ? .75 * (1 - ss((u - .11) / (P - .27))) : ((u - P + .16) / .16) ** 2, u] };
+  const at = m => S.find(q => q[0] === m)[1]; return { c, e, T, w, S, shot, blink, swing, at, HIT: w(4, 7) + .12, FALL: c[7] + 1.35 } }
